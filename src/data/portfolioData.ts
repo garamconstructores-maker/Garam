@@ -19,7 +19,9 @@ export const COMPANY_INFO = {
     // Buzón con Cloudflare Email Routing; garamconstructores.com no tiene correo.
     email: 'contacto@garam.com.co',
     phone: '+58 (212) 999-8800',
-    address: 'Av. Francisco de Miranda, Torre Europa, El Rosal, Caracas - Venezuela',
+    address: 'Centro Gerencial Las Mercedes, Las Mercedes, Caracas - Venezuela',
+    mapEmbedUrl:
+      'https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d635.2618355254828!2d-66.86036035098641!3d10.482103338371935!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x8c2a59002a334e1f%3A0x2fb2034bc9503101!2sCentro%20Gerencial%20Las%20Mercedes!5e1!3m2!1ses!2sve!4v1794426328978!5m2!1ses!2sve',
   },
 };
 
