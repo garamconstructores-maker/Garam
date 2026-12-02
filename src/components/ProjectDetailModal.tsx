@@ -22,16 +22,14 @@ import {
   ChevronLeft,
   ChevronRight,
   HardHat,
-  Compass,
-  Camera,
-  FileText,
-  Boxes,
+  MapPin,
   Share2,
   Check,
   Play,
   ArrowUpRight,
 } from 'lucide-react';
 import { useAccessibleDialog } from '../hooks/useAccessibleDialog';
+import { useReducedMotion } from '../hooks/useReducedMotion';
 
 interface ProjectDetailModalProps {
   project: Project | null;
@@ -39,8 +37,6 @@ interface ProjectDetailModalProps {
   onRequestSimilar?: (project: Project) => void;
   onClose: () => void;
 }
-
-type ModalTab = 'gallery' | 'memoria' | 'materials';
 
 export const ProjectDetailModal: React.FC<ProjectDetailModalProps> = ({
   project,
@@ -50,11 +46,11 @@ export const ProjectDetailModal: React.FC<ProjectDetailModalProps> = ({
 }) => {
   const [activeMediaIdx, setActiveMediaIdx] = useState(0);
   const [activeStage, setActiveStage] = useState<string | null>(null);
-  const [activeTab, setActiveTab] = useState<ModalTab>('gallery');
   const [isLightboxOpen, setIsLightboxOpen] = useState(false);
   const [zoomLevel, setZoomLevel] = useState(1);
   const [slideDirection, setSlideDirection] = useState<1 | -1>(1);
   const [linkCopied, setLinkCopied] = useState(false);
+  const shouldReduceMotion = useReducedMotion();
 
   const modalRef = useRef<HTMLDivElement | null>(null);
   const lightboxRef = useRef<HTMLDivElement | null>(null);
@@ -67,7 +63,6 @@ export const ProjectDetailModal: React.FC<ProjectDetailModalProps> = ({
   useEffect(() => {
     setActiveMediaIdx(0);
     setActiveStage(null);
-    setActiveTab('gallery');
     setIsLightboxOpen(false);
     setZoomLevel(1);
     setLinkCopied(false);
@@ -135,17 +130,17 @@ export const ProjectDetailModal: React.FC<ProjectDetailModalProps> = ({
   useEffect(() => {
     if (!project || visibleGallery.length === 0) return;
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'ArrowRight' && (activeTab === 'gallery' || isLightboxOpen)) {
+      if (e.key === 'ArrowRight') {
         setActiveMediaIdx((prev) => (prev + 1) % visibleGallery.length);
         setZoomLevel(1);
-      } else if (e.key === 'ArrowLeft' && (activeTab === 'gallery' || isLightboxOpen)) {
+      } else if (e.key === 'ArrowLeft') {
         setActiveMediaIdx((prev) => (prev - 1 + visibleGallery.length) % visibleGallery.length);
         setZoomLevel(1);
       }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isLightboxOpen, project, activeTab, visibleGallery.length]);
+  }, [isLightboxOpen, project, visibleGallery.length]);
 
   if (!project) return null;
 
@@ -200,10 +195,13 @@ export const ProjectDetailModal: React.FC<ProjectDetailModalProps> = ({
     }
   };
 
+  const projectNum = String(currentProjectIndex >= 0 ? currentProjectIndex + 1 : 1).padStart(2, '0');
+  const totalProjectsStr = String(PROJECTS.length).padStart(2, '0');
+
   return (
     <div
       onClick={onClose}
-      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-black/55 backdrop-blur-md overflow-y-auto animate-fade-in font-sans cursor-pointer print:hidden"
+      className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 lg:p-5 bg-[#0d1527]/42 backdrop-blur-xl overflow-y-auto animate-fade-in font-sans cursor-pointer print:hidden"
     >
       <div
         ref={modalRef}
@@ -214,477 +212,416 @@ export const ProjectDetailModal: React.FC<ProjectDetailModalProps> = ({
         onClick={(e) => e.stopPropagation()}
         onTouchStart={handleTouchStart}
         onTouchEnd={handleTouchEnd}
-        className="relative w-full max-w-5xl my-auto ios-glass-modal rounded-xl overflow-hidden flex flex-col max-h-[92vh] cursor-default touch-pan-y focus:outline-none"
+        className="relative w-full max-w-[1340px] my-auto ios-liquid-glass rounded-3xl overflow-hidden flex flex-col max-h-[95vh] lg:h-[min(90vh,860px)] cursor-default touch-pan-y focus:outline-none"
       >
-        
-        {/* Top Sticky Header */}
-        <div className="sticky top-0 z-20 ios-glass px-4 sm:px-6 py-3 flex items-center justify-between gap-3 border-b border-brand-stone/80">
-          <div className="flex items-center gap-2 text-xs min-w-0">
-            <span className="font-semibold text-brand-ink tracking-wider uppercase truncate">
+        {/* Translucent iOS Liquid Glass Top Bar */}
+        <div className="shrink-0 z-20 flex items-center justify-between gap-3 px-4 sm:px-6 py-2.5 border-b border-black/[0.07] dark:border-white/12 bg-white/35 dark:bg-white/[0.04]">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <span className="font-mono text-[11px] tracking-[0.14em] text-brand-copper font-semibold tabular-nums shrink-0">
+              {projectNum} / {totalProjectsStr}
+            </span>
+            <span aria-hidden="true" className="h-3 w-px bg-brand-stone shrink-0" />
+            <span className="font-mono text-[11px] uppercase tracking-[0.14em] text-brand-ink truncate">
               {project.category}
             </span>
-            <span aria-hidden="true" className="text-brand-muted">·</span>
-            <span className="font-medium text-brand-muted truncate">
+            <span aria-hidden="true" className="hidden sm:inline text-brand-muted/50">·</span>
+            <span className="hidden sm:inline text-xs text-brand-muted truncate">
               {project.location}
             </span>
           </div>
 
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Cerrar ficha del proyecto"
-            title="Cerrar (Esc)"
-            className="flex size-9 items-center justify-center rounded-md text-brand-muted hover:text-brand-ink hover:bg-brand-paper transition-colors cursor-pointer shrink-0"
-          >
-            <X className="w-4 h-4" />
-          </button>
-        </div>
-
-        {/* Animated Project Body (Image-First Editorial Layout) */}
-        <AnimatePresence mode="wait" initial={false} custom={slideDirection}>
-          <motion.div
-            key={project.id}
-            custom={slideDirection}
-            initial={{ opacity: 0, x: slideDirection * 36 }}
-            animate={{ opacity: 1, x: 0 }}
-            exit={{ opacity: 0, x: slideDirection * -36 }}
-            transition={{ duration: 0.24, ease: [0.16, 1, 0.3, 1] }}
-            className="p-4 sm:p-7 overflow-y-auto space-y-4 sm:space-y-5"
-          >
-            {/* Minimalist Editorial Title & Underline Tabs Row */}
-            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 border-b border-brand-stone/80 pb-3.5">
-              <h1
-                id="project-modal-title"
-                className="font-editorial editorial-title-display text-3xl font-normal text-brand-ink sm:text-5xl text-balance"
-              >
-                {project.title}
-              </h1>
-
-              {/* Minimalist Tab Navigation */}
-              <div
-                role="tablist"
-                aria-label="Secciones de la obra"
-                className="flex items-center gap-5 overflow-x-auto scrollbar-none shrink-0"
-              >
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={activeTab === 'gallery'}
-                  onClick={() => setActiveTab('gallery')}
-                  className={`relative flex items-center gap-1.5 pb-1.5 text-xs font-semibold tracking-wide transition-colors cursor-pointer whitespace-nowrap ${
-                    activeTab === 'gallery'
-                      ? 'text-brand-ink'
-                      : 'text-brand-muted hover:text-brand-ink'
-                  }`}
-                >
-                  {project.gallery.some((m) => m.type === 'video') ? (
-                    <>
-                      <Play className="w-3.5 h-3.5 text-brand-copper fill-brand-copper" />
-                      <span>Video y Fotos</span>
-                    </>
-                  ) : (
-                    <>
-                      <Camera className="w-3.5 h-3.5 text-brand-copper" />
-                      <span>Fotos</span>
-                    </>
-                  )}
-                  {activeTab === 'gallery' && (
-                    <motion.span
-                      layoutId="projectModalTabIndicator"
-                      className="absolute inset-x-0 -bottom-px h-0.5 bg-brand-copper rounded-full"
-                      transition={{ type: 'spring', stiffness: 460, damping: 36 }}
-                    />
-                  )}
-                </button>
-
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={activeTab === 'memoria'}
-                  onClick={() => setActiveTab('memoria')}
-                  className={`relative flex items-center gap-1.5 pb-1.5 text-xs font-semibold tracking-wide transition-colors cursor-pointer whitespace-nowrap ${
-                    activeTab === 'memoria'
-                      ? 'text-brand-ink'
-                      : 'text-brand-muted hover:text-brand-ink'
-                  }`}
-                >
-                  <FileText className="w-3.5 h-3.5 text-brand-copper" />
-                  <span>Memoria</span>
-                  {activeTab === 'memoria' && (
-                    <motion.span
-                      layoutId="projectModalTabIndicator"
-                      className="absolute inset-x-0 -bottom-px h-0.5 bg-brand-copper rounded-full"
-                      transition={{ type: 'spring', stiffness: 460, damping: 36 }}
-                    />
-                  )}
-                </button>
-
-                {project.detailedMaterials && project.detailedMaterials.length > 0 && (
-                  <button
-                    type="button"
-                    role="tab"
-                    aria-selected={activeTab === 'materials'}
-                    onClick={() => setActiveTab('materials')}
-                    className={`relative flex items-center gap-1.5 pb-1.5 text-xs font-semibold tracking-wide transition-colors cursor-pointer whitespace-nowrap ${
-                      activeTab === 'materials'
-                        ? 'text-brand-ink'
-                        : 'text-brand-muted hover:text-brand-ink'
-                    }`}
-                  >
-                    <Boxes className="w-3.5 h-3.5 text-brand-copper" />
-                    <span>Materiales</span>
-                    {activeTab === 'materials' && (
-                      <motion.span
-                        layoutId="projectModalTabIndicator"
-                        className="absolute inset-x-0 -bottom-px h-0.5 bg-brand-copper rounded-full"
-                        transition={{ type: 'spring', stiffness: 460, damping: 36 }}
-                      />
-                    )}
-                  </button>
-                )}
-              </div>
-            </div>
-
-            {/* TAB 1: Unobstructed Photography Showcase */}
-            {activeTab === 'gallery' && (
-              <div className="space-y-3">
-                {stages.length > 0 && (
-                  <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Etapas de la obra">
-                    {[null, ...stages].map((stage) => {
-                      const selected = activeStage === stage;
-                      const count = stage
-                        ? project.gallery.filter((m) => m.stage === stage).length
-                        : project.gallery.length;
-                      return (
-                        <button
-                          key={stage ?? 'todas'}
-                          type="button"
-                          aria-pressed={selected}
-                          onClick={() => {
-                            setActiveStage(stage);
-                            setActiveMediaIdx(0);
-                          }}
-                          className={`px-3 py-1 rounded-full text-[11px] font-semibold tracking-wide transition-colors cursor-pointer border ${
-                            selected
-                              ? 'bg-brand-navy text-white border-brand-navy dark:bg-brand-copper dark:border-brand-copper'
-                              : 'bg-brand-surface text-brand-muted border-brand-stone hover:text-brand-ink hover:border-brand-ink/40'
-                          }`}
-                        >
-                          {stage ?? 'Todas'} <span className="opacity-70 font-mono">({count})</span>
-                        </button>
-                      );
-                    })}
-                  </div>
-                )}
-
-                {activeMedia && (
-                  <div className="space-y-2">
-                    {activeMedia.type === 'antes_despues' ? (
-                      <div data-no-project-swipe="true">
-                        <Suspense
-                          fallback={
-                            <div className="aspect-[16/10] sm:aspect-[16/9] max-h-[58vh] w-full rounded-xl bg-slate-950/60 border border-brand-stone" />
-                          }
-                        >
-                          <LazyBeforeAfterSlider
-                            beforeImage={activeMedia.beforeUrl || activeMedia.url}
-                            afterImage={activeMedia.afterUrl || activeMedia.url}
-                            caption={activeMedia.caption}
-                          />
-                        </Suspense>
-                      </div>
-                    ) : activeMedia.type === 'video' && activeMedia.videoUrl ? (
-                      <>
-                        <div
-                          data-no-project-swipe="true"
-                          className="relative aspect-[16/10] sm:aspect-[16/9] max-h-[58vh] w-full rounded-xl bg-black overflow-hidden border border-brand-stone"
-                        >
-                          <video
-                            key={activeMedia.videoUrl}
-                            controls
-                            playsInline
-                            preload="metadata"
-                            poster={activeMedia.url}
-                            className="w-full h-full object-contain"
-                          >
-                            <source src={resolveMediaUrl(activeMedia.videoUrl)} type="video/mp4" />
-                            Tu navegador no soporta la reproducción de video HTML5.
-                          </video>
-                        </div>
-                        {(() => {
-                          const videoEntries = visibleGallery
-                            .map((m, idx) => ({ media: m, idx }))
-                            .filter((item) => item.media.type === 'video');
-                          if (videoEntries.length <= 1) return null;
-                          return (
-                            <div className="flex flex-wrap items-center gap-1.5 pt-1" role="group" aria-label="Capítulos de video">
-                              {videoEntries.map(({ media, idx }, vIdx) => {
-                                const shortLabel =
-                                  media.caption.split('·')[1]?.trim().slice(0, 34) || `Recorrido ${vIdx + 1}`;
-                                return (
-                                  <button
-                                    key={media.videoUrl || idx}
-                                    type="button"
-                                    onClick={() => setActiveMediaIdx(idx)}
-                                    className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] font-medium transition-colors cursor-pointer border ${
-                                      activeMediaIdx === idx
-                                        ? 'bg-brand-copper text-[#0d1527] border-brand-copper font-semibold'
-                                        : 'bg-brand-surface text-brand-muted border-brand-stone hover:text-brand-ink'
-                                    }`}
-                                  >
-                                    <Play className="w-2.5 h-2.5 fill-current shrink-0" />
-                                    <span className="truncate max-w-[180px]">{shortLabel}</span>
-                                  </button>
-                                );
-                              })}
-                            </div>
-                          );
-                        })()}
-                        <p className="text-[11px] text-brand-muted truncate px-0.5">
-                          {activeMedia.caption}
-                        </p>
-                      </>
-                    ) : (
-                      <>
-                        <div
-                          onClick={() => setIsLightboxOpen(true)}
-                          className="relative aspect-[16/10] sm:aspect-[16/9] max-h-[58vh] w-full rounded-xl bg-slate-950 overflow-hidden border border-brand-stone group cursor-zoom-in"
-                          title="Ampliar fotografía"
-                        >
-                          <div className="w-full h-full transition-transform duration-500 group-hover:scale-[1.02]">
-                            <BlurUpImage
-                              src={activeMedia.url}
-                              alt={activeMedia.caption}
-                              fallbackSrc={project.heroImage}
-                              sizes="(max-width: 767px) 100vw, 960px"
-                              loading="eager"
-                              fetchPriority="high"
-                              className="w-full h-full"
-                              imgClassName="w-full h-full object-cover object-center"
-                            />
-                          </div>
-
-                          {/* Subtle Top-Corner Controls Only (No Bottom Text Overlay) */}
-                          <div className="absolute top-3 inset-x-3 flex items-center justify-between pointer-events-none">
-                            <span className="px-2.5 py-1 bg-black/55 backdrop-blur-md rounded-md text-white text-[11px] font-mono tabular-nums font-medium pointer-events-auto">
-                              {activeMediaIdx + 1} / {visibleGallery.length}
-                            </span>
-
-                            <button
-                              type="button"
-                              aria-label="Ampliar en pantalla completa"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                setIsLightboxOpen(true);
-                              }}
-                              className="p-2 bg-black/55 hover:bg-black/80 backdrop-blur-md rounded-md text-white transition-all cursor-pointer pointer-events-auto border border-white/15"
-                            >
-                              <Maximize2 className="w-3.5 h-3.5" />
-                            </button>
-                          </div>
-
-                          {/* Subtle Hover Photo Navigation */}
-                          {visibleGallery.length > 1 && (
-                            <>
-                              <button
-                                type="button"
-                                aria-label="Fotografía anterior"
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  setActiveMediaIdx((prev) => (prev - 1 + visibleGallery.length) % visibleGallery.length);
-                                }}
-                                className="absolute left-3 top-1/2 -translate-y-1/2 p-2 rounded-full bg-black/50 hover:bg-black/75 text-white backdrop-blur-md opacity-80 sm:opacity-0 sm:group-hover:opacity-100 focus-visible:opacity-100 transition-opacity cursor-pointer"
-                              >
-                                <ChevronLeft className="w-4 h-4" />
-                              </button>
-                              <button
-                                type="button"
-                                aria-label="Fotografía siguiente"
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  setActiveMediaIdx((prev) => (prev + 1) % visibleGallery.length);
-                                }}
-                                className="absolute right-3 top-1/2 -translate-y-1/2 p-2 rounded-full bg-black/50 hover:bg-black/75 text-white backdrop-blur-md opacity-80 sm:opacity-0 sm:group-hover:opacity-100 focus-visible:opacity-100 transition-opacity cursor-pointer"
-                              >
-                                <ChevronRight className="w-4 h-4" />
-                              </button>
-                            </>
-                          )}
-                        </div>
-
-                        <p className="text-[11px] text-brand-muted truncate px-0.5">
-                          {activeMedia.caption}
-                        </p>
-                      </>
-                    )}
-                  </div>
-                )}
-
-                {/* Gallery Thumbnails Strip */}
-                {visibleGallery.length > 1 && (
-                  <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 gap-2 sm:gap-2.5 pt-1">
-                    {visibleGallery.map((media, idx) => (
-                      <button
-                        key={`${media.url}-${idx}`}
-                        type="button"
-                        aria-label={`Seleccionar vista ${idx + 1}: ${media.caption}`}
-                        aria-current={activeMediaIdx === idx ? 'true' : undefined}
-                        onClick={() => setActiveMediaIdx(idx)}
-                        className={`relative aspect-[16/10] rounded-lg overflow-hidden transition-all border cursor-pointer group ${
-                          activeMediaIdx === idx
-                            ? 'border-brand-ink ring-2 ring-brand-ink opacity-100'
-                            : 'border-brand-stone opacity-65 hover:opacity-100 hover:border-brand-ink/50'
-                        }`}
-                      >
-                        <div className="w-full h-full transition-transform duration-300 group-hover:scale-105">
-                          <BlurUpImage
-                            src={media.url}
-                            alt={media.caption}
-                            fallbackSrc={project.heroImage}
-                            sizes="(max-width: 640px) 25vw, 180px"
-                            loading="lazy"
-                            rootMargin="120px"
-                            className="w-full h-full"
-                            imgClassName="w-full h-full object-cover"
-                          />
-                        </div>
-                        {media.type === 'video' && (
-                          <span className="absolute bottom-1 right-1 inline-flex items-center gap-0.5 rounded bg-black/75 px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wide text-white">
-                            <Play className="w-2.5 h-2.5 fill-current" />
-                            Video
-                          </span>
-                        )}
-                      </button>
-                    ))}
-                  </div>
-                )}
-              </div>
-            )}
-
-            {/* TAB 2: Concise Memoria & Engineering */}
-            {activeTab === 'memoria' && (
-              <div className="grid grid-cols-1 md:grid-cols-12 gap-6 py-1">
-                <div className="md:col-span-7 space-y-4">
-                  <div className="text-[11px] font-semibold text-brand-muted tracking-wider uppercase flex items-center gap-1.5">
-                    <Compass className="w-3.5 h-3.5 text-brand-copper" />
-                    <span>{project.location} · {project.subtitle}</span>
-                  </div>
-                  <p className="text-sm text-brand-ink/90 leading-relaxed font-normal">
-                    {project.memoria}
-                  </p>
-
-                  {project.engineeringChallenge && (
-                    <div className="pt-4 border-t border-brand-stone space-y-1.5">
-                      <div className="flex items-center gap-2 text-[11px] font-semibold text-brand-ink tracking-wider uppercase">
-                        <HardHat className="w-3.5 h-3.5 text-brand-copper" />
-                        <span>Solución Estructural</span>
-                      </div>
-                      <p className="text-xs text-brand-muted leading-relaxed font-normal">
-                        {project.engineeringChallenge}
-                      </p>
-                    </div>
-                  )}
-                </div>
-
-                <div className="md:col-span-5 bg-white p-5 rounded-xl border border-brand-stone self-start">
-                  <ul className="space-y-2.5 text-xs text-brand-muted">
-                    {project.keyFeatures.map((feature, idx) => (
-                      <li key={idx} className="flex items-start gap-2">
-                        <CheckCircle2 className="w-3.5 h-3.5 text-brand-copper shrink-0 mt-0.5" />
-                        <span>{feature}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              </div>
-            )}
-
-            {/* TAB 3: Compact Materiality Grid */}
-            {activeTab === 'materials' && project.detailedMaterials && (
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 py-1">
-                {project.detailedMaterials.map((item, idx) => (
-                  <div
-                    key={idx}
-                    className="p-4 bg-white rounded-xl border border-brand-stone space-y-2 hover:border-brand-ink/30 transition-all"
-                  >
-                    <h4 className="font-editorial text-lg font-normal text-brand-ink border-b border-brand-stone/70 pb-1.5">
-                      {item.name}
-                    </h4>
-                    <div className="text-brand-ink font-mono text-[11px] leading-relaxed">
-                      {item.spec}
-                    </div>
-                    <div className="text-brand-muted text-[11px] leading-relaxed pt-1 border-t border-brand-stone/50">
-                      {item.application}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
-          </motion.div>
-        </AnimatePresence>
-
-        {/* Modal Footer Actions + Touch Swipe Hint */}
-        <div className="p-4 sm:p-6 bg-brand-paper border-t border-brand-stone flex flex-wrap items-center justify-between gap-4">
-          <div className="flex items-center gap-3 text-xs text-brand-muted">
-            <span className="hidden sm:inline">GARAM CONSTRUCTORES · PORTAFOLIO 2026</span>
+          <div className="flex items-center gap-1.5 shrink-0">
             {onSelectProject && prevProject && nextProject && (
-              <span className="sm:hidden text-[11px] text-brand-muted">
-                Desliza horizontalmente para cambiar de obra
-              </span>
-            )}
-          </div>
-
-          <div className="flex flex-wrap items-center justify-end gap-2.5 w-full sm:w-auto sm:ml-auto">
-            {onRequestSimilar && (
-              <button
-                type="button"
-                onClick={() => onRequestSimilar(project)}
-                className="w-full sm:w-auto justify-center px-4 py-2.5 text-xs font-semibold rounded-md bg-brand-copper text-[#0d1527] hover:bg-brand-copper-light transition-all flex items-center gap-1.5 cursor-pointer whitespace-nowrap shadow-sm"
-              >
-                <span>Solicitar visita / proyecto similar</span>
-                <ArrowUpRight className="w-3.5 h-3.5 shrink-0" />
-              </button>
+              <div className="hidden sm:flex items-center gap-1 mr-1">
+                <button
+                  type="button"
+                  onClick={goToPrevProject}
+                  aria-label={`Obra anterior: ${prevProject.title}`}
+                  title={`Anterior: ${prevProject.title}`}
+                  className="inline-flex size-8 items-center justify-center rounded-full border border-brand-stone text-brand-ink hover:border-brand-copper hover:text-brand-copper transition-colors cursor-pointer"
+                >
+                  <ChevronLeft className="w-4 h-4" />
+                </button>
+                <button
+                  type="button"
+                  onClick={goToNextProject}
+                  aria-label={`Siguiente obra: ${nextProject.title}`}
+                  title={`Siguiente: ${nextProject.title}`}
+                  className="inline-flex size-8 items-center justify-center rounded-full border border-brand-stone text-brand-ink hover:border-brand-copper hover:text-brand-copper transition-colors cursor-pointer"
+                >
+                  <ChevronRight className="w-4 h-4" />
+                </button>
+              </div>
             )}
 
             <button
               type="button"
               onClick={handleCopyShareLink}
               aria-live="polite"
-              className="px-4 py-2.5 text-xs font-semibold rounded-md border border-brand-stone bg-white text-brand-ink hover:bg-brand-paper transition-all flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+              aria-label="Copiar enlace de esta obra"
+              title={linkCopied ? 'Enlace copiado' : 'Compartir enlace'}
+              className="inline-flex h-8 items-center gap-1.5 rounded-full border border-brand-stone px-3 text-[11px] font-medium text-brand-ink hover:border-brand-copper hover:text-brand-copper transition-colors cursor-pointer"
             >
               {linkCopied ? (
                 <>
                   <Check className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
-                  <span>Enlace copiado</span>
+                  <span className="hidden sm:inline">Copiado</span>
                 </>
               ) : (
                 <>
                   <Share2 className="w-3.5 h-3.5 text-brand-copper" />
-                  <span>Compartir enlace</span>
+                  <span className="hidden sm:inline">Compartir</span>
                 </>
               )}
             </button>
 
-            {onSelectProject && nextProject && (
-              <button
-                type="button"
-                onClick={goToNextProject}
-                className="max-w-full sm:max-w-[260px] px-4 py-2.5 text-xs font-semibold rounded-md border border-brand-stone bg-white text-brand-ink hover:bg-brand-paper transition-all flex items-center gap-1.5 cursor-pointer"
-              >
-                <span className="truncate">Siguiente: {nextProject.title}</span>
-                <ChevronRight className="w-3.5 h-3.5 text-brand-copper shrink-0" />
-              </button>
-            )}
-
             <button
               type="button"
               onClick={onClose}
-              className="px-6 py-2.5 text-xs font-semibold rounded-md bg-brand-ink text-white hover:bg-brand-ink/90 transition-all cursor-pointer whitespace-nowrap"
+              aria-label="Cerrar ficha del proyecto"
+              title="Cerrar (Esc)"
+              className="inline-flex size-8 items-center justify-center rounded-full border border-brand-stone text-brand-muted hover:border-brand-ink hover:bg-brand-ink hover:text-white dark:hover:border-brand-copper dark:hover:bg-brand-copper dark:hover:text-[#0d1527] transition-colors cursor-pointer"
             >
-              Cerrar Ficha
+              <X className="w-4 h-4" />
             </button>
           </div>
         </div>
+
+        {/* Photo-Dominant 70/30 Gallery Layout (8.5 cols Media Stage / 3.5 cols Compact Plaque) */}
+        <AnimatePresence mode="wait" initial={false} custom={slideDirection}>
+          <motion.div
+            key={project.id}
+            custom={slideDirection}
+            initial={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, x: slideDirection * 28 }}
+            animate={{ opacity: 1, x: 0 }}
+            exit={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, x: slideDirection * -28 }}
+            transition={{ duration: shouldReduceMotion ? 0.12 : 0.26, ease: [0.22, 1, 0.36, 1] }}
+            className="flex-1 min-h-0 overflow-y-auto lg:overflow-hidden grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_340px] xl:grid-cols-[minmax(0,1fr)_370px]"
+          >
+            {/* LEFT (~72% width): Translucent Glass Gallery Stage + Compact Filmstrip */}
+            <div className="flex flex-col justify-between bg-white/20 dark:bg-black/15 p-3 sm:p-4 gap-2.5 lg:min-h-0">
+              {/* Stage Filter Chips */}
+              {stages.length > 0 && (
+                <div
+                  className="flex items-center gap-1.5 overflow-x-auto scrollbar-none shrink-0"
+                  role="group"
+                  aria-label="Etapas de la obra"
+                >
+                  {[null, ...stages].map((stage) => {
+                    const selected = activeStage === stage;
+                    const count = stage
+                      ? project.gallery.filter((m) => m.stage === stage).length
+                      : project.gallery.length;
+                    return (
+                      <button
+                        key={stage ?? 'todas'}
+                        type="button"
+                        aria-pressed={selected}
+                        onClick={() => {
+                          setActiveStage(stage);
+                          setActiveMediaIdx(0);
+                        }}
+                        className={`px-3 py-1 rounded-full text-[11px] font-medium transition-colors cursor-pointer border whitespace-nowrap shrink-0 ${
+                          selected
+                            ? 'bg-brand-ink text-white border-brand-ink dark:bg-brand-copper dark:text-[#0d1527] dark:border-brand-copper font-semibold'
+                            : 'bg-brand-surface text-brand-muted border-brand-stone hover:text-brand-ink hover:border-brand-ink/40'
+                        }`}
+                      >
+                        {stage ?? 'Todas'} <span className="opacity-70 font-mono">({count})</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+
+              {/* Maximized Crisp Media Viewport */}
+              {activeMedia && (
+                <div className="flex-1 min-h-0 flex flex-col justify-center gap-1.5">
+                  {activeMedia.type === 'antes_despues' ? (
+                    <div data-no-project-swipe="true" className="w-full">
+                      <Suspense
+                        fallback={
+                          <div className="aspect-[16/10] w-full rounded-xl bg-brand-stone/30 border border-brand-stone" />
+                        }
+                      >
+                        <LazyBeforeAfterSlider
+                          beforeImage={activeMedia.beforeUrl || activeMedia.url}
+                          afterImage={activeMedia.afterUrl || activeMedia.url}
+                          caption={activeMedia.caption}
+                        />
+                      </Suspense>
+                    </div>
+                  ) : activeMedia.type === 'video' && activeMedia.videoUrl ? (
+                    <>
+                      <div
+                        data-no-project-swipe="true"
+                        className="relative aspect-[16/9] lg:aspect-auto lg:flex-1 lg:min-h-[380px] w-full rounded-xl bg-black overflow-hidden border border-brand-stone"
+                      >
+                        <video
+                          key={activeMedia.videoUrl}
+                          controls
+                          playsInline
+                          preload="metadata"
+                          poster={activeMedia.url}
+                          className="w-full h-full object-contain"
+                        >
+                          <source src={resolveMediaUrl(activeMedia.videoUrl)} type="video/mp4" />
+                          Tu navegador no soporta la reproducción de video HTML5.
+                        </video>
+                      </div>
+                      {(() => {
+                        const videoEntries = visibleGallery
+                          .map((m, idx) => ({ media: m, idx }))
+                          .filter((item) => item.media.type === 'video');
+                        if (videoEntries.length <= 1) return null;
+                        return (
+                          <div
+                            className="flex flex-wrap items-center gap-1.5 pt-0.5"
+                            role="group"
+                            aria-label="Capítulos de video"
+                          >
+                            {videoEntries.map(({ media, idx }, vIdx) => {
+                              const shortLabel =
+                                media.caption.split('·')[1]?.trim().slice(0, 32) || `Recorrido ${vIdx + 1}`;
+                              return (
+                                <button
+                                  key={media.videoUrl || idx}
+                                  type="button"
+                                  onClick={() => setActiveMediaIdx(idx)}
+                                  className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] font-medium transition-colors cursor-pointer border ${
+                                    activeMediaIdx === idx
+                                      ? 'bg-brand-ink text-white border-brand-ink dark:bg-brand-copper dark:text-[#0d1527] dark:border-brand-copper font-semibold'
+                                      : 'bg-brand-surface text-brand-muted border-brand-stone hover:text-brand-ink'
+                                  }`}
+                                >
+                                  <Play className="w-2.5 h-2.5 fill-current shrink-0" />
+                                  <span className="truncate max-w-[160px]">{shortLabel}</span>
+                                </button>
+                              );
+                            })}
+                          </div>
+                        );
+                      })()}
+                    </>
+                  ) : (
+                    <div
+                      onClick={() => setIsLightboxOpen(true)}
+                      className="relative aspect-[16/10] sm:aspect-[16/9] lg:aspect-auto lg:flex-1 lg:min-h-[420px] w-full rounded-xl bg-brand-surface overflow-hidden border border-brand-stone group cursor-zoom-in"
+                      title="Ampliar fotografía en 8K"
+                    >
+                      <AnimatePresence mode="wait" initial={false}>
+                        <motion.div
+                          key={activeMedia.url}
+                          initial={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, scale: 1.015 }}
+                          animate={{ opacity: 1, scale: 1 }}
+                          exit={shouldReduceMotion ? { opacity: 0 } : { opacity: 0 }}
+                          transition={{ duration: shouldReduceMotion ? 0.12 : 0.28, ease: [0.22, 1, 0.36, 1] }}
+                          className="w-full h-full"
+                        >
+                          <BlurUpImage
+                            src={activeMedia.url}
+                            alt={activeMedia.caption}
+                            fallbackSrc={project.heroImage}
+                            sizes="(max-width: 1023px) 100vw, 960px"
+                            loading="eager"
+                            fetchPriority="high"
+                            className="w-full h-full"
+                            imgClassName="w-full h-full object-cover object-center transition-transform duration-700 group-hover:scale-[1.015]"
+                          />
+                        </motion.div>
+                      </AnimatePresence>
+
+                      {/* Minimal Top-Corner Controls */}
+                      <div className="absolute top-3 inset-x-3 flex items-center justify-between pointer-events-none">
+                        <span className="px-2.5 py-1 bg-black/55 backdrop-blur-md rounded-md text-white text-[11px] font-mono tabular-nums pointer-events-auto">
+                          {String(activeMediaIdx + 1).padStart(2, '0')} / {String(visibleGallery.length).padStart(2, '0')}
+                        </span>
+
+                        <button
+                          type="button"
+                          aria-label="Ampliar en pantalla completa"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setIsLightboxOpen(true);
+                          }}
+                          className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-black/55 hover:bg-black/80 backdrop-blur-md rounded-md text-white text-[11px] font-mono transition-colors cursor-pointer pointer-events-auto"
+                        >
+                          <Maximize2 className="w-3 h-3" />
+                          <span className="hidden sm:inline">8K</span>
+                        </button>
+                      </div>
+
+                      {/* Subtle Hover Photo Navigation */}
+                      {visibleGallery.length > 1 && (
+                        <>
+                          <button
+                            type="button"
+                            aria-label="Fotografía anterior"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setActiveMediaIdx((prev) => (prev - 1 + visibleGallery.length) % visibleGallery.length);
+                            }}
+                            className="absolute left-3 top-1/2 -translate-y-1/2 inline-flex size-9 items-center justify-center rounded-full bg-black/50 hover:bg-black/75 text-white backdrop-blur-md opacity-85 sm:opacity-0 sm:group-hover:opacity-100 focus-visible:opacity-100 transition-all cursor-pointer"
+                          >
+                            <ChevronLeft className="w-4 h-4" />
+                          </button>
+                          <button
+                            type="button"
+                            aria-label="Fotografía siguiente"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setActiveMediaIdx((prev) => (prev + 1) % visibleGallery.length);
+                            }}
+                            className="absolute right-3 top-1/2 -translate-y-1/2 inline-flex size-9 items-center justify-center rounded-full bg-black/50 hover:bg-black/75 text-white backdrop-blur-md opacity-85 sm:opacity-0 sm:group-hover:opacity-100 focus-visible:opacity-100 transition-all cursor-pointer"
+                          >
+                            <ChevronRight className="w-4 h-4" />
+                          </button>
+                        </>
+                      )}
+                    </div>
+                  )}
+
+                  {/* Subtle Caption */}
+                  <p className="text-[11px] text-brand-muted truncate px-0.5">
+                    {activeMedia.caption}
+                  </p>
+                </div>
+              )}
+
+              {/* Compact Filmstrip Thumbnail Rail */}
+              {visibleGallery.length > 1 && (
+                <div
+                  data-no-project-swipe="true"
+                  className="flex items-center gap-2 overflow-x-auto pb-0.5 scrollbar-none shrink-0"
+                >
+                  {visibleGallery.map((media, idx) => {
+                    const isSelected = activeMediaIdx === idx;
+                    return (
+                      <button
+                        key={`${media.url}-${idx}`}
+                        type="button"
+                        aria-label={`Seleccionar vista ${idx + 1}: ${media.caption}`}
+                        aria-current={isSelected ? 'true' : undefined}
+                        onClick={() => setActiveMediaIdx(idx)}
+                        className={`relative w-18 h-12 sm:w-20 sm:h-13 rounded-md overflow-hidden shrink-0 transition-all border cursor-pointer group ${
+                          isSelected
+                            ? 'border-brand-copper ring-1 ring-brand-copper opacity-100'
+                            : 'border-brand-stone opacity-60 hover:opacity-100 hover:border-brand-ink/40'
+                        }`}
+                      >
+                        <BlurUpImage
+                          src={media.url}
+                          alt={media.caption}
+                          fallbackSrc={project.heroImage}
+                          sizes="96px"
+                          loading="lazy"
+                          rootMargin="120px"
+                          className="w-full h-full"
+                          imgClassName="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
+                        />
+                        {media.type === 'video' && (
+                          <span className="absolute bottom-1 right-1 inline-flex items-center rounded bg-black/75 px-1 py-0.5 text-[9px] text-white">
+                            <Play className="w-2.5 h-2.5 fill-current" />
+                          </span>
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+
+            {/* RIGHT (~28% width): Translucent Frosted Glass Plaque Sidebar */}
+            <div className="flex flex-col min-h-0 border-t lg:border-t-0 lg:border-l border-black/[0.07] dark:border-white/12 bg-white/40 dark:bg-white/[0.03]">
+              <div className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-4">
+                {/* Compact Title, Location & Inline Specs */}
+                <div className="space-y-1.5">
+                  <h1
+                    id="project-modal-title"
+                    className="font-editorial text-2xl sm:text-[1.85rem] font-normal leading-tight text-brand-ink text-balance"
+                  >
+                    {project.title}
+                  </h1>
+                  <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] font-mono text-brand-muted">
+                    <span className="inline-flex items-center gap-1 text-brand-ink font-medium">
+                      <MapPin className="w-3 h-3 text-brand-copper shrink-0" />
+                      {project.location}
+                    </span>
+                    <span aria-hidden="true" className="text-brand-stone">|</span>
+                    <span className="tabular-nums">{project.area}</span>
+                    <span aria-hidden="true" className="text-brand-stone">|</span>
+                    <span className="text-brand-copper font-medium">{project.status}</span>
+                  </div>
+                  <p className="text-xs text-brand-muted leading-relaxed pt-1">
+                    {project.slogan}
+                  </p>
+                </div>
+
+                {/* Direct Executive Summary (Zero unnecessary tabs) */}
+                <div className="space-y-3.5 border-t border-black/[0.08] dark:border-white/12 pt-4">
+                  <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.16em] text-brand-copper">
+                    Resumen de la obra
+                  </p>
+                  <ul className="space-y-2 text-xs text-brand-ink/85">
+                    {project.keyFeatures.map((feature, idx) => (
+                      <li key={idx} className="flex items-start gap-2">
+                        <CheckCircle2 className="w-3.5 h-3.5 text-brand-copper shrink-0 mt-0.5" />
+                        <span className="leading-relaxed">{feature}</span>
+                      </li>
+                    ))}
+                  </ul>
+
+                  {project.engineeringChallenge && (
+                    <div className="rounded-xl border border-white/60 dark:border-white/12 bg-white/50 dark:bg-white/[0.06] backdrop-blur-md p-3 space-y-1">
+                      <div className="flex items-center gap-1.5 font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-brand-copper">
+                        <HardHat className="w-3 h-3" />
+                        <span>Solución Estructural</span>
+                      </div>
+                      <p className="text-[11px] text-brand-muted leading-relaxed">
+                        {project.engineeringChallenge}
+                      </p>
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              {/* Compact Frosted Glass Conversion Footer */}
+              <div className="shrink-0 p-3.5 sm:p-4 border-t border-black/[0.07] dark:border-white/12 bg-white/35 dark:bg-white/[0.04] space-y-2">
+                {onRequestSimilar && (
+                  <button
+                    type="button"
+                    onClick={() => onRequestSimilar(project)}
+                    className="w-full min-h-10 justify-center px-4 py-2 text-xs font-semibold rounded-lg bg-brand-ink text-white hover:bg-brand-copper hover:text-white dark:bg-brand-copper dark:text-[#0d1527] dark:hover:bg-brand-copper-light transition-colors flex items-center gap-1.5 cursor-pointer"
+                  >
+                    <span>Solicitar visita / proyecto similar</span>
+                    <ArrowUpRight className="w-3.5 h-3.5 shrink-0" />
+                  </button>
+                )}
+
+                {onSelectProject && nextProject && (
+                  <div className="flex items-center justify-between gap-2 pt-0.5">
+                    <button
+                      type="button"
+                      onClick={goToPrevProject}
+                      className="inline-flex items-center gap-1 text-[11px] font-medium text-brand-muted hover:text-brand-ink transition-colors cursor-pointer"
+                    >
+                      <ChevronLeft className="w-3.5 h-3.5" />
+                      <span>Anterior</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={goToNextProject}
+                      className="inline-flex items-center gap-1 text-[11px] font-medium text-brand-ink hover:text-brand-copper transition-colors cursor-pointer min-w-0"
+                    >
+                      <span className="truncate max-w-[175px]">Siguiente: {nextProject.title}</span>
+                      <ChevronRight className="w-3.5 h-3.5 text-brand-copper shrink-0" />
+                    </button>
+                  </div>
+                )}
+              </div>
+            </div>
+          </motion.div>
+        </AnimatePresence>
 
       </div>
 
@@ -715,7 +652,7 @@ export const ProjectDetailModal: React.FC<ProjectDetailModalProps> = ({
               </span>
               <span aria-hidden="true" className="text-white/30 hidden sm:inline">·</span>
               <span className="text-xs font-medium text-white/90 hidden sm:inline font-mono tabular-nums truncate">
-                {project.title} · Vista {activeMediaIdx + 1}/{project.gallery.length}
+                {project.title} · Vista {activeMediaIdx + 1}/{visibleGallery.length}
               </span>
               {activeMedia?.resolution && (
                 <span className="text-brand-copper-light text-[11px] font-mono tabular-nums hidden md:inline whitespace-nowrap">

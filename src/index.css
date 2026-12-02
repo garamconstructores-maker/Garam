@@ -37,6 +37,7 @@ html.dark {
   --color-brand-ink: var(--brand-ink);
   --color-brand-paper: var(--brand-paper);
   --color-brand-surface: var(--brand-surface);
+  --color-brand-modal: var(--brand-modal);
   --color-brand-stone: var(--brand-stone);
   --color-brand-copper: var(--brand-copper);
   --color-brand-copper-light: var(--brand-copper-light);
@@ -320,6 +321,37 @@ html.dark .garam-glass-mobile-menu {
     background-color: var(--brand-modal);
     border: 1px solid rgba(223, 159, 100, 0.32);
     box-shadow: 0 30px 70px -15px rgba(3, 7, 15, 0.85);
+  }
+
+  /* Authentic iPhone / iOS Liquid Glass Modal Surface */
+  .ios-liquid-glass {
+    background: linear-gradient(
+      145deg,
+      rgba(255, 255, 255, 0.76) 0%,
+      rgba(246, 243, 237, 0.66) 100%
+    );
+    border: 1px solid rgba(255, 255, 255, 0.72);
+    box-shadow:
+      0 32px 80px -16px rgba(13, 21, 39, 0.32),
+      inset 0 1px 0 rgba(255, 255, 255, 0.88),
+      inset 0 -1px 0 rgba(37, 34, 90, 0.06);
+    -webkit-backdrop-filter: saturate(195%) blur(34px);
+    backdrop-filter: saturate(195%) blur(34px);
+  }
+
+  html.dark .ios-liquid-glass {
+    background: linear-gradient(
+      145deg,
+      rgba(22, 36, 62, 0.76) 0%,
+      rgba(13, 21, 39, 0.66) 100%
+    );
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    box-shadow:
+      0 36px 88px -16px rgba(0, 0, 0, 0.72),
+      inset 0 1px 0 rgba(255, 255, 255, 0.18),
+      inset 0 -1px 0 rgba(223, 159, 100, 0.12);
+    -webkit-backdrop-filter: saturate(195%) blur(34px);
+    backdrop-filter: saturate(195%) blur(34px);
   }
 }
 
