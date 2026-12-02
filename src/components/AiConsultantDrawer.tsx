@@ -1,5 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { Sparkles, X, Send, Bot, User } from 'lucide-react';
+import { useAccessibleDialog } from '../hooks/useAccessibleDialog';
 
 interface AiConsultantDrawerProps {
   isOpen: boolean;
@@ -29,6 +30,9 @@ export const AiConsultantDrawer: React.FC<AiConsultantDrawerProps> = ({
   const [inputMessage, setInputMessage] = useState('');
   const [loading, setLoading] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
+  const drawerRef = useRef<HTMLDivElement | null>(null);
+
+  useAccessibleDialog(isOpen, drawerRef, onClose);
 
   const quickPrompts = [
     'Detalles de Residencias Caroní',
@@ -45,18 +49,6 @@ export const AiConsultantDrawer: React.FC<AiConsultantDrawerProps> = ({
     if (!isOpen) return;
     scrollToBottom();
   }, [messages, loading, isOpen]);
-
-  // Keyboard Escape dismissal
-  useEffect(() => {
-    if (!isOpen) return;
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        onClose();
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen, onClose]);
 
   if (!isOpen) return null;
 
@@ -128,149 +120,163 @@ export const AiConsultantDrawer: React.FC<AiConsultantDrawerProps> = ({
       {/* Backdrop for click outside dismissal */}
       <div
         onClick={onClose}
-        className="fixed inset-0 bg-black/40 backdrop-blur-xs transition-opacity cursor-pointer animate-fade-in"
+        className="fixed inset-0 bg-black/50 backdrop-blur-xs transition-opacity cursor-pointer animate-fade-in"
       />
 
       <div
+        ref={drawerRef}
         role="dialog"
         aria-modal="true"
         aria-labelledby="consultant-drawer-title"
+        tabIndex={-1}
         onClick={(e) => e.stopPropagation()}
-        className="fixed inset-y-0 right-0 z-10 w-full max-w-lg bg-white border-l border-[#e5e5ea] shadow-2xl flex flex-col justify-between animate-slide-left cursor-default"
+        className="fixed inset-y-0 right-0 z-10 w-full max-w-lg bg-white border-l border-brand-stone shadow-2xl flex flex-col justify-between animate-slide-left cursor-default focus:outline-none"
       >
         {/* Top Header */}
-        <div className="bg-[#f5f5f7] text-[#25225a] p-4 sm:p-6 flex items-center justify-between border-b border-[#e5e5ea] shrink-0">
-        <div className="flex items-center gap-3">
-          <div className="p-2 bg-[#25225a] text-white rounded-full">
-            <Sparkles className="w-4 h-4" />
-          </div>
-          <div>
-            <div className="text-[10px] font-semibold tracking-wider text-[#6e6e73] uppercase">
-              GARAM ASESOR TÉCNICO
+        <div className="bg-brand-paper text-brand-ink p-4 sm:p-6 flex items-center justify-between border-b border-brand-stone shrink-0">
+          <div className="flex items-center gap-3">
+            <div className="p-2 bg-brand-ink text-white rounded-full">
+              <Sparkles className="w-4 h-4" />
             </div>
-            <h2 id="consultant-drawer-title" className="text-base font-bold text-[#25225a]">Inteligencia de Portafolio</h2>
+            <div>
+              <div className="text-[10px] font-semibold tracking-wider text-brand-muted uppercase">
+                GARAM ASESOR TÉCNICO
+              </div>
+              <h2 id="consultant-drawer-title" className="font-editorial text-xl font-normal text-brand-ink">
+                Inteligencia de Portafolio
+              </h2>
+            </div>
           </div>
+
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Cerrar asesor técnico"
+            className="p-1.5 text-brand-muted hover:text-brand-ink hover:bg-white rounded-full transition-colors cursor-pointer"
+          >
+            <X className="w-5 h-5" />
+          </button>
         </div>
 
-        <button
-          onClick={onClose}
-          className="p-1.5 text-[#6e6e73] hover:text-[#25225a] hover:bg-white rounded-full transition-colors"
+        {/* Messages Scroll Area */}
+        <div
+          role="log"
+          aria-live="polite"
+          aria-relevant="additions"
+          className="flex-1 p-4 sm:p-6 overflow-y-auto space-y-4 text-xs font-sans"
         >
-          <X className="w-5 h-5" />
-        </button>
-      </div>
-
-      {/* Messages Scroll Area */}
-      <div className="flex-1 p-4 sm:p-6 overflow-y-auto space-y-4 text-xs font-sans">
-        {messages.map((msg, idx) => (
-          <div
-            key={idx}
-            className={`flex gap-3 ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}
-          >
-            {msg.role === 'assistant' && (
-              <div className="w-7 h-7 bg-[#25225a] text-white rounded-full flex items-center justify-center shrink-0 mt-0.5">
-                <Bot className="w-4 h-4" />
-              </div>
-            )}
-
+          {messages.map((msg, idx) => (
             <div
-              className={`p-4 max-w-[85%] space-y-1 rounded-2xl ${
-                msg.role === 'user'
-                  ? 'bg-[#25225a] text-white'
-                  : 'bg-[#f5f5f7] border border-[#e5e5ea] text-[#25225a]'
-              }`}
+              key={idx}
+              className={`flex gap-3 ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}
             >
-              <div className="leading-relaxed whitespace-pre-line font-normal text-xs sm:text-[13px]">
-                {msg.text}
-              </div>
+              {msg.role === 'assistant' && (
+                <div className="w-7 h-7 bg-brand-ink text-white rounded-full flex items-center justify-center shrink-0 mt-0.5">
+                  <Bot className="w-4 h-4" />
+                </div>
+              )}
+
               <div
-                className={`text-[9px] text-right pt-1 ${
-                  msg.role === 'user' ? 'text-white/70' : 'text-[#86868b]'
+                className={`p-4 max-w-[85%] space-y-1 rounded-2xl ${
+                  msg.role === 'user'
+                    ? 'bg-brand-ink text-white'
+                    : 'bg-brand-paper border border-brand-stone text-brand-ink'
                 }`}
               >
-                {msg.time}
+                <div className="leading-relaxed whitespace-pre-line font-normal text-xs sm:text-[13px]">
+                  {msg.text}
+                </div>
+                <div
+                  className={`text-[9px] text-right pt-1 ${
+                    msg.role === 'user' ? 'opacity-75' : 'text-brand-muted'
+                  }`}
+                >
+                  {msg.time}
+                </div>
               </div>
+
+              {msg.role === 'user' && (
+                <div className="w-7 h-7 bg-brand-paper border border-brand-stone text-brand-ink rounded-full flex items-center justify-center shrink-0 mt-0.5">
+                  <User className="w-4 h-4" />
+                </div>
+              )}
             </div>
-
-            {msg.role === 'user' && (
-              <div className="w-7 h-7 bg-[#f5f5f7] text-[#25225a] rounded-full flex items-center justify-center shrink-0 mt-0.5">
-                <User className="w-4 h-4" />
-              </div>
-            )}
-          </div>
-        ))}
-
-        {loading && (
-          <div className="flex gap-3 justify-start items-center text-xs text-[#86868b] pt-2">
-            <div className="w-7 h-7 bg-[#25225a] text-white rounded-full flex items-center justify-center">
-              <Bot className="w-4 h-4 animate-spin" />
-            </div>
-            <span>Analizando especificaciones de obra...</span>
-          </div>
-        )}
-
-        <div ref={messagesEndRef} />
-      </div>
-
-      {/* Quick Prompts */}
-      <div className="p-3 bg-[#fbfbfd] border-t border-[#e5e5ea] shrink-0">
-        <div className="text-[10px] font-semibold text-[#86868b] uppercase mb-2">
-          Consultas rápidas:
-        </div>
-        <div className="flex flex-wrap gap-1.5">
-          {quickPrompts.map((qp, i) => (
-            <button
-              key={i}
-              onClick={() => handleSendMessage(qp)}
-              className="px-3 py-1 bg-white hover:bg-[#25225a] hover:text-white border border-[#e5e5ea] rounded-full text-[11px] text-[#25225a] transition-all text-left shadow-2xs"
-            >
-              {qp}
-            </button>
           ))}
+
+          {loading && (
+            <div className="flex gap-3 justify-start items-center text-xs text-brand-muted pt-2">
+              <div className="w-7 h-7 bg-brand-ink text-white rounded-full flex items-center justify-center">
+                <Bot className="w-4 h-4 animate-spin" />
+              </div>
+              <span>Analizando especificaciones de obra...</span>
+            </div>
+          )}
+
+          <div ref={messagesEndRef} />
         </div>
-      </div>
 
-      {/* Input Form */}
-      <div className="p-4 bg-white border-t border-[#e5e5ea] space-y-2 shrink-0">
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            handleSendMessage();
-          }}
-          className="flex items-center gap-2"
-        >
-          <input
-            type="text"
-            value={inputMessage}
-            onChange={(e) => setInputMessage(e.target.value)}
-            placeholder="Pregunte sobre materiales, obras o cotizaciones..."
-            className="flex-1 p-2.5 bg-[#f5f5f7] rounded-full border border-transparent focus:border-[#25225a] focus:bg-white text-xs text-[#25225a] focus:outline-none transition-all pl-4"
-          />
-          <button
-            type="submit"
-            disabled={loading || !inputMessage.trim()}
-            className="p-2.5 bg-[#25225a] text-white rounded-full hover:bg-[#1d1b46] disabled:opacity-50 transition-colors shadow-sm"
-            title="Enviar mensaje"
-          >
-            <Send className="w-4 h-4" />
-          </button>
-        </form>
+        {/* Quick Prompts */}
+        <div className="p-3 bg-brand-paper border-t border-brand-stone shrink-0">
+          <div className="text-[10px] font-semibold text-brand-muted uppercase mb-2">
+            Consultas rápidas:
+          </div>
+          <div className="flex flex-wrap gap-1.5">
+            {quickPrompts.map((qp, i) => (
+              <button
+                key={i}
+                type="button"
+                onClick={() => handleSendMessage(qp)}
+                className="px-3 py-1 bg-white hover:bg-brand-ink hover:text-white border border-brand-stone rounded-md text-[11px] text-brand-ink transition-all text-left cursor-pointer"
+              >
+                {qp}
+              </button>
+            ))}
+          </div>
+        </div>
 
-        <div className="flex items-center justify-between text-[10px] text-[#86868b] pt-1 px-1">
-          <span>GARAM AI Assistant</span>
-          <button
-            onClick={() => {
-              onClose();
-              onOpenInquiry();
+        {/* Input Form */}
+        <div className="p-4 bg-white border-t border-brand-stone space-y-2 shrink-0">
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              handleSendMessage();
             }}
-            className="text-[#25225a] font-semibold underline hover:text-blue-700"
+            className="flex items-center gap-2"
           >
-            Solicitar Cotización Humana
-          </button>
+            <input
+              type="text"
+              value={inputMessage}
+              onChange={(e) => setInputMessage(e.target.value)}
+              aria-label="Consulta técnica sobre obras o materiales"
+              placeholder="Pregunte sobre materiales, obras o cotizaciones..."
+              className="flex-1 p-2.5 bg-brand-paper rounded-md border border-brand-stone focus:border-brand-copper text-xs text-brand-ink placeholder:text-brand-muted focus:outline-none transition-all pl-3.5"
+            />
+            <button
+              type="submit"
+              disabled={loading || !inputMessage.trim()}
+              aria-label="Enviar consulta"
+              className="p-2.5 bg-brand-ink text-white rounded-md hover:opacity-90 disabled:opacity-50 transition-colors cursor-pointer"
+              title="Enviar mensaje"
+            >
+              <Send className="w-4 h-4" />
+            </button>
+          </form>
+
+          <div className="flex items-center justify-between text-[10px] text-brand-muted pt-1 px-1">
+            <span>GARAM Consultor Técnico</span>
+            <button
+              type="button"
+              onClick={() => {
+                onClose();
+                onOpenInquiry();
+              }}
+              className="text-brand-copper font-semibold underline hover:opacity-80 cursor-pointer"
+            >
+              Solicitar Cotización Humana
+            </button>
+          </div>
         </div>
       </div>
-
     </div>
-  </div>
-);
+  );
 };

@@ -1,401 +1,891 @@
-import React, { useEffect, useRef, useState } from 'react';
-import { ArrowLeft, ArrowRight, CheckCircle2, MessageCircle, Send, ShieldCheck, X } from 'lucide-react';
-import { Project } from '../types/portfolio';
+import React, { useState, useRef } from 'react';
+import { InquiryFormData, ProjectCategory } from '../types/portfolio';
+import {
+  X,
+  CheckCircle2,
+  MessageCircle,
+  ShieldCheck,
+  Calendar,
+  MapPin,
+  Building,
+  ArrowRight,
+  Loader2,
+  AlertCircle,
+  Copy,
+  Check,
+} from 'lucide-react';
+import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
 import { leadSchema } from '../shared/apiContracts';
 import { buildWhatsAppUrl } from '../config';
-import { track } from '../utils/track';
+import { useAccessibleDialog } from '../hooks/useAccessibleDialog';
 
 interface InquiryModalProps {
   isOpen: boolean;
   onClose: () => void;
-  /** Servicio desde el que se abrió (sección de servicios). */
   preselectedService?: string;
-  /** Obra de referencia ("Quiero un proyecto como este"). */
-  referenceProject?: Project | null;
-  /** Desde dónde se abrió: hero, header, ficha:casa-am… (se guarda con la solicitud). */
-  origin: string;
 }
 
-const PROJECT_TYPES = [
-  { value: 'Residencial', hint: 'Casa o edificio' },
-  { value: 'Comercial', hint: 'Tienda, restaurante, sede de marca' },
-  { value: 'Corporativo', hint: 'Oficinas o torre' },
-  { value: 'Salud / Especializada', hint: 'Clínica o urgencias' },
-  { value: 'Urbanismo', hint: 'Terrazas, vialidad, parcelas' },
+type FieldErrorKey =
+  | 'name'
+  | 'phone'
+  | 'email'
+  | 'area'
+  | 'timeline'
+  | 'comments'
+  | 'consent';
+
+type FieldErrors = Partial<Record<FieldErrorKey, string>>;
+
+const ROLES = [
+  'Propietario / Inversionista Particular',
+  'Estudio de Arquitectura / Diseñador',
+  'Promotor Inmobiliario / Desarrolladora',
+  'Director de Operaciones / Corporativo',
 ];
-const ROLES = ['Propietario o inversionista', 'Desarrollador inmobiliario', 'Estudio de arquitectura', 'Empresa o corporativo'];
-// Sugerencias al escribir la ubicación; la persona puede poner cualquier lugar.
-const ZONE_SUGGESTIONS = ['Altamira, Caracas', 'La Castellana, Caracas', 'Las Mercedes, Caracas', 'El Rosal, Caracas', 'Valle Arriba, Caracas', 'Galipán, La Guaira'];
-const TIMELINES = ['Este año', 'El próximo año', 'Más adelante', 'Por definir'];
-const STEPS = ['Tu proyecto', 'Ubicación y escala', 'Contacto'];
 
-const Choice: React.FC<{ selected: boolean; onClick: () => void; label: string; hint?: string }> = ({ selected, onClick, label, hint }) => (
-  <button
-    type="button"
-    onClick={onClick}
-    aria-pressed={selected}
-    className={`rounded-lg border p-3 text-left transition-colors cursor-pointer ${
-      selected ? 'border-brand-ink bg-brand-ink text-white' : 'border-brand-stone bg-white text-brand-ink hover:border-brand-ink/50'
-    }`}
-  >
-    <span className="block text-sm font-semibold">{label}</span>
-    {hint && <span className={`block text-xs ${selected ? 'text-white/75' : 'text-brand-muted'}`}>{hint}</span>}
-  </button>
-);
+const LOCATIONS = [
+  'Altamira / La Castellana / Country Club',
+  'Valle Arriba / Las Mercedes / El Rosal',
+  'Galipán / Parque Nacional El Ávila',
+  'Otras zonas de Caracas / Gran Caracas',
+  'Interior del país / Otra ubicación',
+];
 
-const Field: React.FC<{ label: string; children: React.ReactNode }> = ({ label, children }) => (
-  <fieldset className="space-y-2">
-    <legend className="text-xs font-semibold uppercase tracking-wider text-brand-muted">{label}</legend>
-    {children}
-  </fieldset>
-);
-
-export const InquiryModal: React.FC<InquiryModalProps> = ({ isOpen, onClose, preselectedService, referenceProject, origin }) => {
-  const [step, setStep] = useState(0);
-  const [projectType, setProjectType] = useState<string>(referenceProject?.category ?? 'Residencial');
-  const [role, setRole] = useState(ROLES[0]);
-  const [location, setLocation] = useState('');
-  // Superficie en m², solo números ("1500"); se envía como "1.500 m²".
-  const [area, setArea] = useState('');
-  const [timeline, setTimeline] = useState(TIMELINES[3]);
-  const [name, setName] = useState('');
-  const [phone, setPhone] = useState('');
-  const [email, setEmail] = useState('');
-  const [comments, setComments] = useState('');
+export const InquiryModal: React.FC<InquiryModalProps> = ({
+  isOpen,
+  onClose,
+  preselectedService,
+}) => {
+  const [clientRole, setClientRole] = useState(ROLES[0]);
+  const [formData, setFormData] = useState<InquiryFormData>({
+    name: '',
+    email: '',
+    phone: '',
+    company: '',
+    projectType: (preselectedService as ProjectCategory) || 'Residencial',
+    location: LOCATIONS[0],
+    estimatedArea: '500 - 1.500 m²',
+    targetTimeline: '2026 - 2027',
+    budgetRange: 'Por definir en propuesta técnica',
+    comments: preselectedService
+      ? `Requerimiento orientado al área de: ${preselectedService}.`
+      : '',
+  });
   const [consent, setConsent] = useState(false);
+
   const [submitting, setSubmitting] = useState(false);
   const [successRef, setSuccessRef] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const headingRef = useRef<HTMLHeadingElement>(null);
+  const [copiedRef, setCopiedRef] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
+  const [hasAttemptedSubmit, setHasAttemptedSubmit] = useState(false);
 
-  useEffect(() => {
-    if (isOpen) track('formulario_iniciado', origin);
-  }, [isOpen, origin]);
+  const dialogRef = useRef<HTMLDivElement | null>(null);
+  const nameInputRef = useRef<HTMLInputElement | null>(null);
+  const phoneInputRef = useRef<HTMLInputElement | null>(null);
+  const emailInputRef = useRef<HTMLInputElement | null>(null);
+  const areaInputRef = useRef<HTMLInputElement | null>(null);
+  const timelineInputRef = useRef<HTMLInputElement | null>(null);
+  const commentsInputRef = useRef<HTMLTextAreaElement | null>(null);
+  const consentInputRef = useRef<HTMLInputElement | null>(null);
 
-  useEffect(() => {
-    if (!isOpen) return;
-    const onKeyDown = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [isOpen, onClose]);
+  const shouldReduceMotion = useReducedMotion();
 
-  // Al cambiar de paso, el foco va al título del paso (lectores de pantalla y teclado).
-  useEffect(() => {
-    headingRef.current?.focus();
-  }, [step, successRef]);
+  useAccessibleDialog(isOpen, dialogRef, onClose);
 
   if (!isOpen) return null;
 
-  const context = [
-    referenceProject && `Referencia: ${referenceProject.title}`,
-    preselectedService && `Servicio: ${preselectedService}`,
-  ].filter(Boolean) as string[];
+  const buildPayload = (
+    nextFormData: InquiryFormData = formData,
+    nextConsent: boolean = consent
+  ) => ({
+    name: nextFormData.name,
+    email: nextFormData.email,
+    phone: nextFormData.phone,
+    service: nextFormData.projectType,
+    area: nextFormData.estimatedArea,
+    location: nextFormData.location,
+    timeline: nextFormData.targetTimeline,
+    comments: [
+      nextFormData.company,
+      clientRole,
+      nextFormData.budgetRange,
+      nextFormData.comments,
+    ]
+      .filter(Boolean)
+      .join(' · '),
+    consent: nextConsent,
+  });
 
-  const areaM2 = Number(area);
-  const areaLabel = areaM2 > 0 ? `${areaM2.toLocaleString('es-VE')} m²` : '';
+  const extractZodErrors = (payload: ReturnType<typeof buildPayload>): FieldErrors => {
+    const parsed = leadSchema.safeParse(payload);
+    if (parsed.success) return {};
 
-  const goNext = () => {
-    setError(null);
-    if (step === 1 && location.trim().length < 2) return setError('Escribe dónde está o estará el proyecto.');
-    if (step === 1 && !(areaM2 > 0)) return setError('Escribe la superficie aproximada en metros cuadrados.');
-    const next = step + 1;
-    track(next === 1 ? 'formulario_paso_2' : 'formulario_paso_3', origin);
-    setStep(next);
+    const flattened = parsed.error.flatten().fieldErrors;
+    const errors: FieldErrors = {};
+
+    const keys: FieldErrorKey[] = [
+      'name',
+      'phone',
+      'email',
+      'area',
+      'timeline',
+      'comments',
+      'consent',
+    ];
+
+    for (const key of keys) {
+      const msg = flattened[key]?.[0];
+      if (msg) {
+        errors[key] = msg;
+      }
+    }
+
+    // If neither email nor phone was provided, clarify both contact fields visually
+    if (!payload.email.trim() && !payload.phone.trim() && errors.email) {
+      errors.phone = errors.phone || 'Indica teléfono o correo electrónico.';
+    }
+
+    return errors;
+  };
+
+  const handleFieldChange = <K extends keyof InquiryFormData>(
+    field: K,
+    value: InquiryFormData[K],
+    errorKey?: FieldErrorKey
+  ) => {
+    const updated = { ...formData, [field]: value };
+    setFormData(updated);
+    setSubmitError(null);
+
+    if (hasAttemptedSubmit) {
+      setFieldErrors(extractZodErrors(buildPayload(updated, consent)));
+    } else if (errorKey && fieldErrors[errorKey]) {
+      setFieldErrors((prev) => {
+        const next = { ...prev };
+        delete next[errorKey];
+        if (errorKey === 'email' || errorKey === 'phone') {
+          delete next.email;
+          delete next.phone;
+        }
+        return next;
+      });
+    }
+  };
+
+  const handleFieldBlur = (errorKey: FieldErrorKey) => {
+    const nextErrors = extractZodErrors(buildPayload());
+    if (nextErrors[errorKey]) {
+      setFieldErrors((prev) => ({ ...prev, [errorKey]: nextErrors[errorKey] }));
+    } else if (fieldErrors[errorKey]) {
+      setFieldErrors((prev) => {
+        const next = { ...prev };
+        delete next[errorKey];
+        return next;
+      });
+    }
+  };
+
+  const focusFirstInvalidField = (errors: FieldErrors) => {
+    const order: Array<[FieldErrorKey, React.RefObject<HTMLElement | null>]> = [
+      ['name', nameInputRef],
+      ['phone', phoneInputRef],
+      ['email', emailInputRef],
+      ['area', areaInputRef],
+      ['timeline', timelineInputRef],
+      ['comments', commentsInputRef],
+      ['consent', consentInputRef],
+    ];
+
+    for (const [key, ref] of order) {
+      if (errors[key] && ref.current) {
+        ref.current.focus();
+        break;
+      }
+    }
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setError(null);
-    const payload = {
-      name,
-      email,
-      phone,
-      service: projectType,
-      area: areaLabel,
-      location: location.trim(),
-      timeline,
-      comments: [...context, `Perfil: ${role}`, comments.trim()].filter(Boolean).join(' · '),
-      origin,
-      consent: consent as true,
-    };
-    const parsed = leadSchema.safeParse(payload);
-    if (!parsed.success) {
-      setError(!email && !phone ? 'Déjanos un teléfono o un correo para responderte.' : 'Revisa tu nombre, teléfono o correo y la autorización de contacto.');
+    if (submitting) return;
+
+    setHasAttemptedSubmit(true);
+    setSubmitError(null);
+
+    const payload = buildPayload();
+    const errors = extractZodErrors(payload);
+
+    if (Object.keys(errors).length > 0) {
+      setFieldErrors(errors);
+      setSubmitError('Por favor corrige los campos señalados antes de enviar.');
+      focusFirstInvalidField(errors);
       return;
     }
+
+    setFieldErrors({});
     setSubmitting(true);
+
     try {
       const response = await fetch('/api/estimate', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(parsed.data),
+        body: JSON.stringify(payload),
       });
+
       const data = await response.json();
-      if (!response.ok || !data.referenceId) throw new Error(data.error || 'No pudimos registrar la solicitud.');
-      track('solicitud_enviada', origin);
+      if (!response.ok || !data.success || !data.referenceId) {
+        if (data.fields && typeof data.fields === 'object') {
+          const serverFieldErrors: FieldErrors = {};
+          for (const key of ['name', 'phone', 'email', 'area', 'timeline', 'comments', 'consent'] as FieldErrorKey[]) {
+            const msg = data.fields[key]?.[0];
+            if (msg) serverFieldErrors[key] = msg;
+          }
+          if (Object.keys(serverFieldErrors).length > 0) {
+            setFieldErrors(serverFieldErrors);
+          }
+        }
+        throw new Error(data.error || 'No pudimos registrar la solicitud.');
+      }
       setSuccessRef(data.referenceId);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'No pudimos registrar la solicitud. Intenta de nuevo.');
+      console.error('Error submitting inquiry:', err);
+      setSubmitError(
+        err instanceof Error
+          ? err.message
+          : 'No pudimos registrar la solicitud. Intente nuevamente.'
+      );
     } finally {
       setSubmitting(false);
     }
   };
 
-  const whatsAppUrl = buildWhatsAppUrl(
-    encodeURIComponent(
-      `Hola GARAM. Envié la solicitud ${successRef ?? ''} desde la web: proyecto ${projectType} en ${location.trim()}, ${areaLabel}, plazo: ${timeline.toLowerCase()}.` +
-        (referenceProject ? ` Me interesa algo como ${referenceProject.title}.` : ''),
-    ),
+  const handleCopyRef = async () => {
+    if (!successRef || !navigator.clipboard) return;
+    try {
+      await navigator.clipboard.writeText(successRef);
+      setCopiedRef(true);
+      window.setTimeout(() => setCopiedRef(false), 2200);
+    } catch {
+      // Clipboard write unavailable in restricted context
+    }
+  };
+
+  // Pre-configured direct WhatsApp message
+  const whatsAppDirectMessage = encodeURIComponent(
+    `Buenas tardes. Me comunico con GARAM Constructores desde su portal web oficial. Solicito agendar una reunión técnica de factibilidad para un proyecto ${formData.projectType} en ${formData.location} (${formData.estimatedArea}).`
   );
+  const whatsAppDirectUrl = buildWhatsAppUrl(whatsAppDirectMessage);
+
+  const inputBaseClass =
+    'w-full p-3 bg-brand-paper rounded-xl border text-xs text-brand-ink focus:bg-white focus:outline-none transition-all';
+  const getInputStateClass = (hasError?: string) =>
+    hasError
+      ? 'border-red-500/80 ring-2 ring-red-500/15 focus:border-red-600'
+      : 'border-transparent focus:border-brand-ink focus-visible:ring-2 focus-visible:ring-brand-copper/40';
 
   return (
     <div
-      onClick={onClose}
-      className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/60 p-3 font-sans backdrop-blur-md animate-fade-in sm:p-6"
+      onClick={submitting ? undefined : onClose}
+      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-black/60 backdrop-blur-md overflow-y-auto animate-fade-in font-sans cursor-pointer"
     >
       <div
+        ref={dialogRef}
         role="dialog"
         aria-modal="true"
-        aria-labelledby="inquiry-step-title"
+        aria-labelledby="inquiry-modal-title"
+        aria-busy={submitting}
+        tabIndex={-1}
         onClick={(e) => e.stopPropagation()}
-        className="relative my-auto flex max-h-[92vh] w-full max-w-xl flex-col overflow-hidden rounded-2xl border border-brand-stone bg-white shadow-2xl"
+        className="relative w-full max-w-2xl bg-white rounded-2xl overflow-hidden my-auto cursor-default shadow-2xl border border-brand-stone max-h-[92vh] flex flex-col focus:outline-none"
       >
-        <div className="flex items-start justify-between gap-4 border-b border-brand-stone bg-brand-paper px-6 py-5 sm:px-8">
-          <div className="space-y-1">
-            <div className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-brand-muted">
-              <ShieldCheck aria-hidden="true" className="h-3.5 w-3.5 text-emerald-600" />
-              <span>Cuéntanos de tu proyecto</span>
-            </div>
-            {!successRef && (
-              <p className="font-mono text-xs tabular-nums text-brand-muted">
-                Paso {step + 1} de {STEPS.length} · {STEPS[step]}
-              </p>
-            )}
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Cerrar"
-            className="shrink-0 cursor-pointer rounded-md p-2 text-brand-muted transition-colors hover:bg-white hover:text-brand-ink"
+        {/* Top indeterminate progress indicator while submitting */}
+        {submitting && (
+          <div
+            aria-hidden="true"
+            className="absolute inset-x-0 top-0 h-1 z-30 overflow-hidden bg-brand-stone/60"
           >
-            <X aria-hidden="true" className="h-5 w-5" />
-          </button>
-        </div>
-
-        {!successRef && (
-          <div className="h-1 bg-brand-stone/60" aria-hidden="true">
-            <div className="h-full bg-brand-copper transition-all duration-300" style={{ width: `${((step + 1) / STEPS.length) * 100}%` }} />
+            <motion.div
+              className="h-full w-1/2 bg-gradient-to-r from-brand-copper via-brand-copper-light to-brand-ink"
+              initial={{ x: '-100%' }}
+              animate={{ x: '220%' }}
+              transition={{
+                repeat: Infinity,
+                duration: shouldReduceMotion ? 0.01 : 1.15,
+                ease: 'easeInOut',
+              }}
+            />
           </div>
         )}
 
-        <div className="space-y-6 overflow-y-auto px-6 py-6 sm:px-8">
-          {context.length > 0 && !successRef && (
-            <div className="flex flex-wrap gap-2">
-              {context.map((c) => (
-                <span key={c} className="rounded-md border border-brand-stone bg-brand-paper px-2.5 py-1 text-xs text-brand-ink">
-                  {c}
-                </span>
-              ))}
+        {/* Header */}
+        <div className="bg-brand-paper p-5 sm:p-8 flex items-start justify-between border-b border-brand-stone shrink-0">
+          <div className="space-y-1.5">
+            <div className="flex items-center gap-2 text-[11px] font-bold tracking-wider uppercase text-brand-muted font-mono">
+              <ShieldCheck className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
+              <span>GARAM CONSTRUCTORES · CANAL CONFIDENCIAL VIP</span>
             </div>
-          )}
+            <h2
+              id="inquiry-modal-title"
+              className="font-editorial text-3xl font-normal tracking-tight text-brand-ink sm:text-4xl"
+            >
+              Reunión Técnica de Factibilidad
+            </h2>
+            <p className="text-xs sm:text-sm text-brand-muted font-normal leading-relaxed">
+              Atención directa para propietarios, arquitectos y directores de inversión. Análisis de alcance, tiempos y viabilidad constructiva.
+            </p>
+          </div>
 
-          {successRef ? (
-            <div className="space-y-5 py-4 text-center">
-              <CheckCircle2 aria-hidden="true" className="mx-auto h-12 w-12 text-emerald-600" />
-              <h2 id="inquiry-step-title" ref={headingRef} tabIndex={-1} className="font-editorial text-3xl text-brand-ink outline-none">
-                Solicitud recibida
-              </h2>
-              <p className="mx-auto max-w-sm text-sm leading-relaxed text-brand-muted">
-                Un gerente de proyectos de GARAM te contactará para conversar sobre tu proyecto. Si quieres adelantar, escríbenos por WhatsApp con el resumen ya listo.
-              </p>
-              <p className="inline-block rounded-lg border border-brand-stone bg-brand-paper px-4 py-2 font-mono text-xs">
-                Referencia: <strong className="text-brand-ink">{successRef}</strong>
-              </p>
-              <div className="flex flex-col items-center justify-center gap-3 pt-2 sm:flex-row">
-                <a
-                  href={whatsAppUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  onClick={() => track('whatsapp_click', origin)}
-                  className="flex w-full items-center justify-center gap-2 rounded-md bg-emerald-600 px-6 py-3 text-sm font-semibold text-white transition-colors hover:bg-emerald-700 sm:w-auto"
-                >
-                  <MessageCircle aria-hidden="true" className="h-4 w-4" />
-                  Seguir por WhatsApp
-                </a>
-                <button
-                  type="button"
-                  onClick={onClose}
-                  className="w-full cursor-pointer rounded-md border border-brand-stone px-6 py-3 text-sm font-semibold text-brand-ink transition-colors hover:border-brand-ink sm:w-auto"
-                >
-                  Volver al sitio
-                </button>
-              </div>
-            </div>
-          ) : (
-            <form onSubmit={step === 2 ? handleSubmit : (e) => (e.preventDefault(), goNext())} className="space-y-6">
-              <h2 id="inquiry-step-title" ref={headingRef} tabIndex={-1} className="font-editorial text-3xl leading-tight text-brand-ink outline-none">
-                {step === 0 && '¿Qué quieres construir?'}
-                {step === 1 && '¿Dónde y de qué tamaño?'}
-                {step === 2 && '¿Cómo te contactamos?'}
-              </h2>
+          <button
+            type="button"
+            disabled={submitting}
+            onClick={onClose}
+            className="p-2 text-brand-muted hover:text-brand-ink hover:bg-white rounded-md transition-colors cursor-pointer shrink-0 ml-4 disabled:opacity-40 disabled:cursor-not-allowed"
+            aria-label="Cerrar ventana"
+          >
+            <X className="w-5 h-5" />
+          </button>
+        </div>
 
-              {step === 0 && (
-                <>
-                  <Field label="Tipo de proyecto">
-                    <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                      {PROJECT_TYPES.map((t) => (
-                        <Choice key={t.value} label={t.value} hint={t.hint} selected={projectType === t.value} onClick={() => setProjectType(t.value)} />
-                      ))}
-                    </div>
-                  </Field>
-                  <Field label="Tú eres">
-                    <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                      {ROLES.map((r) => (
-                        <Choice key={r} label={r} selected={role === r} onClick={() => setRole(r)} />
-                      ))}
-                    </div>
-                  </Field>
-                </>
-              )}
-
-              {step === 1 && (
-                <>
-                  <label className="block space-y-1.5">
-                    <span className="text-xs font-semibold uppercase tracking-wider text-brand-muted">Ubicación</span>
-                    <input
-                      required
-                      minLength={2}
-                      maxLength={160}
-                      list="inquiry-zones"
-                      autoComplete="address-level2"
-                      placeholder="Ej.: Altamira, Caracas"
-                      value={location}
-                      onChange={(e) => setLocation(e.target.value)}
-                      className="w-full rounded-md border border-brand-stone px-3 py-2.5 text-sm focus:border-brand-ink focus:outline-none"
-                    />
-                    <datalist id="inquiry-zones">
-                      {ZONE_SUGGESTIONS.map((z) => (
-                        <option key={z} value={z} />
-                      ))}
-                    </datalist>
-                  </label>
-                  <label className="block space-y-1.5">
-                    <span className="text-xs font-semibold uppercase tracking-wider text-brand-muted">Superficie aproximada</span>
-                    <div className="flex items-center rounded-md border border-brand-stone focus-within:border-brand-ink">
-                      <input
-                        required
-                        type="number"
-                        inputMode="numeric"
-                        min={1}
-                        max={9999999}
-                        step={1}
-                        placeholder="Ej.: 1500"
-                        value={area}
-                        onChange={(e) => setArea(e.target.value)}
-                        className="w-full rounded-md px-3 py-2.5 text-sm focus:outline-none"
-                      />
-                      <span className="pr-3 text-sm text-brand-muted">m²</span>
-                    </div>
-                  </label>
-                  <Field label="¿Cuándo quieres empezar?">
-                    <div className="grid grid-cols-2 gap-2">
-                      {TIMELINES.map((t) => (
-                        <Choice key={t} label={t} selected={timeline === t} onClick={() => setTimeline(t)} />
-                      ))}
-                    </div>
-                  </Field>
-                </>
-              )}
-
-              {step === 2 && (
-                <div className="space-y-4 text-sm">
-                  <label className="block space-y-1.5">
-                    <span className="text-xs font-semibold text-brand-ink">Nombre</span>
-                    <input
-                      required
-                      minLength={2}
-                      autoComplete="name"
-                      value={name}
-                      onChange={(e) => setName(e.target.value)}
-                      className="w-full rounded-md border border-brand-stone px-3 py-2.5 focus:border-brand-ink focus:outline-none"
-                    />
-                  </label>
-                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                    <label className="block space-y-1.5">
-                      <span className="text-xs font-semibold text-brand-ink">Teléfono o WhatsApp</span>
-                      <input
-                        type="tel"
-                        autoComplete="tel"
-                        value={phone}
-                        onChange={(e) => setPhone(e.target.value)}
-                        className="w-full rounded-md border border-brand-stone px-3 py-2.5 focus:border-brand-ink focus:outline-none"
-                      />
-                    </label>
-                    <label className="block space-y-1.5">
-                      <span className="text-xs font-semibold text-brand-ink">Correo</span>
-                      <input
-                        type="email"
-                        autoComplete="email"
-                        value={email}
-                        onChange={(e) => setEmail(e.target.value)}
-                        className="w-full rounded-md border border-brand-stone px-3 py-2.5 focus:border-brand-ink focus:outline-none"
-                      />
-                    </label>
-                  </div>
-                  <p className="text-xs text-brand-muted">Con uno de los dos basta.</p>
-                  <label className="block space-y-1.5">
-                    <span className="text-xs font-semibold text-brand-ink">¿Algo más que debamos saber? (opcional)</span>
-                    <textarea
-                      rows={3}
-                      value={comments}
-                      onChange={(e) => setComments(e.target.value)}
-                      className="w-full rounded-md border border-brand-stone px-3 py-2.5 focus:border-brand-ink focus:outline-none"
-                    />
-                  </label>
-                  <label className="flex items-start gap-3 text-xs leading-relaxed text-brand-muted">
-                    <input type="checkbox" required checked={consent} onChange={(e) => setConsent(e.target.checked)} className="mt-0.5" />
-                    <span>Autorizo a GARAM Constructores a contactarme sobre esta solicitud.</span>
-                  </label>
+        {/* Content Body */}
+        <div className="p-5 sm:p-8 overflow-y-auto space-y-6">
+          <AnimatePresence mode="wait">
+            {successRef ? (
+              <motion.div
+                key="success-view"
+                initial={shouldReduceMotion ? { opacity: 1 } : { opacity: 0, y: 12, scale: 0.98 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
+                className="space-y-6 text-center py-4"
+              >
+                <div className="w-16 h-16 bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border border-emerald-200/70 dark:border-emerald-700/40 rounded-xl flex items-center justify-center mx-auto shadow-xs ring-4 ring-emerald-500/10">
+                  <CheckCircle2 className="w-9 h-9" />
                 </div>
-              )}
 
-              {error && (
-                <p role="alert" className="rounded-md border border-red-200 bg-red-50 p-3 text-xs text-red-700">
-                  {error}
-                </p>
-              )}
+                <div className="space-y-2">
+                  <div className="text-[11px] font-semibold uppercase tracking-widest text-emerald-700 dark:text-emerald-400">
+                    Solicitud confirmada
+                  </div>
+                  <h3 className="font-editorial text-3xl font-normal tracking-tight text-brand-ink">
+                    Reunión de Factibilidad Registrada
+                  </h3>
+                  <p className="text-xs sm:text-sm text-brand-muted max-w-md mx-auto leading-relaxed">
+                    Su solicitud ha sido asignada a nuestra{' '}
+                    <strong className="text-brand-ink">Dirección de Obra y Gerencia Técnica</strong>. Un ingeniero o arquitecto senior de GARAM se comunicará directamente para coordinar la visita preliminar.
+                  </p>
+                </div>
 
-              <div className="flex items-center justify-between gap-3 border-t border-brand-stone pt-5">
-                {step > 0 ? (
+                <div className="max-w-md mx-auto rounded-2xl bg-brand-paper border border-brand-stone p-4 text-left space-y-3">
+                  <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-brand-stone text-xs font-mono">
+                    <div>
+                      <span className="text-brand-muted">Expediente: </span>
+                      <span className="font-bold text-brand-ink">{successRef}</span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={handleCopyRef}
+                      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border border-brand-stone bg-white text-[11px] font-sans font-semibold text-brand-ink hover:border-brand-ink/40 transition-colors cursor-pointer"
+                    >
+                      {copiedRef ? (
+                        <>
+                          <Check className="w-3 h-3 text-emerald-600 dark:text-emerald-400" />
+                          <span>Copiado</span>
+                        </>
+                      ) : (
+                        <>
+                          <Copy className="w-3 h-3 text-brand-copper" />
+                          <span>Copiar</span>
+                        </>
+                      )}
+                    </button>
+                  </div>
+
+                  <dl className="grid grid-cols-2 gap-x-4 gap-y-1.5 text-[11px]">
+                    <div>
+                      <dt className="text-brand-muted">Tipología</dt>
+                      <dd className="font-semibold text-brand-ink">{formData.projectType}</dd>
+                    </div>
+                    <div>
+                      <dt className="text-brand-muted">Superficie</dt>
+                      <dd className="font-semibold text-brand-ink font-mono tabular-nums">
+                        {formData.estimatedArea}
+                      </dd>
+                    </div>
+                    <div className="col-span-2">
+                      <dt className="text-brand-muted">Ubicación</dt>
+                      <dd className="font-semibold text-brand-ink">{formData.location}</dd>
+                    </div>
+                  </dl>
+                </div>
+
+                <div className="pt-1 flex flex-col sm:flex-row items-center justify-center gap-3">
+                  <a
+                    href={whatsAppDirectUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="w-full sm:w-auto px-6 py-3 rounded-md bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold flex items-center justify-center gap-2 shadow-sm transition-all"
+                  >
+                    <MessageCircle className="w-4 h-4" />
+                    <span>Confirmar Inmediato por WhatsApp</span>
+                  </a>
+
                   <button
                     type="button"
-                    onClick={() => setStep(step - 1)}
-                    className="flex cursor-pointer items-center gap-1.5 rounded-md px-3 py-2.5 text-sm font-semibold text-brand-muted transition-colors hover:text-brand-ink"
+                    onClick={() => {
+                      setSuccessRef(null);
+                      onClose();
+                    }}
+                    className="w-full sm:w-auto px-6 py-3 rounded-md bg-brand-ink text-white text-xs font-semibold hover:bg-brand-ink/90 transition-all shadow-sm cursor-pointer"
                   >
-                    <ArrowLeft aria-hidden="true" className="h-4 w-4" />
-                    Atrás
+                    Volver al Portafolio
                   </button>
-                ) : (
-                  <span />
+                </div>
+              </motion.div>
+            ) : (
+              <motion.form
+                key="inquiry-form"
+                noValidate
+                onSubmit={handleSubmit}
+                initial={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                className="space-y-5 text-xs font-sans"
+              >
+                {submitError && (
+                  <div
+                    role="alert"
+                    className="p-3.5 rounded-xl bg-red-50 dark:bg-red-950/50 border border-red-200 dark:border-red-800/60 text-red-700 dark:text-red-300 text-xs flex items-start gap-2.5"
+                  >
+                    <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+                    <span>{submitError}</span>
+                  </div>
                 )}
-                <button
-                  type="submit"
+
+                {submitting && (
+                  <div
+                    role="status"
+                    aria-live="polite"
+                    className="p-3.5 rounded-xl bg-brand-paper border border-brand-copper/40 text-brand-ink text-xs flex items-center gap-2.5"
+                  >
+                    <Loader2 className="w-4 h-4 text-brand-copper animate-spin shrink-0" />
+                    <span>
+                      Validando datos y registrando expediente técnico en Gerencia GARAM...
+                    </span>
+                  </div>
+                )}
+
+                <fieldset
                   disabled={submitting}
-                  className="flex cursor-pointer items-center gap-2 rounded-md bg-brand-ink px-6 py-3 text-sm font-semibold text-white transition-colors hover:bg-brand-ink/90 disabled:opacity-60"
+                  className={`space-y-5 transition-opacity duration-200 ${
+                    submitting ? 'opacity-70 pointer-events-none' : 'opacity-100'
+                  }`}
                 >
-                  {step < 2 ? (
-                    <>
-                      Continuar <ArrowRight aria-hidden="true" className="h-4 w-4" />
-                    </>
-                  ) : (
-                    <>
-                      {submitting ? 'Enviando…' : 'Enviar solicitud'} <Send aria-hidden="true" className="h-4 w-4" />
-                    </>
-                  )}
-                </button>
-              </div>
-            </form>
-          )}
+                  {/* Selector de Rol del Cliente */}
+                  <div className="space-y-2">
+                    <label className="font-bold text-brand-ink uppercase tracking-wider text-[11px] flex items-center gap-1.5">
+                      <Building className="w-3.5 h-3.5 text-brand-ink" />
+                      <span>Perfil de quien consulta:</span>
+                    </label>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                      {ROLES.map((role) => (
+                        <button
+                          key={role}
+                          type="button"
+                          onClick={() => setClientRole(role)}
+                          className={`p-2.5 rounded-xl border text-left text-xs font-medium transition-all cursor-pointer ${
+                            clientRole === role
+                              ? 'border-brand-ink bg-brand-ink text-white shadow-xs font-semibold'
+                              : 'border-brand-stone bg-white text-brand-muted hover:border-brand-ink/40 hover:text-brand-ink'
+                          }`}
+                        >
+                          {role}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Tipología y Ubicación */}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
+                    <div className="space-y-1.5">
+                      <label
+                        htmlFor="inquiry-project-type"
+                        className="font-semibold text-brand-ink text-xs block"
+                      >
+                        Tipo de Proyecto / Intervención *
+                      </label>
+                      <select
+                        id="inquiry-project-type"
+                        value={formData.projectType}
+                        onChange={(e) =>
+                          handleFieldChange(
+                            'projectType',
+                            e.target.value as ProjectCategory
+                          )
+                        }
+                        className={`${inputBaseClass} ${getInputStateClass()} font-medium`}
+                      >
+                        <option value="Residencial">
+                          Residencial de Lujo (Unifamiliar / Edificio)
+                        </option>
+                        <option value="Comercial">
+                          Comercial (Restaurante / Retail / Sede de Marca)
+                        </option>
+                        <option value="Corporativo">
+                          Corporativo (Fit-Out / Oficinas / Torre)
+                        </option>
+                        <option value="Salud / Especializada">
+                          Salud & Hospitalario (Clínica / Quirófano)
+                        </option>
+                        <option value="Urbanismo">
+                          Urbanismo & Movimiento de Tierra (Terrazas)
+                        </option>
+                      </select>
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <label
+                        htmlFor="inquiry-location"
+                        className="font-semibold text-brand-ink text-xs flex items-center gap-1"
+                      >
+                        <MapPin className="w-3 h-3 text-brand-ink" />
+                        <span>Ubicación Estimada de la Obra</span>
+                      </label>
+                      <select
+                        id="inquiry-location"
+                        value={formData.location}
+                        onChange={(e) =>
+                          handleFieldChange('location', e.target.value)
+                        }
+                        className={`${inputBaseClass} ${getInputStateClass()} font-medium`}
+                      >
+                        {LOCATIONS.map((loc) => (
+                          <option key={loc} value={loc}>
+                            {loc}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  </div>
+
+                  {/* Metraje y Cronograma */}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div className="space-y-1.5">
+                      <label
+                        htmlFor="inquiry-area"
+                        className="font-semibold text-brand-ink text-xs block"
+                      >
+                        Superficie o Metraje Estimado *
+                      </label>
+                      <input
+                        id="inquiry-area"
+                        ref={areaInputRef}
+                        type="text"
+                        value={formData.estimatedArea}
+                        onChange={(e) =>
+                          handleFieldChange('estimatedArea', e.target.value, 'area')
+                        }
+                        onBlur={() => handleFieldBlur('area')}
+                        aria-invalid={Boolean(fieldErrors.area)}
+                        aria-describedby={
+                          fieldErrors.area ? 'inquiry-area-error' : undefined
+                        }
+                        placeholder="Ej. 1.250 m² o Parcela de 3.000 m²"
+                        className={`${inputBaseClass} ${getInputStateClass(
+                          fieldErrors.area
+                        )}`}
+                      />
+                      {fieldErrors.area && (
+                        <p
+                          id="inquiry-area-error"
+                          role="alert"
+                          className="text-[11px] text-red-600 dark:text-red-400 font-medium"
+                        >
+                          {fieldErrors.area}
+                        </p>
+                      )}
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <label
+                        htmlFor="inquiry-timeline"
+                        className="font-semibold text-brand-ink text-xs flex items-center gap-1"
+                      >
+                        <Calendar className="w-3 h-3 text-brand-ink" />
+                        <span>Cronograma / Inicio Estimado *</span>
+                      </label>
+                      <input
+                        id="inquiry-timeline"
+                        ref={timelineInputRef}
+                        type="text"
+                        value={formData.targetTimeline}
+                        onChange={(e) =>
+                          handleFieldChange(
+                            'targetTimeline',
+                            e.target.value,
+                            'timeline'
+                          )
+                        }
+                        onBlur={() => handleFieldBlur('timeline')}
+                        aria-invalid={Boolean(fieldErrors.timeline)}
+                        aria-describedby={
+                          fieldErrors.timeline ? 'inquiry-timeline-error' : undefined
+                        }
+                        placeholder="Ej. Inmediato / Q3 2026 / Factibilidad 2027"
+                        className={`${inputBaseClass} ${getInputStateClass(
+                          fieldErrors.timeline
+                        )}`}
+                      />
+                      {fieldErrors.timeline && (
+                        <p
+                          id="inquiry-timeline-error"
+                          role="alert"
+                          className="text-[11px] text-red-600 dark:text-red-400 font-medium"
+                        >
+                          {fieldErrors.timeline}
+                        </p>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Datos de Contacto Directo */}
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-2 border-t border-brand-stone">
+                    <div className="space-y-1.5">
+                      <label
+                        htmlFor="inquiry-name"
+                        className="font-semibold text-brand-ink text-xs block"
+                      >
+                        Nombre Completo *
+                      </label>
+                      <input
+                        id="inquiry-name"
+                        ref={nameInputRef}
+                        type="text"
+                        autoComplete="name"
+                        value={formData.name}
+                        onChange={(e) =>
+                          handleFieldChange('name', e.target.value, 'name')
+                        }
+                        onBlur={() => handleFieldBlur('name')}
+                        aria-invalid={Boolean(fieldErrors.name)}
+                        aria-describedby={
+                          fieldErrors.name ? 'inquiry-name-error' : undefined
+                        }
+                        placeholder="Ej. Ing. Roberto Mendoza"
+                        className={`${inputBaseClass} ${getInputStateClass(
+                          fieldErrors.name
+                        )}`}
+                      />
+                      {fieldErrors.name && (
+                        <p
+                          id="inquiry-name-error"
+                          role="alert"
+                          className="text-[11px] text-red-600 dark:text-red-400 font-medium"
+                        >
+                          {fieldErrors.name}
+                        </p>
+                      )}
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <label
+                        htmlFor="inquiry-phone"
+                        className="font-semibold text-brand-ink text-xs block"
+                      >
+                        Teléfono / WhatsApp
+                      </label>
+                      <input
+                        id="inquiry-phone"
+                        ref={phoneInputRef}
+                        type="tel"
+                        autoComplete="tel"
+                        value={formData.phone}
+                        onChange={(e) =>
+                          handleFieldChange('phone', e.target.value, 'phone')
+                        }
+                        onBlur={() => handleFieldBlur('phone')}
+                        aria-invalid={Boolean(fieldErrors.phone)}
+                        aria-describedby={
+                          fieldErrors.phone ? 'inquiry-phone-error' : undefined
+                        }
+                        placeholder="+58 (412) 000-0000"
+                        className={`${inputBaseClass} ${getInputStateClass(
+                          fieldErrors.phone
+                        )}`}
+                      />
+                      {fieldErrors.phone && (
+                        <p
+                          id="inquiry-phone-error"
+                          role="alert"
+                          className="text-[11px] text-red-600 dark:text-red-400 font-medium"
+                        >
+                          {fieldErrors.phone}
+                        </p>
+                      )}
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <label
+                        htmlFor="inquiry-email"
+                        className="font-semibold text-brand-ink text-xs block"
+                      >
+                        Correo Electrónico
+                      </label>
+                      <input
+                        id="inquiry-email"
+                        ref={emailInputRef}
+                        type="email"
+                        autoComplete="email"
+                        value={formData.email}
+                        onChange={(e) =>
+                          handleFieldChange('email', e.target.value, 'email')
+                        }
+                        onBlur={() => handleFieldBlur('email')}
+                        aria-invalid={Boolean(fieldErrors.email)}
+                        aria-describedby={
+                          fieldErrors.email ? 'inquiry-email-error' : undefined
+                        }
+                        placeholder="contacto@empresa.com"
+                        className={`${inputBaseClass} ${getInputStateClass(
+                          fieldErrors.email
+                        )}`}
+                      />
+                      {fieldErrors.email && (
+                        <p
+                          id="inquiry-email-error"
+                          role="alert"
+                          className="text-[11px] text-red-600 dark:text-red-400 font-medium"
+                        >
+                          {fieldErrors.email}
+                        </p>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Notas del Proyecto */}
+                  <div className="space-y-1.5">
+                    <label
+                      htmlFor="inquiry-comments"
+                      className="font-semibold text-brand-ink text-xs block"
+                    >
+                      Detalles del Requerimiento o Terreno
+                    </label>
+                    <textarea
+                      id="inquiry-comments"
+                      ref={commentsInputRef}
+                      rows={2}
+                      value={formData.comments}
+                      onChange={(e) =>
+                        handleFieldChange('comments', e.target.value, 'comments')
+                      }
+                      onBlur={() => handleFieldBlur('comments')}
+                      aria-invalid={Boolean(fieldErrors.comments)}
+                      aria-describedby={
+                        fieldErrors.comments ? 'inquiry-comments-error' : undefined
+                      }
+                      placeholder="Comentarios sobre el estado del terreno, planos disponibles o metas técnicas..."
+                      className={`${inputBaseClass} ${getInputStateClass(
+                        fieldErrors.comments
+                      )}`}
+                    />
+                    {fieldErrors.comments && (
+                      <p
+                        id="inquiry-comments-error"
+                        role="alert"
+                        className="text-[11px] text-red-600 dark:text-red-400 font-medium"
+                      >
+                        {fieldErrors.comments}
+                      </p>
+                    )}
+                  </div>
+
+                  <div className="space-y-1">
+                    <label className="flex items-start gap-3 text-[11px] leading-relaxed text-brand-muted cursor-pointer">
+                      <input
+                        ref={consentInputRef}
+                        type="checkbox"
+                        checked={consent}
+                        onChange={(e) => {
+                          const nextConsent = e.target.checked;
+                          setConsent(nextConsent);
+                          setSubmitError(null);
+                          if (hasAttemptedSubmit) {
+                            setFieldErrors(
+                              extractZodErrors(buildPayload(formData, nextConsent))
+                            );
+                          } else if (fieldErrors.consent && nextConsent) {
+                            setFieldErrors((prev) => {
+                              const next = { ...prev };
+                              delete next.consent;
+                              return next;
+                            });
+                          }
+                        }}
+                        aria-invalid={Boolean(fieldErrors.consent)}
+                        aria-describedby={
+                          fieldErrors.consent ? 'inquiry-consent-error' : undefined
+                        }
+                        aria-label="Acepto el contacto de GARAM sobre esta solicitud"
+                        className="mt-0.5 size-4 accent-brand-ink cursor-pointer"
+                      />
+                      <span>
+                        Acepto que GARAM use estos datos para contactarme sobre esta solicitud de factibilidad.
+                      </span>
+                    </label>
+                    {fieldErrors.consent && (
+                      <p
+                        id="inquiry-consent-error"
+                        role="alert"
+                        className="text-[11px] text-red-600 dark:text-red-400 font-medium pl-7"
+                      >
+                        {fieldErrors.consent}
+                      </p>
+                    )}
+                  </div>
+                </fieldset>
+
+                {/* Bottom Actions */}
+                <div className="pt-4 flex flex-col sm:flex-row items-center justify-between gap-4 border-t border-brand-stone">
+                  <a
+                    href={whatsAppDirectUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-xs text-emerald-700 hover:text-emerald-800 dark:text-emerald-400 dark:hover:text-emerald-300 font-semibold flex items-center gap-1.5"
+                  >
+                    <MessageCircle className="w-3.5 h-3.5" />
+                    <span>O contactar directamente vía WhatsApp VIP</span>
+                  </a>
+
+                  <div className="flex items-center gap-3 w-full sm:w-auto justify-end">
+                    <button
+                      type="button"
+                      disabled={submitting}
+                      onClick={onClose}
+                      className="px-4 py-2.5 text-xs font-semibold text-brand-muted hover:text-brand-ink cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                    >
+                      Cerrar
+                    </button>
+
+                    <button
+                      type="submit"
+                      disabled={submitting}
+                      className="flex-1 sm:flex-initial sm:min-w-[195px] px-5 sm:px-7 py-3 text-xs font-semibold rounded-md bg-brand-ink text-white hover:bg-brand-ink/90 transition-all flex items-center justify-center gap-2 shadow-sm disabled:opacity-80 disabled:cursor-wait cursor-pointer"
+                    >
+                      {submitting ? (
+                        <>
+                          <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                          <span>Registrando solicitud...</span>
+                        </>
+                      ) : (
+                        <>
+                          <span>Agendar Reunión Técnica</span>
+                          <ArrowRight className="w-3.5 h-3.5" />
+                        </>
+                      )}
+                    </button>
+                  </div>
+                </div>
+              </motion.form>
+            )}
+          </AnimatePresence>
         </div>
       </div>
     </div>

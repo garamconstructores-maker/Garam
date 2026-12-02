@@ -38,43 +38,45 @@ export class ErrorBoundary extends Component<Props, State> {
   public render() {
     if (this.state.hasError) {
       return (
-        <div className="min-h-screen bg-neutral-50 flex items-center justify-center p-6 text-[#25225a] font-sans">
-          <div className="max-w-lg w-full bg-white rounded-2xl shadow-xl border border-neutral-200 p-8 text-center space-y-6">
+        <div className="min-h-screen bg-brand-paper flex items-center justify-center p-6 text-brand-ink font-sans">
+          <div className="max-w-lg w-full bg-white rounded-2xl shadow-xl border border-brand-stone p-8 text-center space-y-6">
             <div className="flex justify-center mb-2">
-              <GaramLogo className="h-10 text-[#25225a]" />
+              <GaramLogo size="md" showSubtitles={true} />
             </div>
 
-            <div className="w-16 h-16 bg-amber-50 rounded-full flex items-center justify-center mx-auto border border-amber-200 text-amber-600">
+            <div className="w-16 h-16 bg-amber-50 dark:bg-amber-950/40 rounded-full flex items-center justify-center mx-auto border border-amber-200 dark:border-amber-700/50 text-amber-600 dark:text-amber-300">
               <AlertTriangle className="w-8 h-8" />
             </div>
 
             <div className="space-y-2">
-              <h2 className="text-2xl font-bold tracking-tight text-[#25225a]">
+              <h2 className="font-editorial text-3xl font-normal tracking-tight text-brand-ink">
                 Aviso de Rendimiento Técnico
               </h2>
-              <p className="text-sm text-neutral-600 leading-relaxed">
+              <p className="text-sm text-brand-muted leading-relaxed">
                 Hemos detectado una anomalía momentánea en la interfaz. El equipo técnico ha sido notificado y sus datos de navegación están protegidos.
               </p>
             </div>
 
             <div className="pt-2 flex flex-col sm:flex-row gap-3 justify-center">
               <button
+                type="button"
                 onClick={this.handleReset}
-                className="inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-[#25225a] text-white rounded-xl text-sm font-semibold hover:bg-[#343078] transition-colors shadow-sm"
+                className="inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-brand-ink text-white rounded-xl text-sm font-semibold hover:bg-brand-ink/90 transition-colors shadow-sm cursor-pointer"
               >
                 <RefreshCw className="w-4 h-4" />
                 Recargar Plataforma
               </button>
               <button
+                type="button"
                 onClick={this.handleGoHome}
-                className="inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-neutral-100 text-neutral-700 rounded-xl text-sm font-semibold hover:bg-neutral-200 transition-colors"
+                className="inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-brand-paper border border-brand-stone text-brand-ink rounded-xl text-sm font-semibold hover:bg-brand-stone/30 transition-colors cursor-pointer"
               >
                 <Home className="w-4 h-4" />
                 Volver al Inicio
               </button>
             </div>
 
-            <p className="text-xs text-neutral-400">
+            <p className="text-xs text-brand-muted">
               GARAM Constructores &copy; {new Date().getFullYear()} &middot; Soporte de Ingeniería
             </p>
           </div>
