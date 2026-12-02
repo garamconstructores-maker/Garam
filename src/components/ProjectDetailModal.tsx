@@ -273,8 +273,17 @@ export const ProjectDetailModal: React.FC<ProjectDetailModalProps> = ({
                       : 'text-brand-muted hover:text-brand-ink'
                   }`}
                 >
-                  <Camera className="w-3.5 h-3.5 text-brand-copper" />
-                  <span>Fotos</span>
+                  {project.gallery.some((m) => m.type === 'video') ? (
+                    <>
+                      <Play className="w-3.5 h-3.5 text-brand-copper fill-brand-copper" />
+                      <span>Video y Fotos</span>
+                    </>
+                  ) : (
+                    <>
+                      <Camera className="w-3.5 h-3.5 text-brand-copper" />
+                      <span>Fotos</span>
+                    </>
+                  )}
                   {activeTab === 'gallery' && (
                     <motion.span
                       layoutId="projectModalTabIndicator"
