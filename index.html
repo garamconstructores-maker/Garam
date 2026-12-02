@@ -3,41 +3,25 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#0d1527" />
-    <link rel="icon" type="image/svg+xml" href="/garam-logo.svg" />
-    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <meta name="theme-color" content="#25225a" />
     <script>
       (function() {
         try {
-          var currFetch = window.fetch;
-          var makeAccessor = function() {
-            return {
-              get: function() { return currFetch; },
-              set: function(val) { currFetch = val; },
-              configurable: true,
-              enumerable: true
-            };
-          };
-
-          if (typeof Window !== 'undefined' && Window.prototype) {
-            try {
-              Object.defineProperty(Window.prototype, 'fetch', makeAccessor());
-            } catch (e) {}
-          }
-
-          try {
-            Object.defineProperty(window, 'fetch', makeAccessor());
-          } catch (e) {}
-
-          if (typeof globalThis !== 'undefined' && globalThis !== window) {
-            try {
-              Object.defineProperty(globalThis, 'fetch', makeAccessor());
-            } catch (e) {}
+          var saved = window.localStorage.getItem('garam-editorial-theme');
+          if (saved === 'dark') {
+            document.documentElement.classList.add('dark');
+            var meta = document.querySelector('meta[name="theme-color"]');
+            if (meta) meta.setAttribute('content', '#0d1527');
           }
         } catch (e) {}
-
       })();
     </script>
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="GARAM" />
+    <link rel="icon" type="image/svg+xml" href="/garam-logo.svg" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <title>GARAM Constructores | De la visión a la obra</title>
     <meta name="description" content="GARAM Constructores: promoción, gerencia y construcción de espacios residenciales, comerciales y corporativos en Caracas y Galipán." />
     

@@ -5,7 +5,6 @@ import { GaramLogo } from './GaramLogo';
 import { FadeIn, StaggerContainer, StaggerItem } from './MotionReveal';
 
 interface FooterProps {
-  onOpenPresentation: () => void;
   onOpenInquiry: () => void;
 }
 

@@ -1,22 +1,52 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { Suspense, lazy, useState, useEffect, useCallback } from 'react';
 import { Header } from './components/Header';
-import { HeroSection } from './components/HeroSection';
+import { HomepageHero } from './components/HomepageHero';
 import { CorporateProfile } from './components/CorporateProfile';
 import { ServicesSection } from './components/ServicesSection';
 import { ProjectsCatalog } from './components/ProjectsCatalog';
 import { Footer } from './components/Footer';
-import { ProjectDetailModal } from './components/ProjectDetailModal';
-import { InquiryModal } from './components/InquiryModal';
-import { AiConsultantDrawer } from './components/AiConsultantDrawer';
 import { ScrollProgressBar } from './components/ScrollProgressBar';
-import { VipConciergeWidget } from './components/VipConciergeWidget';
-import { Project } from './types/portfolio';
+import { ProjectDetailModal } from './components/ProjectDetailModal';
+import { useTheme } from './hooks/useTheme';
 import { PROJECTS } from './data/portfolioData';
 import { projectIdFromPath, projectPath } from './data/routes';
 import { HOME_TITLE, projectPageMeta } from './data/seo';
+import { Project } from './types/portfolio';
+import { preloadFeaturedProjects } from './utils/imagePreload';
+import { cacheVisitedProject } from './utils/offlineImageCache';
 import { slugify, track } from './utils/track';
 
+const LazyInquiryModal = lazy(() =>
+  import('./components/InquiryModal').then((module) => ({
+    default: module.InquiryModal,
+  }))
+);
+const LazyAiConsultantDrawer = lazy(() =>
+  import('./components/AiConsultantDrawer').then((module) => ({
+    default: module.AiConsultantDrawer,
+  }))
+);
+const LazyVipConciergeWidget = lazy(() =>
+  import('./components/VipConciergeWidget').then((module) => ({
+    default: module.VipConciergeWidget,
+  }))
+);
+const LazyOfflineIndicator = lazy(() =>
+  import('./components/OfflineIndicator').then((module) => ({
+    default: module.OfflineIndicator,
+  }))
+);
+
 const findProject = (id: string | null | undefined) => PROJECTS.find((p) => p.id === id) ?? null;
+
+function findProjectFromUrl(): Project | null {
+  if (typeof window === 'undefined') return null;
+  const fromPath = projectIdFromPath(window.location.pathname);
+  if (fromPath) return findProject(fromPath);
+  const obraParam = new URLSearchParams(window.location.search).get('obra');
+  if (!obraParam) return null;
+  return findProject(obraParam);
+}
 
 interface AppProps {
   /** Obra abierta al cargar: viene de la URL /proyectos/<id>/ (y del prerenderizado). */
@@ -24,44 +54,74 @@ interface AppProps {
 }
 
 export default function App({ initialProjectId = null }: AppProps) {
-  const [selectedProject, setSelectedProject] = useState<Project | null>(() => findProject(initialProjectId));
+  const [selectedProject, setSelectedProject] = useState<Project | null>(
+    () => findProject(initialProjectId) ?? findProjectFromUrl()
+  );
   const [isInquiryOpen, setIsInquiryOpen] = useState<boolean>(false);
-  // Contexto del formulario: desde dónde se abrió y, si aplica, el servicio o la obra de referencia.
-  const [inquiry, setInquiry] = useState<{ origin: string; service?: string; project?: Project }>({ origin: 'sitio' });
+  const [inquiryOrigin, setInquiryOrigin] = useState<string>('sitio');
+  const [selectedServiceForInquiry, setSelectedServiceForInquiry] = useState<string | undefined>(undefined);
   const [isAiConsultantOpen, setIsAiConsultantOpen] = useState<boolean>(false);
+  const { isDark, toggleTheme } = useTheme();
+
+  const syncProjectToUrl = useCallback((project: Project | null, mode: 'push' | 'replace' = 'push') => {
+    if (typeof window === 'undefined') return;
+    const target = project ? projectPath(project.id) : '/';
+    const onProjectPage = projectIdFromPath(window.location.pathname) !== null;
+    const hasObraQuery = new URLSearchParams(window.location.search).has('obra');
+
+    if ((project || onProjectPage || hasObraQuery) && window.location.pathname !== target) {
+      window.history[mode === 'replace' ? 'replaceState' : 'pushState'](
+        { obraId: project?.id ?? null },
+        '',
+        target
+      );
+    }
+    document.title = project ? projectPageMeta(project).title : HOME_TITLE;
+  }, []);
+
+  const handleOpenProject = useCallback(
+    (project: Project) => {
+      const wasOpen = Boolean(selectedProject);
+      setIsInquiryOpen(false);
+      setIsAiConsultantOpen(false);
+      setSelectedProject(project);
+      syncProjectToUrl(project, wasOpen ? 'replace' : 'push');
+    },
+    [selectedProject, syncProjectToUrl]
+  );
+
+  const handleCloseProject = useCallback(() => {
+    setSelectedProject(null);
+    syncProjectToUrl(null, 'push');
+  }, [syncProjectToUrl]);
 
   // Master Dismiss All function to close all open modals/drawers
   const dismissAllModals = useCallback(() => {
     setSelectedProject(null);
+    syncProjectToUrl(null, 'replace');
     setIsInquiryOpen(false);
     setIsAiConsultantOpen(false);
+  }, [syncProjectToUrl]);
+
+  // Preload primary featured images for the first three catalog projects
+  useEffect(() => {
+    void preloadFeaturedProjects(PROJECTS, 3);
   }, []);
 
-  // Global Escape key dismiss-all handler
+  // Persist visited project metadata & photography into IndexedDB for offline reading
   useEffect(() => {
-    const handleGlobalKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        dismissAllModals();
-      }
-    };
-    window.addEventListener('keydown', handleGlobalKeyDown);
-    return () => window.removeEventListener('keydown', handleGlobalKeyDown);
-  }, [dismissAllModals]);
-
-  // Cada ficha tiene su URL (/proyectos/<id>/): se puede compartir, y Atrás la cierra.
-  useEffect(() => {
-    const target = selectedProject ? projectPath(selectedProject.id) : '/';
-    const onProjectPage = projectIdFromPath(window.location.pathname) !== null;
-    if ((selectedProject || onProjectPage) && window.location.pathname !== target) {
-      window.history.pushState(null, '', target);
-    }
-    document.title = selectedProject ? projectPageMeta(selectedProject).title : HOME_TITLE;
+    if (!selectedProject) return;
+    track('ficha_abierta', `ficha:${selectedProject.id}`);
+    void cacheVisitedProject(selectedProject);
   }, [selectedProject]);
 
+  // Sync browser back/forward navigation with /proyectos/<id>/ or ?obra=<id>
   useEffect(() => {
-    const onPopState = () => setSelectedProject(findProject(projectIdFromPath(window.location.pathname)));
-    window.addEventListener('popstate', onPopState);
-    return () => window.removeEventListener('popstate', onPopState);
+    const handlePopState = () => {
+      setSelectedProject(findProjectFromUrl());
+    };
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
   }, []);
 
   // Lock body scroll when any modal/drawer is open
@@ -78,39 +138,53 @@ export default function App({ initialProjectId = null }: AppProps) {
     };
   }, [hasAnyModalOpen]);
 
-  const openInquiry = (origin: string, context: { service?: string; project?: Project } = {}) => {
-    dismissAllModals();
-    setInquiry({ origin, ...context });
-    setIsInquiryOpen(true);
+  const openInquiry = useCallback(
+    (origin: string, service?: string) => {
+      dismissAllModals();
+      setInquiryOrigin(origin);
+      setSelectedServiceForInquiry(service);
+      setIsInquiryOpen(true);
+    },
+    [dismissAllModals]
+  );
+
+  const handleSelectServiceForInquiry = (serviceTitle: string) => {
+    openInquiry(`servicio:${slugify(serviceTitle)}`, serviceTitle);
   };
 
-  const handleSelectServiceForInquiry = (serviceTitle: string) =>
-    openInquiry(`servicio:${slugify(serviceTitle)}`, { service: serviceTitle });
-
-  // Embudo: cada ficha abierta cuenta como interés en esa obra.
-  useEffect(() => {
-    if (selectedProject) track('ficha_abierta', `ficha:${selectedProject.id}`);
-  }, [selectedProject]);
-
   return (
-    <div className="min-h-screen bg-brand-paper text-brand-ink flex flex-col font-sans selection:bg-brand-copper selection:text-white">
+    <div className="min-h-screen bg-brand-paper text-brand-ink flex flex-col font-sans selection:bg-brand-copper selection:text-white transition-colors duration-300">
+      {/* Offline Banner Notification */}
+      <Suspense fallback={null}>
+        <LazyOfflineIndicator onSelectProject={handleOpenProject} />
+      </Suspense>
+
+      {/* Skip Navigation Link for Keyboard & Screen Reader Users */}
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[60] focus:rounded-md focus:bg-brand-navy focus:px-4 focus:py-2.5 focus:text-xs focus:font-semibold focus:tracking-wide focus:text-white focus:shadow-lg focus:outline-none focus:ring-2 focus:ring-brand-copper-light"
+      >
+        Saltar al contenido principal
+      </a>
+
       {/* Top Viewport Scroll Progress Bar */}
       <ScrollProgressBar />
-      
+
       {/* Top Header Navigation */}
       <Header
-        onOpenPresentation={() => openInquiry('header')}
         onOpenInquiry={() => openInquiry('header')}
         onToggleAiConsultant={() => {
           setIsAiConsultantOpen((prev) => !prev);
         }}
         onDismissAll={dismissAllModals}
+        isDark={isDark}
+        onToggleTheme={toggleTheme}
       />
 
       {/* Main Content Area */}
-      <main className="flex-1">
+      <main id="main-content" tabIndex={-1} className="flex-1 focus:outline-none">
         {/* Hero Section */}
-        <HeroSection
+        <HomepageHero
           onOpenPresentation={() => {
             const obrasEl = document.getElementById('obras');
             obrasEl?.scrollIntoView({ behavior: 'smooth' });
@@ -119,71 +193,60 @@ export default function App({ initialProjectId = null }: AppProps) {
           isPageHeading={!selectedProject}
         />
 
-        {/* 01 · Projects Catalog Section - 11 Obras Completas */}
-        <ProjectsCatalog
-          onSelectProject={(project) => {
-            dismissAllModals();
-            setSelectedProject(project);
-          }}
-        />
+        {/* Projects Catalog Section (Dual View: Cuadrícula + Índice) */}
+        <ProjectsCatalog onSelectProject={handleOpenProject} />
 
-        {/* 02 · Services Section (Compact Editorial Index) */}
-        <ServicesSection
-          onSelectServiceForInquiry={handleSelectServiceForInquiry}
-        />
+        {/* Services Section (Compact Editorial Index) */}
+        <ServicesSection onSelectServiceForInquiry={handleSelectServiceForInquiry} />
 
-        {/* 03 · Corporate Profile & Approach (Concise Synthesis) */}
+        {/* Corporate Profile & Approach (Concise Synthesis) */}
         <CorporateProfile />
-
       </main>
 
       {/* Footer */}
-      <Footer
-        onOpenPresentation={() => {
-          const obrasEl = document.getElementById('obras');
-          obrasEl?.scrollIntoView({ behavior: 'smooth' });
-        }}
-        onOpenInquiry={() => openInquiry('footer')}
-      />
+      <Footer onOpenInquiry={() => openInquiry('footer')} />
 
-      {/* Project Detail Dossier Modal */}
+      {/* Project Detail Dossier Modal (eager for SSR /proyectos/<id>/ prerendering) */}
       {selectedProject && (
         <ProjectDetailModal
           project={selectedProject}
-          onClose={() => setSelectedProject(null)}
-          onRequestSimilar={(project) => openInquiry(`ficha:${project.id}`, { project })}
+          onSelectProject={handleOpenProject}
+          onClose={handleCloseProject}
         />
       )}
 
       {/* Estimate Inquiry Request Modal */}
       {isInquiryOpen && (
-        <InquiryModal
-          isOpen={isInquiryOpen}
-          onClose={() => setIsInquiryOpen(false)}
-          preselectedService={inquiry.service}
-          referenceProject={inquiry.project}
-          origin={inquiry.origin}
-        />
+        <Suspense fallback={null}>
+          <LazyInquiryModal
+            isOpen={isInquiryOpen}
+            onClose={() => setIsInquiryOpen(false)}
+            preselectedService={selectedServiceForInquiry}
+            origin={inquiryOrigin}
+          />
+        </Suspense>
       )}
 
       {/* AI Architectural Advisor Drawer */}
       {isAiConsultantOpen && (
-        <AiConsultantDrawer
-          isOpen={isAiConsultantOpen}
-          onClose={() => setIsAiConsultantOpen(false)}
-          onOpenInquiry={() => openInquiry('asesor')}
-        />
+        <Suspense fallback={null}>
+          <LazyAiConsultantDrawer
+            isOpen={isAiConsultantOpen}
+            onClose={() => setIsAiConsultantOpen(false)}
+            onOpenInquiry={() => openInquiry('asesor')}
+          />
+        </Suspense>
       )}
 
       {/* Floating VIP Concierge & WhatsApp Lead Capture Widget */}
-      <VipConciergeWidget
-        onOpenInquiry={() => openInquiry('concierge')}
-        onOpenAiConsultant={() => {
-          dismissAllModals();
-          setIsAiConsultantOpen(true);
-        }}
-      />
-
+      <Suspense fallback={null}>
+        <LazyVipConciergeWidget
+          onOpenInquiry={() => openInquiry('concierge')}
+          onOpenAiConsultant={() => {
+            setIsAiConsultantOpen(true);
+          }}
+        />
+      </Suspense>
     </div>
   );
 }

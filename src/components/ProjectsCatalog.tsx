@@ -1,110 +1,309 @@
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import { PROJECTS } from '../data/portfolioData';
 import { Project } from '../types/portfolio';
-import { ArrowLeft, ArrowRight, ArrowUpRight } from 'lucide-react';
-import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
+import { BlurUpImage } from './BlurUpImage';
+import { ProjectCardSkeleton, ProjectCardSkeletonVariant } from './ProjectCardSkeleton';
+import {
+  Search,
+  ArrowUpRight,
+  ChevronRight,
+  X,
+  LayoutGrid,
+  List,
+  MapPin,
+} from 'lucide-react';
+import { useReducedMotion } from '../hooks/useReducedMotion';
 import { FadeIn } from './MotionReveal';
-import { CoverCarousel } from './CoverCarousel';
-import { projectPath } from '../data/routes';
 
-// Portafolio curado: obras que se muestran primero.
-const FEATURED_IDS = ['casa-33', 'casa-am', 'fendi', 'casa-blanca-galipan'];
+interface ProjectShowcaseMediaProps {
+  src: string;
+  alt: string;
+  fallbackSrc?: string;
+  sizes?: string;
+  loading?: 'eager' | 'lazy';
+  skeletonVariant?: ProjectCardSkeletonVariant;
+  containerClassName?: string;
+  children?: React.ReactNode;
+}
 
-// Pestañas por estatus; "Todas" muestra primero las destacadas.
-const STATUS_TABS: { id: string; label: string; status?: Project['status'] }[] = [
-  { id: 'todas', label: 'Todas' },
-  { id: 'construidas', label: 'Construidas', status: 'Ejecutado' },
-  { id: 'en-ejecucion', label: 'En ejecución', status: 'En ejecución' },
-  { id: 'por-ejecutar', label: 'Por ejecutar', status: 'Por ejecutar' },
-];
+const ProjectShowcaseMedia: React.FC<ProjectShowcaseMediaProps> = ({
+  src,
+  alt,
+  fallbackSrc,
+  sizes,
+  loading = 'lazy',
+  skeletonVariant = 'grid',
+  containerClassName = '',
+  children,
+}) => {
+  const shouldReduceMotion = useReducedMotion();
+  const [isImageLoaded, setIsImageLoaded] = useState(false);
 
-// Distancia mínima de deslizamiento (px) para pasar de obra en pantallas táctiles.
-const SWIPE_THRESHOLD = 60;
+  return (
+    <div
+      className={`relative overflow-hidden bg-[#0d1527] ${containerClassName}`}
+    >
+      <div
+        className={`w-full h-full ${
+          shouldReduceMotion
+            ? ''
+            : 'transition-transform duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-105'
+        }`}
+      >
+        <BlurUpImage
+          src={src}
+          alt={alt}
+          fallbackSrc={fallbackSrc}
+          sizes={sizes}
+          loading={loading}
+          fetchPriority={loading === 'eager' ? 'high' : 'auto'}
+          showPlaceholder={false}
+          onLoadStateChange={setIsImageLoaded}
+          className="w-full h-full"
+          imgClassName="w-full h-full object-cover object-center"
+        />
+      </div>
 
-const rank = (id: string) => {
-  const index = FEATURED_IDS.indexOf(id);
-  return index === -1 ? FEATURED_IDS.length : index;
+      <ProjectCardSkeleton isLoaded={isImageLoaded} variant={skeletonVariant} />
+
+      <div
+        className={`transition-opacity ${
+          shouldReduceMotion
+            ? 'duration-150'
+            : 'duration-500 ease-[cubic-bezier(0.16,1,0.3,1)]'
+        } ${isImageLoaded ? 'opacity-100' : 'opacity-0'}`}
+      >
+        {children}
+      </div>
+    </div>
+  );
 };
-
-const pad = (n: number) => String(n).padStart(2, '0');
 
 interface ProjectsCatalogProps {
   onSelectProject: (project: Project) => void;
+  onPrefetchProject?: () => void;
+  onCategoryChange?: (category: string) => void;
 }
 
-export const ProjectsCatalog: React.FC<ProjectsCatalogProps> = ({ onSelectProject }) => {
-  const [tabId, setTabId] = useState('todas');
-  const [index, setIndex] = useState(0);
-  const [direction, setDirection] = useState(1);
-  const reduceMotion = useReducedMotion();
-  const dragged = useRef(false);
+export const ProjectsCatalog: React.FC<ProjectsCatalogProps> = ({
+  onSelectProject,
+  onPrefetchProject,
+  onCategoryChange,
+}) => {
+  const [selectedCategory, setSelectedCategory] = useState<string>('Todos');
+  const [searchQuery, setSearchQuery] = useState<string>('');
+  const [viewMode, setViewMode] = useState<'grid' | 'index'>('grid');
+  const [hoveredProjectId, setHoveredProjectId] = useState<string | null>(null);
 
-  const sorted = useMemo(() => [...PROJECTS].sort((a, b) => rank(a.id) - rank(b.id)), []);
-  const counts = useMemo(
-    () => Object.fromEntries(STATUS_TABS.map((t) => [t.id, t.status ? sorted.filter((p) => p.status === t.status).length : sorted.length])),
-    [sorted],
-  );
-  const tab = STATUS_TABS.find((t) => t.id === tabId) ?? STATUS_TABS[0];
-  const projects = tab.status ? sorted.filter((p) => p.status === tab.status) : sorted;
-  const current = projects[Math.min(index, projects.length - 1)];
-  const total = projects.length;
+  const shouldReduceMotion = useReducedMotion();
 
-  const goTo = (next: number) => {
-    if (total === 0) return;
-    setDirection(next > index || (index === total - 1 && next === 0) ? 1 : -1);
-    setIndex((next + total) % total);
-  };
-  const changeTab = (id: string) => {
-    setTabId(id);
-    setIndex(0);
-  };
+  const cardInteractiveClasses = shouldReduceMotion
+    ? 'transition-colors duration-200'
+    : 'transition-[transform,box-shadow,border-color] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] hover:-translate-y-0.5 hover:scale-[1.012] active:scale-[0.995] shadow-[0_4px_18px_-6px_rgba(13,21,39,0.06),0_2px_6px_-2px_rgba(139,94,60,0.04)] hover:shadow-[0_22px_45px_-12px_rgba(13,21,39,0.20),0_8px_22px_-6px_rgba(139,94,60,0.15)]';
 
-  const onKeyDown = (event: React.KeyboardEvent) => {
-    if (event.key === 'ArrowRight') {
-      event.preventDefault();
-      goTo(index + 1);
-    } else if (event.key === 'ArrowLeft') {
-      event.preventDefault();
-      goTo(index - 1);
+  const categories: string[] = [
+    'Todos',
+    'Residencial',
+    'Comercial',
+    'Corporativo',
+    'Salud / Especializada',
+    'Urbanismo',
+  ];
+
+  const filteredProjects = useMemo(() => {
+    return PROJECTS.filter((p) => {
+      const matchesCategory =
+        selectedCategory === 'Todos' || p.category === selectedCategory;
+      const matchesSearch =
+        searchQuery.trim() === '' ||
+        p.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        p.location.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        p.slogan.toLowerCase().includes(searchQuery.toLowerCase());
+
+      return matchesCategory && matchesSearch;
+    });
+  }, [selectedCategory, searchQuery]);
+
+  const activePreviewProject = useMemo(() => {
+    if (filteredProjects.length === 0) return null;
+    if (hoveredProjectId) {
+      const found = filteredProjects.find((p) => p.id === hoveredProjectId);
+      if (found) return found;
     }
-  };
-
-  const slideOffset = reduceMotion ? 0 : 48;
+    return filteredProjects[0];
+  }, [filteredProjects, hoveredProjectId]);
 
   return (
     <section id="obras" className="py-16 sm:py-24 bg-brand-paper border-b border-brand-stone font-sans">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
-        <FadeIn direction="up" distance={24}>
-          <div className="flex flex-col gap-6 border-b border-brand-stone pb-6 md:flex-row md:items-end md:justify-between">
-            <div className="space-y-2 max-w-2xl">
-              <div className="text-xs font-semibold text-brand-muted tracking-widest uppercase">Portafolio de obras</div>
-              <h2 className="font-editorial text-4xl font-normal leading-tight tracking-tight text-brand-ink text-balance sm:text-5xl">
-                Obras construidas y en ejecución.
-              </h2>
-            </div>
+      <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-10 space-y-10">
 
-            <div role="group" aria-label="Filtrar obras por estatus" className="flex flex-wrap items-center gap-1.5">
-              {STATUS_TABS.map((t) => {
-                const active = t.id === tabId;
-                return (
+        {/* Section Header + Single-Row Filter & View Mode Bar */}
+        <FadeIn direction="up" distance={20}>
+          <div className="space-y-6 border-b border-brand-stone pb-6">
+            <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
+              <div className="space-y-2 max-w-2xl">
+                <nav aria-label="Ruta de navegación" className="text-xs text-brand-muted">
+                  <ol className="flex flex-wrap items-center gap-1.5">
+                    <li>
+                      <a
+                        href="#inicio"
+                        onClick={() => {
+                          setSelectedCategory('Todos');
+                          setSearchQuery('');
+                          onCategoryChange?.('Todos');
+                        }}
+                        className="hover:text-brand-copper transition-colors"
+                      >
+                        Inicio
+                      </a>
+                    </li>
+                    <li aria-hidden="true" className="text-brand-muted/55">
+                      <ChevronRight className="w-3 h-3" />
+                    </li>
+                    <li>
+                      {selectedCategory !== 'Todos' || searchQuery.trim() !== '' ? (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setSelectedCategory('Todos');
+                            setSearchQuery('');
+                            onCategoryChange?.('Todos');
+                          }}
+                          className="hover:text-brand-copper transition-colors cursor-pointer"
+                        >
+                          Portafolio de Obras
+                        </button>
+                      ) : (
+                        <span aria-current="page" className="font-medium text-brand-ink">
+                          Portafolio de Obras
+                        </span>
+                      )}
+                    </li>
+                    {selectedCategory !== 'Todos' && (
+                      <>
+                        <li aria-hidden="true" className="text-brand-muted/55">
+                          <ChevronRight className="w-3 h-3" />
+                        </li>
+                        <li>
+                          {searchQuery.trim() !== '' ? (
+                            <button
+                              type="button"
+                              onClick={() => setSearchQuery('')}
+                              className="hover:text-brand-copper transition-colors cursor-pointer"
+                            >
+                              {selectedCategory}
+                            </button>
+                          ) : (
+                            <span aria-current="page" className="font-medium text-brand-ink">
+                              {selectedCategory}
+                            </span>
+                          )}
+                        </li>
+                      </>
+                    )}
+                    {searchQuery.trim() !== '' && (
+                      <>
+                        <li aria-hidden="true" className="text-brand-muted/55">
+                          <ChevronRight className="w-3 h-3" />
+                        </li>
+                        <li>
+                          <span aria-current="page" className="font-medium text-brand-ink">
+                            “{searchQuery.trim()}”
+                          </span>
+                        </li>
+                      </>
+                    )}
+                  </ol>
+                </nav>
+                <h2 className="font-editorial text-4xl font-normal leading-tight tracking-tight text-brand-ink text-balance sm:text-5xl">
+                  Arquitectura construida.
+                </h2>
+              </div>
+
+              {/* Search Input + View Mode Switcher */}
+              <div className="flex flex-col sm:flex-row sm:items-center gap-3 w-full md:w-auto">
+                <div className="relative w-full sm:w-64">
+                  <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-brand-muted/80" />
+                  <input
+                    type="search"
+                    aria-label="Buscar obras por nombre o ubicación"
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    placeholder="Buscar obra o ubicación..."
+                    className="w-full pl-9 pr-8 py-2 bg-white rounded-md border border-brand-stone text-xs text-brand-ink placeholder:text-brand-muted/80 focus:outline-none focus:border-brand-ink transition-all"
+                  />
+                  {searchQuery && (
+                    <button
+                      type="button"
+                      onClick={() => setSearchQuery('')}
+                      className="absolute right-2.5 top-1/2 -translate-y-1/2 text-brand-muted hover:text-brand-ink p-0.5 cursor-pointer"
+                      aria-label="Limpiar búsqueda"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                    </button>
+                  )}
+                </div>
+
+                {/* Dual View Toggle: Cuadrícula vs Índice */}
+                <div
+                  role="group"
+                  aria-label="Cambiar modo de visualización del catálogo"
+                  className="flex items-center p-1 bg-white rounded-md border border-brand-stone shrink-0"
+                >
                   <button
-                    key={t.id}
                     type="button"
-                    onClick={() => changeTab(t.id)}
-                    aria-pressed={active}
-                    className={`relative z-10 flex items-center gap-1.5 whitespace-nowrap rounded-md px-3.5 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
-                      active ? 'text-white' : 'text-brand-muted hover:text-brand-ink'
+                    onClick={() => setViewMode('grid')}
+                    aria-pressed={viewMode === 'grid'}
+                    className={`flex items-center gap-1.5 px-3 py-1.5 rounded text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap ${
+                      viewMode === 'grid'
+                        ? 'bg-brand-ink text-white'
+                        : 'text-brand-muted hover:text-brand-ink'
                     }`}
                   >
-                    {active && (
-                      <motion.div
-                        layoutId="activeStatusIndicator"
-                        className="absolute inset-0 -z-10 rounded-md bg-brand-ink"
-                        transition={{ type: 'spring', stiffness: 450, damping: 35 }}
-                      />
-                    )}
-                    <span>{t.label}</span>
-                    <span className={`font-mono tabular-nums ${active ? 'text-white/70' : 'text-brand-muted/70'}`}>{counts[t.id]}</span>
+                    <LayoutGrid className="w-3.5 h-3.5" />
+                    <span>Cuadrícula</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setViewMode('index')}
+                    aria-pressed={viewMode === 'index'}
+                    className={`flex items-center gap-1.5 px-3 py-1.5 rounded text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap ${
+                      viewMode === 'index'
+                        ? 'bg-brand-ink text-white'
+                        : 'text-brand-muted hover:text-brand-ink'
+                    }`}
+                  >
+                    <List className="w-3.5 h-3.5" />
+                    <span>Índice</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            {/* Single-Row Category Tabs */}
+            <div
+              role="group"
+              aria-label="Filtrar por categoría"
+              className="flex items-center gap-1.5 overflow-x-auto scrollbar-none"
+            >
+              {categories.map((cat) => {
+                const isActive = selectedCategory === cat;
+                return (
+                  <button
+                    key={cat}
+                    type="button"
+                    onClick={() => {
+                      setSelectedCategory(cat);
+                      onCategoryChange?.(cat);
+                    }}
+                    aria-pressed={isActive}
+                    className={`px-3.5 py-1.5 rounded-md text-xs font-semibold transition-colors duration-200 whitespace-nowrap shrink-0 cursor-pointer ${
+                      isActive
+                        ? 'bg-brand-ink text-white dark:bg-brand-copper dark:text-[#0d1527]'
+                        : 'text-brand-muted hover:text-brand-ink hover:bg-brand-stone/35'
+                    }`}
+                  >
+                    <span>{cat}</span>
                   </button>
                 );
               })}
@@ -112,144 +311,277 @@ export const ProjectsCatalog: React.FC<ProjectsCatalogProps> = ({ onSelectProjec
           </div>
         </FadeIn>
 
-        {current && (
-          <div
-            role="region"
-            aria-roledescription="carrusel"
-            aria-label="Obras de GARAM"
-            onKeyDown={onKeyDown}
-            className="space-y-5"
-          >
-            <div className="relative overflow-hidden rounded-xl border border-brand-stone bg-white">
-              <AnimatePresence mode="wait" initial={false} custom={direction}>
-                <motion.div
-                  key={`${tabId}-${current.id}`}
-                  role="group"
-                  aria-roledescription="diapositiva"
-                  aria-label={`${index + 1} de ${total}: ${current.title}`}
-                  custom={direction}
-                  initial={{ opacity: 0, x: direction * slideOffset }}
-                  animate={{ opacity: 1, x: 0 }}
-                  exit={{ opacity: 0, x: -direction * slideOffset }}
-                  transition={{ duration: reduceMotion ? 0.15 : 0.35, ease: [0.16, 1, 0.3, 1] }}
-                  drag="x"
-                  dragConstraints={{ left: 0, right: 0 }}
-                  dragElastic={0.15}
-                  onDragStart={() => {
-                    dragged.current = true;
+        {/* Dynamic Portfolio Content */}
+        {filteredProjects.length === 0 ? (
+          <div className="p-12 text-center bg-white rounded-xl border border-brand-stone space-y-4 animate-fade-in">
+            <p className="text-sm text-brand-muted">
+              No se encontraron obras con ese criterio.
+            </p>
+            <button
+              type="button"
+              onClick={() => {
+                setSelectedCategory('Todos');
+                setSearchQuery('');
+                onCategoryChange?.('Todos');
+              }}
+              className="px-4 py-2 rounded-md bg-brand-ink text-white text-xs font-semibold cursor-pointer whitespace-nowrap"
+            >
+              Ver todas las obras
+            </button>
+          </div>
+        ) : viewMode === 'grid' ? (
+          <div key={`grid-${selectedCategory}`} className="space-y-8 animate-fade-in">
+            {/* Flagship Full-Width Photographic Showcase */}
+            {filteredProjects.length > 0 && (() => {
+              const flagship = filteredProjects[0];
+
+              return (
+                <article
+                  key={flagship.id}
+                  role="button"
+                  tabIndex={0}
+                  aria-label={`Ver obra ${flagship.title}`}
+                  onMouseEnter={() => onPrefetchProject?.()}
+                  onFocus={() => onPrefetchProject?.()}
+                  onClick={() => onSelectProject(flagship)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      onSelectProject(flagship);
+                    }
                   }}
-                  onDragEnd={(_, info) => {
-                    if (info.offset.x < -SWIPE_THRESHOLD) goTo(index + 1);
-                    else if (info.offset.x > SWIPE_THRESHOLD) goTo(index - 1);
-                    // El clic que sigue al arrastre no debe abrir la ficha.
-                    window.setTimeout(() => (dragged.current = false), 0);
-                  }}
-                  onClick={() => {
-                    if (!dragged.current) onSelectProject(current);
-                  }}
-                  className="group grid cursor-pointer grid-cols-1 items-stretch lg:grid-cols-12"
+                  className={`group relative rounded-2xl border border-brand-stone overflow-hidden hover:border-brand-copper/60 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-copper ${cardInteractiveClasses}`}
                 >
-                  <div className="relative aspect-[16/10] overflow-hidden bg-slate-900 lg:col-span-7 lg:aspect-auto lg:min-h-[460px]">
-                    <CoverCarousel
-                      project={current}
-                      className="absolute inset-0 h-full w-full"
-                      loading="eager"
-                      sizes="(min-width: 1024px) 58vw, 100vw"
+                  <ProjectShowcaseMedia
+                    src={flagship.heroImage}
+                    alt={flagship.title}
+                    fallbackSrc={flagship.heroImage}
+                    sizes="(max-width: 767px) 100vw, 1360px"
+                    loading="eager"
+                    skeletonVariant="flagship"
+                    containerClassName="aspect-[4/3] sm:aspect-[16/9] lg:aspect-[21/9] lg:max-h-[640px]"
+                  >
+                    <div
+                      aria-hidden="true"
+                      className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0d1527]/88 via-[#0d1527]/22 to-transparent"
                     />
-                    <span className="pointer-events-none absolute left-3 top-3 z-10 rounded-md bg-white/90 px-2.5 py-1 text-[11px] font-semibold tracking-wide text-brand-ink shadow-sm">
-                      {current.status}
-                    </span>
-                  </div>
 
-                  <div className="flex flex-col justify-between gap-6 p-7 sm:p-10 lg:col-span-5">
-                    <div className="space-y-3">
-                      <div className="flex flex-wrap items-center gap-2 text-xs text-brand-muted">
-                        <span className="font-medium text-brand-ink">{current.category}</span>
-                        <span aria-hidden="true">·</span>
-                        <span>{current.location}</span>
+                    <div className="absolute inset-x-0 bottom-0 p-6 sm:p-10 flex items-end justify-between gap-6">
+                      <div className="space-y-1.5 min-w-0">
+                        <div className="flex flex-wrap items-center gap-2 text-xs text-white/80 font-medium">
+                          <span>{flagship.category}</span>
+                          <span aria-hidden="true">·</span>
+                          <span>{flagship.location}</span>
+                        </div>
+                        <h3 className="font-editorial editorial-title-display text-3xl sm:text-5xl lg:text-6xl font-normal text-white group-hover:text-brand-copper-light transition-colors text-balance">
+                          {flagship.title}
+                        </h3>
                       </div>
-                      <h3 className="font-editorial text-3xl font-normal tracking-tight text-brand-ink transition-colors group-hover:text-brand-copper sm:text-5xl">
-                        {current.title}
-                      </h3>
-                      <p className="text-sm leading-relaxed text-brand-muted">{current.slogan}</p>
-                      <p className="line-clamp-3 text-sm leading-relaxed text-brand-muted/90">{current.memoria}</p>
+
+                      <span
+                        aria-hidden="true"
+                        className="size-10 sm:size-11 rounded-full border border-white/25 bg-white/10 backdrop-blur-md text-white flex items-center justify-center shrink-0 transition-all duration-300 group-hover:bg-brand-copper group-hover:border-brand-copper group-hover:text-[#0d1527]"
+                      >
+                        <ArrowUpRight className="w-4 h-4 transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+                      </span>
+                    </div>
+                  </ProjectShowcaseMedia>
+                </article>
+              );
+            })()}
+
+            {/* Expansive 2-Column Photographic Grid */}
+            {filteredProjects.length > 1 && (
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6 sm:gap-8">
+                {filteredProjects.slice(1).map((project, idx) => (
+                  <FadeIn
+                    key={project.id}
+                    direction="up"
+                    distance={22}
+                    delay={Math.min((idx % 2) * 0.08, 0.16)}
+                  >
+                    <article
+                      role="button"
+                      tabIndex={0}
+                      aria-label={`Ver obra ${project.title}`}
+                      className={`group relative rounded-2xl border border-brand-stone hover:border-brand-copper/60 overflow-hidden cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-copper ${cardInteractiveClasses}`}
+                      onMouseEnter={() => onPrefetchProject?.()}
+                      onFocus={() => onPrefetchProject?.()}
+                      onClick={() => onSelectProject(project)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault();
+                          onSelectProject(project);
+                        }
+                      }}
+                    >
+                      <ProjectShowcaseMedia
+                        src={project.heroImage}
+                        alt={project.title}
+                        fallbackSrc={project.heroImage}
+                        sizes="(max-width: 767px) 100vw, (max-width: 1440px) 50vw, 680px"
+                        loading={idx < 2 ? 'eager' : 'lazy'}
+                        skeletonVariant="grid"
+                        containerClassName="aspect-[16/10]"
+                      >
+                        <div
+                          aria-hidden="true"
+                          className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0d1527]/88 via-[#0d1527]/20 to-transparent"
+                        />
+
+                        <div className="absolute inset-x-0 bottom-0 p-5 sm:p-7 flex items-end justify-between gap-4">
+                          <div className="space-y-1 min-w-0">
+                            <div className="flex flex-wrap items-center gap-1.5 text-xs text-white/75 font-medium">
+                              <span>{project.category}</span>
+                              <span aria-hidden="true">·</span>
+                              <span className="truncate">{project.location}</span>
+                            </div>
+                            <h3 className="font-editorial editorial-title-card text-2xl sm:text-3xl lg:text-[2.2rem] font-normal text-white group-hover:text-brand-copper-light transition-colors line-clamp-2 text-balance">
+                              {project.title}
+                            </h3>
+                          </div>
+
+                          <span
+                            aria-hidden="true"
+                            className="size-9 rounded-full border border-white/25 bg-white/10 backdrop-blur-md text-white flex items-center justify-center shrink-0 transition-all duration-300 group-hover:bg-brand-copper group-hover:border-brand-copper group-hover:text-[#0d1527]"
+                          >
+                            <ArrowUpRight className="w-4 h-4 transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+                          </span>
+                        </div>
+                      </ProjectShowcaseMedia>
+                    </article>
+                  </FadeIn>
+                ))}
+              </div>
+            )}
+          </div>
+        ) : (
+          /* Mode B: Monographic Architectural Index List + Live Hover Photography Preview */
+          <div
+            key={`index-${selectedCategory}`}
+            className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start animate-fade-in"
+          >
+            {/* Left: Architectural Index Table */}
+            <div className="lg:col-span-7 bg-white rounded-xl border border-brand-stone overflow-hidden divide-y divide-brand-stone">
+              <div className="hidden sm:grid sm:grid-cols-12 gap-4 px-6 py-3 bg-brand-paper/60 text-[11px] font-semibold uppercase tracking-wider text-brand-muted">
+                <div className="col-span-5">Obra</div>
+                <div className="col-span-3">Tipología</div>
+                <div className="col-span-2">Ubicación</div>
+                <div className="col-span-2 text-right">Superficie</div>
+              </div>
+
+              {filteredProjects.map((project) => {
+                const isHovered = activePreviewProject?.id === project.id;
+                return (
+                  <button
+                    key={project.id}
+                    type="button"
+                    onMouseEnter={() => {
+                      setHoveredProjectId(project.id);
+                      onPrefetchProject?.();
+                    }}
+                    onFocus={() => {
+                      setHoveredProjectId(project.id);
+                      onPrefetchProject?.();
+                    }}
+                    onClick={() => onSelectProject(project)}
+                    className={`w-full text-left px-6 py-4 sm:py-5 transition-colors flex flex-col sm:grid sm:grid-cols-12 gap-2 sm:gap-4 items-start sm:items-center cursor-pointer group ${
+                      isHovered ? 'bg-brand-paper/75' : 'bg-white hover:bg-brand-paper/50'
+                    }`}
+                  >
+                    <div className="sm:col-span-5 flex items-center gap-3">
+                      <span
+                        className={`font-editorial editorial-title-list text-2xl font-normal transition-colors ${
+                          isHovered ? 'text-brand-copper' : 'text-brand-ink group-hover:text-brand-copper'
+                        }`}
+                      >
+                        {project.title}
+                      </span>
                     </div>
 
-                    <div className="flex items-center justify-between gap-4 border-t border-brand-stone pt-4 text-xs">
-                      <div className="font-mono font-semibold tabular-nums text-brand-ink">{current.area}</div>
-                      {/* Enlace real a la página de la obra: los buscadores lo siguen y con teclado abre la ficha. */}
-                      <a
-                        href={projectPath(current.id)}
-                        onClick={(e) => {
-                          e.preventDefault();
-                          e.stopPropagation();
-                          onSelectProject(current);
-                        }}
-                        aria-label={`Ver ficha técnica de ${current.title}`}
-                        className="flex cursor-pointer items-center gap-1 rounded-sm font-semibold text-brand-ink transition-colors group-hover:text-brand-copper"
-                      >
-                        <span>Ver ficha técnica</span>
-                        <ArrowUpRight aria-hidden="true" className="h-3.5 w-3.5" />
-                      </a>
+                    <div className="sm:col-span-3 text-xs text-brand-muted">
+                      {project.category}
+                    </div>
+
+                    <div className="sm:col-span-2 text-xs text-brand-muted truncate">
+                      {project.location}
+                    </div>
+
+                    <div className="sm:col-span-2 w-full sm:w-auto flex items-center justify-between sm:justify-end gap-2 text-xs font-mono tabular-nums text-brand-ink">
+                      <span>{project.area}</span>
+                      <ArrowUpRight
+                        className={`w-3.5 h-3.5 transition-transform ${
+                          isHovered
+                            ? 'text-brand-copper translate-x-0.5 -translate-y-0.5'
+                            : 'text-brand-muted'
+                        }`}
+                      />
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Right: Sticky Live Architectural Preview Panel */}
+            {activePreviewProject && (
+              <div className="lg:col-span-5 lg:sticky lg:top-28">
+                <div
+                  role="button"
+                  tabIndex={0}
+                  aria-label={`Abrir ficha de ${activePreviewProject.title}`}
+                  onMouseEnter={() => onPrefetchProject?.()}
+                  onClick={() => onSelectProject(activePreviewProject)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      onSelectProject(activePreviewProject);
+                    }
+                  }}
+                  className={`bg-white rounded-xl border border-brand-stone overflow-hidden hover:border-brand-ink/30 cursor-pointer group focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-copper ${cardInteractiveClasses}`}
+                >
+                  <ProjectShowcaseMedia
+                    key={activePreviewProject.id}
+                    src={activePreviewProject.heroImage}
+                    alt={activePreviewProject.title}
+                    fallbackSrc={activePreviewProject.heroImage}
+                    sizes="(max-width: 1023px) 100vw, 560px"
+                    loading="eager"
+                    skeletonVariant="preview"
+                    containerClassName="aspect-[16/10]"
+                  >
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/65 via-transparent to-transparent pointer-events-none" />
+                    <div className="absolute bottom-3 left-4 right-4 flex items-center justify-between text-white text-xs">
+                      <span className="flex items-center gap-1.5 font-medium">
+                        <MapPin className="w-3.5 h-3.5 text-brand-copper-light" />
+                        <span>{activePreviewProject.location}</span>
+                      </span>
+                      <span className="font-mono tabular-nums text-white/90">
+                        {activePreviewProject.area}
+                      </span>
+                    </div>
+                  </ProjectShowcaseMedia>
+
+                  <div className="p-6 space-y-3">
+                    <div className="text-[11px] font-semibold uppercase tracking-wider text-brand-copper">
+                      {activePreviewProject.category} · {activePreviewProject.status}
+                    </div>
+                    <h3 className="font-editorial editorial-title-card text-3xl font-normal text-brand-ink text-balance">
+                      {activePreviewProject.title}
+                    </h3>
+                    <p className="text-xs sm:text-sm text-brand-muted leading-relaxed line-clamp-3">
+                      {activePreviewProject.slogan}
+                    </p>
+                    <div className="pt-3 border-t border-brand-stone flex items-center justify-between text-xs font-semibold text-brand-ink group-hover:text-brand-copper transition-colors">
+                      <span>Abrir Ficha Técnica Tabulada</span>
+                      <ArrowUpRight className="w-4 h-4 transition-transform duration-300 ease-out group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
                     </div>
                   </div>
-                </motion.div>
-              </AnimatePresence>
-            </div>
-
-            <div className="flex items-center justify-between gap-4">
-              <button
-                type="button"
-                onClick={() => goTo(index - 1)}
-                aria-label="Obra anterior"
-                disabled={total < 2}
-                className="flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full border border-brand-stone bg-white text-brand-ink transition-colors hover:border-brand-ink disabled:cursor-default disabled:opacity-40"
-              >
-                <ArrowLeft aria-hidden="true" className="h-4 w-4" />
-              </button>
-
-              {/* Índice: un enlace por obra (rastreable y con nombre); en pantalla se ve como puntos. */}
-              <nav aria-label="Ir a una obra" className="flex min-w-0 flex-1 flex-col items-center gap-2">
-                <ol className="flex flex-wrap items-center justify-center gap-1.5">
-                  {projects.map((p, i) => (
-                    <li key={p.id}>
-                      <a
-                        href={projectPath(p.id)}
-                        onClick={(e) => {
-                          e.preventDefault();
-                          goTo(i);
-                        }}
-                        aria-label={p.title}
-                        aria-current={i === index ? 'true' : undefined}
-                        title={p.title}
-                        className="flex h-6 items-center"
-                      >
-                        <span
-                          className={`block h-1.5 rounded-full transition-all duration-300 ${
-                            i === index ? 'w-6 bg-brand-ink' : 'w-1.5 bg-brand-stone hover:bg-brand-muted'
-                          }`}
-                        />
-                      </a>
-                    </li>
-                  ))}
-                </ol>
-                <p aria-live="polite" className="font-mono text-xs tabular-nums text-brand-muted">
-                  {pad(index + 1)} / {pad(total)}
-                </p>
-              </nav>
-
-              <button
-                type="button"
-                onClick={() => goTo(index + 1)}
-                aria-label="Obra siguiente"
-                disabled={total < 2}
-                className="flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full border border-brand-stone bg-white text-brand-ink transition-colors hover:border-brand-ink disabled:cursor-default disabled:opacity-40"
-              >
-                <ArrowRight aria-hidden="true" className="h-4 w-4" />
-              </button>
-            </div>
+                </div>
+              </div>
+            )}
           </div>
         )}
+
       </div>
     </section>
   );

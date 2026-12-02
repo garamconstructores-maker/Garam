@@ -1,21 +1,46 @@
 @import "tailwindcss";
-
-@theme inline {
-  --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  --font-editorial: "Cormorant Garamond", "Iowan Old Style", "Baskerville", "Palatino Linotype", Georgia, serif;
-  --color-brand-ink: #25225a;
-  --color-brand-paper: #f6f3ed;
-  --color-brand-stone: #e6ded1;
-  --color-brand-copper: #8b5e3c;
-  --color-brand-copper-light: #d6b28d;
-  --color-brand-muted: #68666e;
-}
+@custom-variant dark (&:where(.dark, .dark *));
 
 :root {
   color-scheme: light;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
+  --brand-ink: #25225a;
+  --brand-paper: #f6f3ed;
+  --brand-surface: #ffffff;
+  --brand-surface-hover: #fbf9f5;
+  --brand-modal: #fbfaf7;
+  --brand-stone: #e6ded1;
+  --brand-copper: #8b5e3c;
+  --brand-copper-light: #d6b28d;
+  --brand-muted: #68666e;
+}
+
+/* Midnight Navy & Luminous Copper Dark Theme */
+html.dark {
+  color-scheme: dark;
+  --brand-ink: #f7f4ee;
+  --brand-paper: #0d1527;
+  --brand-surface: #132038;
+  --brand-surface-hover: #1a2b4a;
+  --brand-modal: #101b30;
+  --brand-stone: #24385c;
+  --brand-copper: #df9f64;
+  --brand-copper-light: #f0be8a;
+  --brand-muted: #9eb0ce;
+}
+
+@theme inline {
+  --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  --font-editorial: "Cormorant Garamond", "Iowan Old Style", "Baskerville", "Palatino Linotype", Georgia, serif;
+  --color-brand-ink: var(--brand-ink);
+  --color-brand-paper: var(--brand-paper);
+  --color-brand-surface: var(--brand-surface);
+  --color-brand-stone: var(--brand-stone);
+  --color-brand-copper: var(--brand-copper);
+  --color-brand-copper-light: var(--brand-copper-light);
+  --color-brand-muted: var(--brand-muted);
 }
 
 html {
@@ -24,8 +49,43 @@ html {
 }
 
 body {
-  background-color: #f6f3ed;
-  color: #25225a;
+  background-color: var(--brand-paper);
+  color: var(--brand-ink);
+  transition: background-color 0.25s ease, color 0.25s ease;
+}
+
+/* Midnight Navy Surface & Copper Contrast Rules */
+html.dark .bg-white {
+  background-color: var(--brand-surface);
+}
+
+html.dark .hover\:bg-white:hover {
+  background-color: var(--brand-surface-hover);
+}
+
+html.dark .focus\:bg-white:focus {
+  background-color: var(--brand-surface-hover);
+}
+
+html.dark .border-brand-stone {
+  border-color: var(--brand-stone);
+}
+
+html.dark .hover\:border-brand-ink\/30:hover,
+html.dark .hover\:border-brand-ink\/40:hover {
+  border-color: rgba(223, 159, 100, 0.55);
+}
+
+/* Luminous Copper Active Controls against Midnight Navy */
+html.dark .bg-brand-ink.text-white {
+  background-color: var(--brand-copper);
+  color: #0d1527;
+}
+
+html.dark .bg-brand-ink.text-white:hover,
+html.dark .hover\:bg-brand-ink:hover {
+  background-color: var(--brand-copper-light);
+  color: #0d1527;
 }
 
 @keyframes garam-logo-enter {
@@ -78,13 +138,13 @@ body {
   width: 42%;
   height: 1px;
   content: '';
-  background: linear-gradient(90deg, rgba(214, 178, 141, 0.95), transparent);
+  background: linear-gradient(90deg, rgba(240, 190, 138, 0.95), transparent);
   transform-origin: left;
   animation: garam-logo-line-enter 900ms 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .garam-header-logo:focus-visible {
-  outline: 2px solid rgba(214, 178, 141, 0.9);
+  outline: 2px solid rgba(240, 190, 138, 0.9);
   outline-offset: 5px;
 }
 
@@ -94,6 +154,12 @@ body {
   box-shadow: 0 12px 34px rgba(12, 10, 45, 0.16), inset 0 -1px rgba(255, 255, 255, 0.12);
   -webkit-backdrop-filter: saturate(155%) blur(20px);
   backdrop-filter: saturate(155%) blur(20px);
+}
+
+html.dark .garam-glass-header {
+  border-bottom: 1px solid rgba(223, 159, 100, 0.28);
+  background: linear-gradient(180deg, rgba(13, 21, 39, 0.9), rgba(19, 32, 56, 0.72));
+  box-shadow: 0 14px 36px rgba(5, 10, 20, 0.55), inset 0 -1px rgba(240, 190, 138, 0.16);
 }
 
 .garam-glass-button {
@@ -127,22 +193,40 @@ body {
   background: linear-gradient(135deg, rgba(96, 86, 174, 0.92), rgba(48, 45, 112, 0.82));
 }
 
+html.dark .garam-glass-button--primary {
+  border-color: rgba(240, 190, 138, 0.55);
+  background: linear-gradient(135deg, rgba(223, 159, 100, 0.95), rgba(186, 122, 68, 0.9));
+  color: #0d1527;
+  box-shadow: 0 8px 22px rgba(5, 10, 20, 0.5), inset 0 1px rgba(255, 255, 255, 0.35);
+}
+
+html.dark .garam-glass-button--primary:hover {
+  background: linear-gradient(135deg, rgba(240, 190, 138, 1), rgba(206, 140, 82, 0.96));
+}
+
 .garam-glass-mobile-menu {
   border-top: 1px solid rgba(255, 255, 255, 0.58);
   border-bottom: 1px solid rgba(255, 255, 255, 0.68);
-  background: rgba(246, 243, 237, 0.76);
+  background: rgba(246, 243, 237, 0.92);
   box-shadow: 0 16px 32px rgba(37, 34, 90, 0.08);
   -webkit-backdrop-filter: saturate(150%) blur(18px);
   backdrop-filter: saturate(150%) blur(18px);
 }
 
+html.dark .garam-glass-mobile-menu {
+  border-top: 1px solid rgba(223, 159, 100, 0.28);
+  border-bottom: 1px solid rgba(223, 159, 100, 0.32);
+  background: rgba(19, 32, 56, 0.96);
+  box-shadow: 0 18px 36px rgba(5, 10, 20, 0.65);
+}
+
 ::selection {
-  background-color: #8b5e3c;
-  color: #ffffff;
+  background-color: var(--brand-copper);
+  color: #0d1527;
 }
 
 :focus-visible {
-  outline: 2px solid #8b5e3c;
+  outline: 2px solid var(--brand-copper);
   outline-offset: 3px;
 }
 
@@ -163,93 +247,84 @@ body {
 
 @keyframes garam-film-photo-reveal {
   0%,
-  16% {
-    clip-path: inset(0 100% 0 0);
-    opacity: 0.04;
-    transform: scale(1.055);
-  }
-
-  24% {
-    clip-path: inset(0 93% 0 0);
-    opacity: 0.96;
-  }
-
-  70%,
-  84% {
+  56% {
     clip-path: inset(0);
     opacity: 1;
     transform: scale(1);
   }
 
+  64%,
+  74% {
+    clip-path: inset(0);
+    opacity: 0.24;
+    transform: scale(1.025);
+  }
+
+  78% {
+    clip-path: inset(0 92% 0 0);
+    opacity: 0.96;
+    transform: scale(1.015);
+  }
+
   94%,
   100% {
     clip-path: inset(0);
-    opacity: 0;
+    opacity: 1;
     transform: scale(1);
   }
 }
 
 @keyframes garam-blueprint-opacity {
   0%,
-  16% {
-    opacity: 0.9;
+  52% {
+    opacity: 0.22;
   }
 
-  24% {
-    opacity: 0.84;
+  64%,
+  74% {
+    opacity: 0.88;
   }
 
-  70% {
-    opacity: 0.3;
-  }
-
-  84% {
-    opacity: 0.2;
-  }
-
-  94% {
-    opacity: 0.9;
-  }
-
+  90%,
   100% {
-    opacity: 0.9;
+    opacity: 0.22;
   }
 }
 
 @keyframes garam-blueprint-draw {
-  0% {
-    stroke-dashoffset: 0.72;
-  }
-
-  31%,
-  78% {
+  0%,
+  56% {
     stroke-dashoffset: 0;
   }
 
-  92%,
+  64% {
+    stroke-dashoffset: 0.45;
+  }
+
+  76%,
   100% {
-    stroke-dashoffset: 1;
+    stroke-dashoffset: 0;
   }
 }
 
 @keyframes garam-film-scan {
   0%,
-  16% {
+  74% {
     left: -2%;
     opacity: 0;
   }
 
-  24% {
-    left: 4%;
-    opacity: 0.85;
+  79% {
+    left: 6%;
+    opacity: 0.82;
   }
 
-  68% {
+  93% {
     left: 100%;
-    opacity: 0.72;
+    opacity: 0.68;
   }
 
-  76%,
+  98%,
   100% {
     left: 104%;
     opacity: 0;
@@ -321,41 +396,147 @@ body {
     display: none;
     animation: none !important;
   }
+
+  .midnight-navy-skeleton-sweep {
+    display: none;
+    animation: none !important;
+  }
 }
 
 @layer utilities {
   .font-editorial {
     font-family: "Cormorant Garamond", "Iowan Old Style", "Baskerville", "Palatino Linotype", Georgia, serif;
+    font-kerning: normal;
+    font-optical-sizing: auto;
+    font-feature-settings: "kern" 1, "liga" 1, "clig" 1;
+    font-variant-ligatures: common-ligatures contextual;
+  }
+
+  .editorial-title-display {
+    letter-spacing: -0.022em;
+    line-height: 0.96;
+  }
+
+  .editorial-title-card {
+    letter-spacing: -0.018em;
+    line-height: 1.05;
+  }
+
+  .editorial-title-list {
+    letter-spacing: -0.014em;
+    line-height: 1.12;
+  }
+
+  .scrollbar-none {
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+
+  .scrollbar-none::-webkit-scrollbar {
+    display: none;
+  }
+
+  .animate-fade-in {
+    animation: garam-ui-fade-in 0.22s cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+
+  .animate-slide-left {
+    animation: garam-ui-slide-left 0.28s cubic-bezier(0.16, 1, 0.3, 1) both;
   }
 
   .ios-glass {
-    background-color: #fbfaf7;
+    background-color: var(--brand-modal);
     border: 1px solid rgba(37, 34, 90, 0.12);
     box-shadow: 0 8px 24px -8px rgba(37, 34, 90, 0.12);
   }
 
-  .ios-glass-card {
-    background-color: #ffffff;
-    border: 1px solid rgba(37, 34, 90, 0.1);
-    box-shadow: 0 8px 24px -8px rgba(37, 34, 90, 0.08);
-    transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.3s ease;
-  }
-
-  .ios-glass-card:hover {
-    border-color: rgba(37, 34, 90, 0.2);
-    box-shadow: 0 18px 36px -12px rgba(37, 34, 90, 0.14);
-    transform: translateY(-3px);
+  html.dark .ios-glass {
+    background-color: var(--brand-surface);
+    border: 1px solid rgba(223, 159, 100, 0.28);
+    box-shadow: 0 14px 32px -8px rgba(4, 9, 18, 0.72);
   }
 
   .ios-glass-modal {
-    background-color: #fbfaf7;
+    background-color: var(--brand-modal);
     border: 1px solid rgba(37, 34, 90, 0.14);
     box-shadow: 0 30px 70px -15px rgba(17, 22, 37, 0.25);
   }
 
-  .ios-glass-dark {
-    background-color: rgba(37, 34, 90, 0.96);
-    border: 1px solid rgba(255, 255, 255, 0.14);
-    box-shadow: 0 20px 45px rgba(0, 0, 0, 0.32);
+  html.dark .ios-glass-modal {
+    background-color: var(--brand-modal);
+    border: 1px solid rgba(223, 159, 100, 0.32);
+    box-shadow: 0 30px 70px -15px rgba(3, 7, 15, 0.85);
+  }
+}
+
+@keyframes garam-ui-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes garam-ui-slide-left {
+  from {
+    opacity: 0;
+    transform: translateX(24px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes garam-navy-skeleton-sweep {
+  0% {
+    transform: translate3d(-110%, 0, 0);
+  }
+  100% {
+    transform: translate3d(110%, 0, 0);
+  }
+}
+
+.midnight-navy-skeleton {
+  background-color: #0d1527;
+  background-image:
+    radial-gradient(circle at 80% 18%, rgba(223, 159, 100, 0.08), transparent 52%),
+    linear-gradient(155deg, #0d1527 0%, #132038 54%, #1a2b4a 100%);
+}
+
+.midnight-navy-skeleton__grid {
+  background-image:
+    linear-gradient(rgba(158, 176, 206, 0.045) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(158, 176, 206, 0.045) 1px, transparent 1px);
+  background-size: 48px 48px;
+}
+
+.midnight-navy-skeleton-sweep {
+  background: linear-gradient(
+    105deg,
+    transparent 0%,
+    rgba(26, 43, 74, 0.16) 28%,
+    rgba(36, 56, 92, 0.52) 47%,
+    rgba(223, 159, 100, 0.1) 52%,
+    rgba(36, 56, 92, 0.44) 57%,
+    rgba(26, 43, 74, 0.14) 74%,
+    transparent 100%
+  );
+  will-change: transform;
+  animation: garam-navy-skeleton-sweep 1.85s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 12mm;
+  }
+
+  body {
+    background-color: #ffffff !important;
+    color: #25225a !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
   }
 }

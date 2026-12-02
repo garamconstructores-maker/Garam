@@ -26,7 +26,7 @@ export const GaramLogo: React.FC<GaramLogoProps> = ({
       ? '#ffffff'
       : variant === 'blue'
         ? '#1d4ed8'
-        : '#353261';
+        : 'var(--brand-ink)';
 
   const logoWidth = logoWidths[size];
   const artworkId = showSubtitles ? 'garam-logo' : 'garam-mark';

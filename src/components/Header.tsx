@@ -1,20 +1,56 @@
-import React, { useState } from 'react';
-import { Compass, MessageSquarePlus, Menu, X, ArrowUpRight } from 'lucide-react';
+import React, { Suspense, lazy, useEffect, useRef, useState } from 'react';
+import { Compass, MessageSquarePlus, Menu, X, ArrowUpRight, Sun, Moon } from 'lucide-react';
 import { GaramLogo } from './GaramLogo';
 
+const LazyPWAInstallButton = lazy(() =>
+  import('./PWAInstallButton').then((module) => ({ default: module.PWAInstallButton }))
+);
+
 interface HeaderProps {
-  onOpenPresentation?: () => void;
   onOpenInquiry: () => void;
   onToggleAiConsultant: () => void;
   onDismissAll?: () => void;
+  isDark?: boolean;
+  onToggleTheme?: () => void;
 }
 
 export const Header: React.FC<HeaderProps> = ({
   onOpenInquiry,
   onToggleAiConsultant,
   onDismissAll,
+  isDark = false,
+  onToggleTheme,
 }) => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const headerRef = useRef<HTMLElement | null>(null);
+  const menuButtonRef = useRef<HTMLButtonElement | null>(null);
+
+  useEffect(() => {
+    if (!mobileMenuOpen) return;
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        setMobileMenuOpen(false);
+        requestAnimationFrame(() => {
+          menuButtonRef.current?.focus();
+        });
+      }
+    };
+
+    const handlePointerDown = (event: MouseEvent) => {
+      if (headerRef.current && !headerRef.current.contains(event.target as Node)) {
+        setMobileMenuOpen(false);
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    document.addEventListener('mousedown', handlePointerDown);
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown);
+      document.removeEventListener('mousedown', handlePointerDown);
+    };
+  }, [mobileMenuOpen]);
 
   const handleNavClick = () => {
     setMobileMenuOpen(false);
@@ -22,21 +58,26 @@ export const Header: React.FC<HeaderProps> = ({
   };
 
   return (
-    <header className="garam-glass-header sticky top-0 z-40 text-white transition-all">
-      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-8 px-4 sm:h-20 sm:px-6 lg:px-8">
+    <header ref={headerRef} className="garam-glass-header sticky top-0 z-40 text-white transition-all print:hidden">
+      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:h-20 sm:px-6 lg:px-8">
         
         {/* Zone 1: Vector Brand Mark */}
         <a
           href="#inicio"
           onClick={handleNavClick}
-          className="flex shrink-0 items-center gap-3 rounded-md p-1 whitespace-nowrap transition-transform hover:scale-[1.01] focus:outline-none focus:ring-2 focus:ring-brand-copper-light/60"
+          className="flex min-w-0 shrink items-center gap-3 rounded-md p-1 whitespace-nowrap transition-transform hover:scale-[1.01] focus:outline-none focus:ring-2 focus:ring-brand-copper-light/60"
           aria-label="GARAM CONSTRUCTORES Inicio"
         >
-          <GaramLogo variant="white" size="lg" showSubtitles={true} className="garam-header-logo" />
+          <GaramLogo
+            variant="white"
+            size="lg"
+            showSubtitles={true}
+            className="garam-header-logo [&_svg]:w-[126px] sm:[&_svg]:w-[148px] lg:[&_svg]:w-[154px] xl:[&_svg]:w-[177px]"
+          />
         </a>
 
         {/* Zone 2: Primary navigation */}
-        <nav className="hidden items-center gap-7 text-[13px] font-medium tracking-wide text-white/85 xl:flex">
+        <nav aria-label="Navegación principal" className="hidden items-center gap-5 xl:gap-7 text-[13px] font-medium tracking-wide text-white/85 lg:flex">
           <a
             href="#obras"
             onClick={handleNavClick}
@@ -67,36 +108,93 @@ export const Header: React.FC<HeaderProps> = ({
           </a>
         </nav>
 
-        {/* Zone 3: Action Controls */}
-        <div className="hidden shrink-0 items-center gap-3 xl:flex">
+        {/* Zone 3: Desktop Action Controls (Icon-only secondary tools + Single primary CTA) */}
+        <div className="hidden shrink-0 items-center gap-1.5 xl:gap-2 lg:flex">
+          <Suspense fallback={null}>
+            <LazyPWAInstallButton variant="header" />
+          </Suspense>
+
+          {onToggleTheme && (
+            <button
+              type="button"
+              onClick={onToggleTheme}
+              aria-label={isDark ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'}
+              title={isDark ? 'Modo Claro Editorial' : 'Modo Oscuro Grafito y Cobre'}
+              className="flex size-9 items-center justify-center rounded-md text-white/85 hover:text-white hover:bg-white/10 transition-colors cursor-pointer shrink-0"
+            >
+              {isDark ? (
+                <Sun className="w-4 h-4 text-brand-copper-light" />
+              ) : (
+                <Moon className="w-4 h-4 text-brand-copper-light" />
+              )}
+            </button>
+          )}
+
           <button
+            type="button"
             onClick={onToggleAiConsultant}
-            className="px-3.5 py-2 text-xs font-medium tracking-wide text-white/85 hover:text-white transition-colors whitespace-nowrap shrink-0 flex items-center gap-1.5 cursor-pointer"
-            title="Consultor Técnico de Proyectos GARAM"
+            aria-label="Asesor Técnico GARAM"
+            title="Asesor Técnico de Proyectos GARAM"
+            className="flex size-9 items-center justify-center rounded-md text-white/85 hover:text-white hover:bg-white/10 transition-colors cursor-pointer shrink-0"
           >
-            <Compass className="w-3.5 h-3.5 text-brand-copper-light" />
-            <span>Consultor Técnico</span>
+            <Compass className="w-4 h-4 text-brand-copper-light" />
           </button>
 
           <button
+            type="button"
             onClick={onOpenInquiry}
-            className="garam-glass-button garam-glass-button--primary flex h-10 items-center gap-2 rounded-md px-5 text-xs font-semibold tracking-wide text-white transition-all active:scale-[0.98] whitespace-nowrap shrink-0 cursor-pointer"
+            className="garam-glass-button garam-glass-button--primary ml-1.5 flex h-10 items-center gap-2 rounded-md px-4 xl:px-5 text-xs font-semibold tracking-wide text-white transition-all active:scale-[0.98] whitespace-nowrap shrink-0 cursor-pointer"
           >
             <MessageSquarePlus className="w-3.5 h-3.5" />
             <span>Consulta de Factibilidad</span>
           </button>
         </div>
 
-        {/* Mobile Hamburger Toggle */}
-        <div className="flex items-center gap-2 xl:hidden">
+        {/* Mobile Top Bar: Icon-only controls for Install App, Theme, Technical Advisor & Menu */}
+        <div className="flex shrink-0 items-center gap-1.5 lg:hidden">
+          <Suspense fallback={null}>
+            <LazyPWAInstallButton variant="mobile" />
+          </Suspense>
+
+          {onToggleTheme && (
+            <button
+              type="button"
+              onClick={onToggleTheme}
+              aria-label={isDark ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'}
+              title={isDark ? 'Modo Claro' : 'Modo Oscuro'}
+              className="garam-glass-button garam-glass-button--quiet flex size-10 items-center justify-center rounded-md text-white transition-all cursor-pointer shrink-0"
+            >
+              {isDark ? (
+                <Sun className="w-4 h-4 text-brand-copper-light" />
+              ) : (
+                <Moon className="w-4 h-4 text-brand-copper-light" />
+              )}
+            </button>
+          )}
+
           <button
+            type="button"
+            onClick={() => {
+              setMobileMenuOpen(false);
+              onToggleAiConsultant();
+            }}
+            aria-label="Asesor Técnico GARAM"
+            title="Asesor Técnico GARAM"
+            className="garam-glass-button garam-glass-button--quiet flex size-10 items-center justify-center rounded-md text-white transition-all cursor-pointer shrink-0"
+          >
+            <Compass className="w-4 h-4 text-brand-copper-light" />
+          </button>
+
+          <button
+            ref={menuButtonRef}
+            type="button"
             onClick={() => setMobileMenuOpen((open) => !open)}
-            className="garam-glass-button garam-glass-button--quiet rounded-md p-2.5 text-white transition-all xl:hidden"
+            className="garam-glass-button garam-glass-button--quiet flex size-10 items-center justify-center rounded-md text-white transition-all lg:hidden cursor-pointer shrink-0"
             aria-label={mobileMenuOpen ? 'Cerrar menú' : 'Abrir menú'}
             aria-expanded={mobileMenuOpen}
             aria-controls="mobile-navigation"
           >
-            {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+            {mobileMenuOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
           </button>
         </div>
 
@@ -104,8 +202,8 @@ export const Header: React.FC<HeaderProps> = ({
 
       {/* Mobile Menu Drawer */}
       {mobileMenuOpen && (
-        <div id="mobile-navigation" className="garam-glass-mobile-menu animate-fade-in px-4 py-5 font-sans sm:px-6 xl:hidden">
-          <nav className="flex flex-col gap-3 text-sm font-semibold text-brand-ink">
+        <div id="mobile-navigation" className="garam-glass-mobile-menu animate-fade-in px-4 py-5 font-sans sm:px-6 lg:hidden">
+          <nav aria-label="Navegación móvil" className="flex flex-col gap-3 text-sm font-semibold text-brand-ink">
             <a
               href="#obras"
               onClick={handleNavClick}
@@ -140,28 +238,18 @@ export const Header: React.FC<HeaderProps> = ({
             </a>
           </nav>
 
-          {/* Mobile Actions */}
-          <div className="flex flex-col gap-3 pt-3">
+          {/* Single Primary CTA in Mobile Menu */}
+          <div className="pt-3">
             <button
+              type="button"
               onClick={() => {
                 setMobileMenuOpen(false);
                 onOpenInquiry();
               }}
-              className="garam-glass-button garam-glass-button--primary flex h-11 w-full items-center justify-center gap-2 rounded-md text-xs font-semibold tracking-wide text-white"
+              className="garam-glass-button garam-glass-button--primary flex h-11 w-full items-center justify-center gap-2 rounded-md text-xs font-semibold tracking-wide text-white cursor-pointer"
             >
               <MessageSquarePlus className="w-4 h-4" />
               <span>Reunión Técnica de Factibilidad</span>
-            </button>
-
-            <button
-              onClick={() => {
-                setMobileMenuOpen(false);
-                onToggleAiConsultant();
-              }}
-              className="garam-glass-button garam-glass-button--quiet flex h-11 w-full items-center justify-center gap-2 rounded-md text-xs font-semibold tracking-wide text-brand-ink"
-            >
-              <Compass className="w-4 h-4 text-brand-copper" />
-              <span>Consultor Técnico GARAM</span>
             </button>
           </div>
         </div>
