@@ -148,11 +148,11 @@ export const TerritoryMapSection: React.FC<TerritoryMapSectionProps> = ({
         {/* Full-Bleed Integrated Map Canvas */}
         <div className="relative rounded-2xl overflow-hidden border border-brand-stone bg-[#0d1527] shadow-xl">
           {/* Top Floating Zone Filter Bar */}
-          <div className="relative sm:absolute sm:top-4 sm:inset-x-4 z-20 flex items-center justify-between gap-2 p-3 sm:p-0 bg-[#0d1527]/90 sm:bg-transparent">
+          <div className="relative md:absolute md:top-4 md:inset-x-4 z-20 flex items-center justify-between gap-2 p-3 md:p-0 bg-[#0d1527]/95 md:bg-transparent">
             <div
               role="group"
               aria-label="Filtrar obras por zona"
-              className="flex items-center gap-1.5 overflow-x-auto scrollbar-none rounded-xl sm:bg-[#0d1527]/80 sm:backdrop-blur-md sm:border sm:border-white/15 sm:p-1.5"
+              className="flex items-center gap-1.5 overflow-x-auto scrollbar-none rounded-xl md:bg-[#0d1527]/80 md:backdrop-blur-md md:border md:border-white/15 md:p-1.5"
             >
               {ZONE_FILTERS.map((zone) => {
                 const count =
@@ -185,7 +185,7 @@ export const TerritoryMapSection: React.FC<TerritoryMapSectionProps> = ({
           </div>
 
           {/* Live Google Map Canvas */}
-          <div className="relative w-full h-[380px] sm:h-[560px]">
+          <div className="relative w-full h-[300px] sm:h-[420px] md:h-[540px]">
             <iframe
               key={`${activeProject.id}-${mapLayer}`}
               src={mapEmbedSrc}
@@ -198,18 +198,18 @@ export const TerritoryMapSection: React.FC<TerritoryMapSectionProps> = ({
             {/* Subtle bottom vignette so overlaid card reads effortlessly */}
             <div
               aria-hidden="true"
-              className="pointer-events-none hidden sm:block absolute inset-x-0 bottom-0 h-32 bg-gradient-to-t from-[#0d1527]/75 via-[#0d1527]/20 to-transparent"
+              className="pointer-events-none hidden md:block absolute inset-x-0 bottom-0 h-32 bg-gradient-to-t from-[#0d1527]/75 via-[#0d1527]/20 to-transparent"
             />
           </div>
 
-          {/* Integrated Floating Architectural Preview Card (Bottom-Left on Desktop, Stacked on Mobile) */}
-          <div className="relative sm:absolute sm:bottom-5 sm:left-5 z-20 sm:w-[400px] bg-[#0d1527]/95 sm:bg-[#0d1527]/88 backdrop-blur-xl border-t sm:border border-white/15 sm:rounded-2xl overflow-hidden text-white shadow-2xl">
-            <div className="flex items-stretch gap-3.5 p-3.5">
+          {/* Integrated Floating Architectural Preview Card (Bottom-Left on Desktop/Tablet, Stacked on Mobile) */}
+          <div className="relative md:absolute md:bottom-5 md:left-5 z-20 md:w-[400px] bg-[#0d1527]/95 md:bg-[#0d1527]/88 backdrop-blur-xl border-t md:border border-white/15 md:rounded-2xl overflow-hidden text-white shadow-2xl">
+            <div className="flex items-stretch gap-3 p-3.5">
               {/* Thumbnail */}
               <button
                 type="button"
                 onClick={() => onSelectProject(activeProject)}
-                className="relative w-28 sm:w-32 aspect-[4/3] rounded-xl overflow-hidden shrink-0 border border-white/15 group cursor-pointer"
+                className="relative w-24 sm:w-32 aspect-[4/3] rounded-xl overflow-hidden shrink-0 border border-white/15 group cursor-pointer"
                 aria-label={`Abrir ficha de ${activeProject.title}`}
               >
                 <BlurUpImage
@@ -243,7 +243,7 @@ export const TerritoryMapSection: React.FC<TerritoryMapSectionProps> = ({
                   </p>
                 </div>
 
-                <div className="flex items-center justify-between gap-2 pt-2">
+                <div className="flex flex-wrap items-center justify-between gap-2 pt-2">
                   <button
                     type="button"
                     onClick={() => onSelectProject(activeProject)}

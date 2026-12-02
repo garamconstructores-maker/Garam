@@ -522,7 +522,7 @@ export const ProjectDetailModal: React.FC<ProjectDetailModalProps> = ({
 
                 {/* Gallery Thumbnails Strip */}
                 {visibleGallery.length > 1 && (
-                  <div className="grid grid-cols-4 sm:grid-cols-5 gap-2.5 pt-1">
+                  <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 gap-2 sm:gap-2.5 pt-1">
                     {visibleGallery.map((media, idx) => (
                       <button
                         key={`${media.url}-${idx}`}
@@ -639,7 +639,7 @@ export const ProjectDetailModal: React.FC<ProjectDetailModalProps> = ({
               <button
                 type="button"
                 onClick={() => onRequestSimilar(project)}
-                className="px-4 py-2.5 text-xs font-semibold rounded-md bg-brand-copper text-[#0d1527] hover:bg-brand-copper-light transition-all flex items-center gap-1.5 cursor-pointer whitespace-nowrap shadow-sm"
+                className="w-full sm:w-auto justify-center px-4 py-2.5 text-xs font-semibold rounded-md bg-brand-copper text-[#0d1527] hover:bg-brand-copper-light transition-all flex items-center gap-1.5 cursor-pointer whitespace-nowrap shadow-sm"
               >
                 <span>Solicitar visita / proyecto similar</span>
                 <ArrowUpRight className="w-3.5 h-3.5 shrink-0" />

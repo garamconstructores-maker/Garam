@@ -154,7 +154,7 @@ export default function App({ initialProjectId = null }: AppProps) {
   };
 
   return (
-    <div className="min-h-screen bg-brand-paper text-brand-ink flex flex-col font-sans selection:bg-brand-copper selection:text-white transition-colors duration-300">
+    <div className="min-h-screen overflow-x-clip bg-brand-paper text-brand-ink flex flex-col font-sans selection:bg-brand-copper selection:text-white transition-colors duration-300">
       {/* Offline Banner Notification */}
       <Suspense fallback={null}>
         <LazyOfflineIndicator onSelectProject={handleOpenProject} />
