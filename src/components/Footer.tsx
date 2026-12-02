@@ -126,6 +126,21 @@ export const Footer: React.FC<FooterProps> = ({
                 <a href={`mailto:${COMPANY_INFO.contactInfo.email}`} className="transition-colors hover:text-brand-copper">{COMPANY_INFO.contactInfo.email}</a>
               </div>
             </div>
+
+            {COMPANY_INFO.contactInfo.mapEmbedUrl && (
+              <div className="pt-2">
+                <div className="overflow-hidden rounded-lg border border-brand-stone bg-brand-paper">
+                  <iframe
+                    src={COMPANY_INFO.contactInfo.mapEmbedUrl}
+                    title="Ubicación GARAM Constructores — Centro Gerencial Las Mercedes"
+                    className="h-44 w-full border-0"
+                    allowFullScreen
+                    loading="lazy"
+                    referrerPolicy="strict-origin-when-cross-origin"
+                  />
+                </div>
+              </div>
+            )}
           </StaggerItem>
         </StaggerContainer>
 
