@@ -17,6 +17,7 @@ dotenv.config();
 const PUBLIC_DIR = path.resolve(process.cwd(), 'public');
 
 const app = express();
+app.disable('x-powered-by');
 app.set('trust proxy', 1);
 
 // Security & DoS Mitigation: Keep JSON bodies small; uploads use a dedicated limit.

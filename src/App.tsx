@@ -14,7 +14,7 @@ import { HOME_TITLE, projectPageMeta } from './data/seo';
 import { Project } from './types/portfolio';
 import { preloadFeaturedProjects } from './utils/imagePreload';
 import { cacheVisitedProject } from './utils/offlineImageCache';
-import { track } from './utils/track';
+import { slugify, track } from './utils/track';
 
 const LazyInquiryModal = lazy(() =>
   import('./components/InquiryModal').then((module) => ({
@@ -58,6 +58,7 @@ export default function App({ initialProjectId = null }: AppProps) {
     () => findProject(initialProjectId) ?? findProjectFromUrl()
   );
   const [isInquiryOpen, setIsInquiryOpen] = useState<boolean>(false);
+  const [inquiryOrigin, setInquiryOrigin] = useState<string>('sitio');
   const [selectedServiceForInquiry, setSelectedServiceForInquiry] = useState<string | undefined>(undefined);
   const [isAiConsultantOpen, setIsAiConsultantOpen] = useState<boolean>(false);
   const { isDark, toggleTheme } = useTheme();
@@ -137,10 +138,18 @@ export default function App({ initialProjectId = null }: AppProps) {
     };
   }, [hasAnyModalOpen]);
 
+  const openInquiry = useCallback(
+    (origin: string, service?: string) => {
+      dismissAllModals();
+      setInquiryOrigin(origin);
+      setSelectedServiceForInquiry(service);
+      setIsInquiryOpen(true);
+    },
+    [dismissAllModals]
+  );
+
   const handleSelectServiceForInquiry = (serviceTitle: string) => {
-    dismissAllModals();
-    setSelectedServiceForInquiry(serviceTitle);
-    setIsInquiryOpen(true);
+    openInquiry(`servicio:${slugify(serviceTitle)}`, serviceTitle);
   };
 
   return (
@@ -163,11 +172,7 @@ export default function App({ initialProjectId = null }: AppProps) {
 
       {/* Top Header Navigation */}
       <Header
-        onOpenInquiry={() => {
-          dismissAllModals();
-          setSelectedServiceForInquiry(undefined);
-          setIsInquiryOpen(true);
-        }}
+        onOpenInquiry={() => openInquiry('header')}
         onToggleAiConsultant={() => {
           setIsAiConsultantOpen((prev) => !prev);
         }}
@@ -184,11 +189,8 @@ export default function App({ initialProjectId = null }: AppProps) {
             const obrasEl = document.getElementById('obras');
             obrasEl?.scrollIntoView({ behavior: 'smooth' });
           }}
-          onOpenInquiry={() => {
-            dismissAllModals();
-            setSelectedServiceForInquiry(undefined);
-            setIsInquiryOpen(true);
-          }}
+          onOpenInquiry={() => openInquiry('hero')}
+          isPageHeading={!selectedProject}
         />
 
         {/* Projects Catalog Section (Dual View: Cuadrícula + Índice) */}
@@ -202,13 +204,7 @@ export default function App({ initialProjectId = null }: AppProps) {
       </main>
 
       {/* Footer */}
-      <Footer
-        onOpenInquiry={() => {
-          dismissAllModals();
-          setSelectedServiceForInquiry(undefined);
-          setIsInquiryOpen(true);
-        }}
-      />
+      <Footer onOpenInquiry={() => openInquiry('footer')} />
 
       {/* Project Detail Dossier Modal (eager for SSR /proyectos/<id>/ prerendering) */}
       {selectedProject && (
@@ -226,6 +222,7 @@ export default function App({ initialProjectId = null }: AppProps) {
             isOpen={isInquiryOpen}
             onClose={() => setIsInquiryOpen(false)}
             preselectedService={selectedServiceForInquiry}
+            origin={inquiryOrigin}
           />
         </Suspense>
       )}
@@ -236,10 +233,7 @@ export default function App({ initialProjectId = null }: AppProps) {
           <LazyAiConsultantDrawer
             isOpen={isAiConsultantOpen}
             onClose={() => setIsAiConsultantOpen(false)}
-            onOpenInquiry={() => {
-              dismissAllModals();
-              setIsInquiryOpen(true);
-            }}
+            onOpenInquiry={() => openInquiry('asesor')}
           />
         </Suspense>
       )}
@@ -247,11 +241,7 @@ export default function App({ initialProjectId = null }: AppProps) {
       {/* Floating VIP Concierge & WhatsApp Lead Capture Widget */}
       <Suspense fallback={null}>
         <LazyVipConciergeWidget
-          onOpenInquiry={() => {
-            dismissAllModals();
-            setSelectedServiceForInquiry(undefined);
-            setIsInquiryOpen(true);
-          }}
+          onOpenInquiry={() => openInquiry('concierge')}
           onOpenAiConsultant={() => {
             setIsAiConsultantOpen(true);
           }}

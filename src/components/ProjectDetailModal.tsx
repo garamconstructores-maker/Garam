@@ -1,6 +1,7 @@
 import React, { Suspense, lazy, useState, useEffect, useRef, useCallback } from 'react';
 import { Project } from '../types/portfolio';
 import { PROJECTS } from '../data/portfolioData';
+import { projectPath } from '../data/routes';
 import { handleImageError } from '../utils/imageFallback';
 import { BlurUpImage } from './BlurUpImage';
 import { ResponsivePicture } from './ResponsivePicture';
@@ -26,6 +27,7 @@ import {
   Boxes,
   Share2,
   Check,
+  Play,
 } from 'lucide-react';
 import { useAccessibleDialog } from '../hooks/useAccessibleDialog';
 
@@ -43,6 +45,7 @@ export const ProjectDetailModal: React.FC<ProjectDetailModalProps> = ({
   onClose,
 }) => {
   const [activeMediaIdx, setActiveMediaIdx] = useState(0);
+  const [activeStage, setActiveStage] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<ModalTab>('gallery');
   const [isLightboxOpen, setIsLightboxOpen] = useState(false);
   const [zoomLevel, setZoomLevel] = useState(1);
@@ -59,6 +62,7 @@ export const ProjectDetailModal: React.FC<ProjectDetailModalProps> = ({
 
   useEffect(() => {
     setActiveMediaIdx(0);
+    setActiveStage(null);
     setActiveTab('gallery');
     setIsLightboxOpen(false);
     setZoomLevel(1);
@@ -101,9 +105,7 @@ export const ProjectDetailModal: React.FC<ProjectDetailModalProps> = ({
 
   const handleCopyShareLink = useCallback(async () => {
     if (!project || typeof window === 'undefined') return;
-    const url = new URL(window.location.href);
-    url.searchParams.set('obra', project.id);
-    const shareUrl = `${url.origin}${url.pathname}${url.search}`;
+    const shareUrl = `${window.location.origin}${projectPath(project.id)}`;
     try {
       if (navigator.clipboard?.writeText) {
         await navigator.clipboard.writeText(shareUrl);
@@ -116,25 +118,34 @@ export const ProjectDetailModal: React.FC<ProjectDetailModalProps> = ({
     }
   }, [project]);
 
+  const stages = Array.from(
+    new Set((project?.gallery ?? []).map((media) => media.stage).filter(Boolean))
+  ) as string[];
+  const visibleGallery = project
+    ? activeStage
+      ? project.gallery.filter((media) => media.stage === activeStage)
+      : project.gallery
+    : [];
+
   // Keyboard arrows navigation within gallery / lightbox
   useEffect(() => {
-    if (!project) return;
+    if (!project || visibleGallery.length === 0) return;
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'ArrowRight' && (activeTab === 'gallery' || isLightboxOpen)) {
-        setActiveMediaIdx((prev) => (prev + 1) % project.gallery.length);
+        setActiveMediaIdx((prev) => (prev + 1) % visibleGallery.length);
         setZoomLevel(1);
       } else if (e.key === 'ArrowLeft' && (activeTab === 'gallery' || isLightboxOpen)) {
-        setActiveMediaIdx((prev) => (prev - 1 + project.gallery.length) % project.gallery.length);
+        setActiveMediaIdx((prev) => (prev - 1 + visibleGallery.length) % visibleGallery.length);
         setZoomLevel(1);
       }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isLightboxOpen, project, activeTab]);
+  }, [isLightboxOpen, project, activeTab, visibleGallery.length]);
 
   if (!project) return null;
 
-  const activeMedia = project.gallery[activeMediaIdx] || project.gallery[0];
+  const activeMedia = visibleGallery[activeMediaIdx] || visibleGallery[0] || project.gallery[0];
   const displayUrl =
     isLightboxOpen && activeMedia?.master8kUrl
       ? activeMedia.master8kUrl
@@ -238,12 +249,12 @@ export const ProjectDetailModal: React.FC<ProjectDetailModalProps> = ({
           >
             {/* Minimalist Editorial Title & Underline Tabs Row */}
             <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 border-b border-brand-stone/80 pb-3.5">
-              <h2
+              <h1
                 id="project-modal-title"
                 className="font-editorial editorial-title-display text-3xl font-normal text-brand-ink sm:text-5xl text-balance"
               >
                 {project.title}
-              </h2>
+              </h1>
 
               {/* Minimalist Tab Navigation */}
               <div
@@ -324,6 +335,35 @@ export const ProjectDetailModal: React.FC<ProjectDetailModalProps> = ({
             {/* TAB 1: Unobstructed Photography Showcase */}
             {activeTab === 'gallery' && (
               <div className="space-y-3">
+                {stages.length > 0 && (
+                  <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Etapas de la obra">
+                    {[null, ...stages].map((stage) => {
+                      const selected = activeStage === stage;
+                      const count = stage
+                        ? project.gallery.filter((m) => m.stage === stage).length
+                        : project.gallery.length;
+                      return (
+                        <button
+                          key={stage ?? 'todas'}
+                          type="button"
+                          aria-pressed={selected}
+                          onClick={() => {
+                            setActiveStage(stage);
+                            setActiveMediaIdx(0);
+                          }}
+                          className={`px-3 py-1 rounded-full text-[11px] font-semibold tracking-wide transition-colors cursor-pointer border ${
+                            selected
+                              ? 'bg-brand-navy text-white border-brand-navy dark:bg-brand-copper dark:border-brand-copper'
+                              : 'bg-brand-surface text-brand-muted border-brand-stone hover:text-brand-ink hover:border-brand-ink/40'
+                          }`}
+                        >
+                          {stage ?? 'Todas'} <span className="opacity-70 font-mono">({count})</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+
                 {activeMedia && (
                   <div className="space-y-2">
                     {activeMedia.type === 'antes_despues' ? (
@@ -340,6 +380,28 @@ export const ProjectDetailModal: React.FC<ProjectDetailModalProps> = ({
                           />
                         </Suspense>
                       </div>
+                    ) : activeMedia.type === 'video' && activeMedia.videoUrl ? (
+                      <>
+                        <div
+                          data-no-project-swipe="true"
+                          className="relative aspect-[16/10] sm:aspect-[16/9] max-h-[58vh] w-full rounded-xl bg-black overflow-hidden border border-brand-stone"
+                        >
+                          <video
+                            key={activeMedia.videoUrl}
+                            controls
+                            playsInline
+                            preload="metadata"
+                            poster={activeMedia.url}
+                            className="w-full h-full object-contain"
+                          >
+                            <source src={activeMedia.videoUrl} type="video/mp4" />
+                            Tu navegador no soporta la reproducción de video HTML5.
+                          </video>
+                        </div>
+                        <p className="text-[11px] text-brand-muted truncate px-0.5">
+                          {activeMedia.caption}
+                        </p>
+                      </>
                     ) : (
                       <>
                         <div
@@ -363,7 +425,7 @@ export const ProjectDetailModal: React.FC<ProjectDetailModalProps> = ({
                           {/* Subtle Top-Corner Controls Only (No Bottom Text Overlay) */}
                           <div className="absolute top-3 inset-x-3 flex items-center justify-between pointer-events-none">
                             <span className="px-2.5 py-1 bg-black/55 backdrop-blur-md rounded-md text-white text-[11px] font-mono tabular-nums font-medium pointer-events-auto">
-                              {activeMediaIdx + 1} / {project.gallery.length}
+                              {activeMediaIdx + 1} / {visibleGallery.length}
                             </span>
 
                             <button
@@ -380,14 +442,14 @@ export const ProjectDetailModal: React.FC<ProjectDetailModalProps> = ({
                           </div>
 
                           {/* Subtle Hover Photo Navigation */}
-                          {project.gallery.length > 1 && (
+                          {visibleGallery.length > 1 && (
                             <>
                               <button
                                 type="button"
                                 aria-label="Fotografía anterior"
                                 onClick={(e) => {
                                   e.stopPropagation();
-                                  setActiveMediaIdx((prev) => (prev - 1 + project.gallery.length) % project.gallery.length);
+                                  setActiveMediaIdx((prev) => (prev - 1 + visibleGallery.length) % visibleGallery.length);
                                 }}
                                 className="absolute left-3 top-1/2 -translate-y-1/2 p-2 rounded-full bg-black/50 hover:bg-black/75 text-white backdrop-blur-md opacity-80 sm:opacity-0 sm:group-hover:opacity-100 focus-visible:opacity-100 transition-opacity cursor-pointer"
                               >
@@ -398,7 +460,7 @@ export const ProjectDetailModal: React.FC<ProjectDetailModalProps> = ({
                                 aria-label="Fotografía siguiente"
                                 onClick={(e) => {
                                   e.stopPropagation();
-                                  setActiveMediaIdx((prev) => (prev + 1) % project.gallery.length);
+                                  setActiveMediaIdx((prev) => (prev + 1) % visibleGallery.length);
                                 }}
                                 className="absolute right-3 top-1/2 -translate-y-1/2 p-2 rounded-full bg-black/50 hover:bg-black/75 text-white backdrop-blur-md opacity-80 sm:opacity-0 sm:group-hover:opacity-100 focus-visible:opacity-100 transition-opacity cursor-pointer"
                               >
@@ -417,11 +479,11 @@ export const ProjectDetailModal: React.FC<ProjectDetailModalProps> = ({
                 )}
 
                 {/* Gallery Thumbnails Strip */}
-                {project.gallery.length > 1 && (
+                {visibleGallery.length > 1 && (
                   <div className="grid grid-cols-4 sm:grid-cols-5 gap-2.5 pt-1">
-                    {project.gallery.map((media, idx) => (
+                    {visibleGallery.map((media, idx) => (
                       <button
-                        key={idx}
+                        key={`${media.url}-${idx}`}
                         type="button"
                         aria-label={`Seleccionar vista ${idx + 1}: ${media.caption}`}
                         aria-current={activeMediaIdx === idx ? 'true' : undefined}
@@ -444,6 +506,12 @@ export const ProjectDetailModal: React.FC<ProjectDetailModalProps> = ({
                             imgClassName="w-full h-full object-cover"
                           />
                         </div>
+                        {media.type === 'video' && (
+                          <span className="absolute bottom-1 right-1 inline-flex items-center gap-0.5 rounded bg-black/75 px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wide text-white">
+                            <Play className="w-2.5 h-2.5 fill-current" />
+                            Video
+                          </span>
+                        )}
                       </button>
                     ))}
                   </div>
@@ -657,11 +725,11 @@ export const ProjectDetailModal: React.FC<ProjectDetailModalProps> = ({
             onClick={(e) => e.stopPropagation()}
             className="relative flex-1 flex items-center justify-center overflow-hidden my-3"
           >
-            {project.gallery.length > 1 && (
+            {visibleGallery.length > 1 && (
               <button
                 type="button"
                 onClick={() => {
-                  setActiveMediaIdx((prev) => (prev - 1 + project.gallery.length) % project.gallery.length);
+                  setActiveMediaIdx((prev) => (prev - 1 + visibleGallery.length) % visibleGallery.length);
                   setZoomLevel(1);
                 }}
                 className="absolute left-2 sm:left-4 z-30 p-3 rounded-full bg-black/60 hover:bg-black/90 text-white backdrop-blur-md border border-white/20 transition-all hover:scale-110 cursor-pointer shadow-xl"
@@ -691,11 +759,11 @@ export const ProjectDetailModal: React.FC<ProjectDetailModalProps> = ({
               />
             </div>
 
-            {project.gallery.length > 1 && (
+            {visibleGallery.length > 1 && (
               <button
                 type="button"
                 onClick={() => {
-                  setActiveMediaIdx((prev) => (prev + 1) % project.gallery.length);
+                  setActiveMediaIdx((prev) => (prev + 1) % visibleGallery.length);
                   setZoomLevel(1);
                 }}
                 className="absolute right-2 sm:right-4 z-30 p-3 rounded-full bg-black/60 hover:bg-black/90 text-white backdrop-blur-md border border-white/20 transition-all hover:scale-110 cursor-pointer shadow-xl"
@@ -722,9 +790,9 @@ export const ProjectDetailModal: React.FC<ProjectDetailModalProps> = ({
               </div>
             </div>
 
-            {project.gallery.length > 1 && (
+            {visibleGallery.length > 1 && (
               <div className="flex items-center gap-2 overflow-x-auto pt-1 pb-1">
-                {project.gallery.map((media, idx) => (
+                {visibleGallery.map((media, idx) => (
                   <button
                     key={idx}
                     type="button"

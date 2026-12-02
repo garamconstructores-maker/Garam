@@ -22,38 +22,6 @@
     <meta name="apple-mobile-web-app-title" content="GARAM" />
     <link rel="icon" type="image/svg+xml" href="/garam-logo.svg" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-    <script>
-      (function() {
-        try {
-          var currFetch = window.fetch;
-          var makeAccessor = function() {
-            return {
-              get: function() { return currFetch; },
-              set: function(val) { currFetch = val; },
-              configurable: true,
-              enumerable: true
-            };
-          };
-
-          if (typeof Window !== 'undefined' && Window.prototype) {
-            try {
-              Object.defineProperty(Window.prototype, 'fetch', makeAccessor());
-            } catch (e) {}
-          }
-
-          try {
-            Object.defineProperty(window, 'fetch', makeAccessor());
-          } catch (e) {}
-
-          if (typeof globalThis !== 'undefined' && globalThis !== window) {
-            try {
-              Object.defineProperty(globalThis, 'fetch', makeAccessor());
-            } catch (e) {}
-          }
-        } catch (e) {}
-
-      })();
-    </script>
     <title>GARAM Constructores | De la visión a la obra</title>
     <meta name="description" content="GARAM Constructores: promoción, gerencia y construcción de espacios residenciales, comerciales y corporativos en Caracas y Galipán." />
     

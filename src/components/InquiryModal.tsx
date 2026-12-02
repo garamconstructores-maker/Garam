@@ -1,4 +1,4 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { InquiryFormData, ProjectCategory } from '../types/portfolio';
 import {
   X,
@@ -18,11 +18,13 @@ import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
 import { leadSchema } from '../shared/apiContracts';
 import { buildWhatsAppUrl } from '../config';
 import { useAccessibleDialog } from '../hooks/useAccessibleDialog';
+import { track } from '../utils/track';
 
 interface InquiryModalProps {
   isOpen: boolean;
   onClose: () => void;
   preselectedService?: string;
+  origin?: string;
 }
 
 type FieldErrorKey =
@@ -55,6 +57,7 @@ export const InquiryModal: React.FC<InquiryModalProps> = ({
   isOpen,
   onClose,
   preselectedService,
+  origin = 'sitio',
 }) => {
   const [clientRole, setClientRole] = useState(ROLES[0]);
   const [formData, setFormData] = useState<InquiryFormData>({
@@ -93,6 +96,10 @@ export const InquiryModal: React.FC<InquiryModalProps> = ({
 
   useAccessibleDialog(isOpen, dialogRef, onClose);
 
+  useEffect(() => {
+    if (isOpen) track('formulario_iniciado', origin);
+  }, [isOpen, origin]);
+
   if (!isOpen) return null;
 
   const buildPayload = (
@@ -114,6 +121,7 @@ export const InquiryModal: React.FC<InquiryModalProps> = ({
     ]
       .filter(Boolean)
       .join(' · '),
+    origin,
     consent: nextConsent,
   });
 
@@ -247,6 +255,7 @@ export const InquiryModal: React.FC<InquiryModalProps> = ({
         throw new Error(data.error || 'No pudimos registrar la solicitud.');
       }
       setSuccessRef(data.referenceId);
+      track('solicitud_enviada', origin);
     } catch (err) {
       console.error('Error submitting inquiry:', err);
       setSubmitError(
@@ -421,6 +430,7 @@ export const InquiryModal: React.FC<InquiryModalProps> = ({
                 <div className="pt-1 flex flex-col sm:flex-row items-center justify-center gap-3">
                   <a
                     href={whatsAppDirectUrl}
+                    onClick={() => track('whatsapp_click', origin)}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="w-full sm:w-auto px-6 py-3 rounded-md bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold flex items-center justify-center gap-2 shadow-sm transition-all"
@@ -846,6 +856,7 @@ export const InquiryModal: React.FC<InquiryModalProps> = ({
                 <div className="pt-4 flex flex-col sm:flex-row items-center justify-between gap-4 border-t border-brand-stone">
                   <a
                     href={whatsAppDirectUrl}
+                    onClick={() => track('whatsapp_click', origin)}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="text-xs text-emerald-700 hover:text-emerald-800 dark:text-emerald-400 dark:hover:text-emerald-300 font-semibold flex items-center gap-1.5"

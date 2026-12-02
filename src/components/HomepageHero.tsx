@@ -6,6 +6,7 @@ import { ResponsivePicture } from './ResponsivePicture';
 interface HomepageHeroProps {
   onOpenPresentation: () => void;
   onOpenInquiry: () => void;
+  isPageHeading?: boolean;
 }
 
 const HERO_POSTER = '/obras/casa-33-garam.webp';
@@ -63,7 +64,10 @@ const HERO_STATS = [
 export const HomepageHero: React.FC<HomepageHeroProps> = ({
   onOpenPresentation,
   onOpenInquiry,
-}) => (
+  isPageHeading = true,
+}) => {
+  const HeadingTag = isPageHeading ? 'h1' : 'p';
+  return (
   <section
     id="inicio"
     aria-labelledby="homepage-hero-title"
@@ -108,13 +112,13 @@ export const HomepageHero: React.FC<HomepageHeroProps> = ({
           </p>
         </div>
 
-        <h1
+        <HeadingTag
           id="homepage-hero-title"
           className="font-editorial editorial-title-display text-5xl font-normal text-white text-balance sm:text-6xl lg:text-7xl xl:text-[5.25rem]"
         >
-          De la visión
+          De la visión{' '}
           <span className="block italic text-[#d6b28d]">a la obra.</span>
-        </h1>
+        </HeadingTag>
 
         <p className="mt-6 max-w-xl text-sm leading-relaxed text-white/80 sm:text-base lg:text-lg">
           Construimos los espacios donde habita la excelencia, integrando promoción,
@@ -179,6 +183,7 @@ export const HomepageHero: React.FC<HomepageHeroProps> = ({
       </div>
     </div>
   </section>
-);
+  );
+};
 
 export default HomepageHero;
