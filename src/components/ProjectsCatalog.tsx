@@ -367,6 +367,17 @@ export const ProjectsCatalog: React.FC<ProjectsCatalogProps> = ({
                       className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0d1527]/88 via-[#0d1527]/22 to-transparent"
                     />
 
+                    {(() => {
+                      const videoCount = flagship.gallery.filter((m) => m.type === 'video').length;
+                      if (videoCount === 0) return null;
+                      return (
+                        <span className="absolute top-5 left-5 inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-black/55 backdrop-blur-md px-3.5 py-1 text-xs font-semibold tracking-wide text-white">
+                          <Play className="w-3.5 h-3.5 fill-brand-copper-light text-brand-copper-light" />
+                          {videoCount > 1 ? `${videoCount} Videos` : 'Video'}
+                        </span>
+                      );
+                    })()}
+
                     <div className="absolute inset-x-0 bottom-0 p-6 sm:p-10 flex items-end justify-between gap-6">
                       <div className="space-y-1.5 min-w-0">
                         <div className="flex flex-wrap items-center gap-2 text-xs text-white/80 font-medium">

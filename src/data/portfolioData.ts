@@ -271,19 +271,19 @@ const BASE_PROJECTS: Project[] = [
     ],
     gallery: [
       {
+        type: 'video',
+        url: '/obras/casa-am/video/casa-am-poster.webp',
+        videoUrl: '/obras/casa-am/video/casa-am.mp4',
+        caption: 'Recorrido del proyecto',
+        stage: 'Recorrido',
+      },
+      {
         type: 'render',
         url: '/obras/casa-am/casa-am-render-01.webp',
         master8kUrl: '/obras/casa-am/casa-am-render-01-8k.webp',
         resolution: '3840 × 2160',
         caption: 'Render arquitectónico · 1 de 5',
         stage: 'Diseño',
-      },
-      {
-        type: 'video',
-        url: '/obras/casa-am/video/casa-am-poster.webp',
-        videoUrl: '/obras/casa-am/video/casa-am.mp4',
-        caption: 'Recorrido del proyecto',
-        stage: 'Recorrido',
       },
       {
         type: 'obra',
@@ -404,6 +404,13 @@ const BASE_PROJECTS: Project[] = [
     ],
     gallery: [
       {
+        type: 'video',
+        stage: 'Recorrido',
+        url: '/obras/casa-blanca-galipan/video/casa-blanca-galipan-poster.webp',
+        videoUrl: '/obras/casa-blanca-galipan/video/casa-blanca-galipan.mp4',
+        caption: 'Casa Blanca Galipán · Recorrido audiovisual de obra y entorno natural en Galipán',
+      },
+      {
         type: 'obra',
         stage: 'Proceso de obra',
         url: '/obras/casa-blanca-galipan/cbg-01-panoramica-terrazas.webp',
@@ -461,13 +468,6 @@ const BASE_PROJECTS: Project[] = [
         stage: 'Diseño',
         url: '/obras/casa-blanca-galipan/cbg-09-render-masterplan.webp',
         caption: 'Casa Blanca Galipán · Masterplan de 11.300 m²: implantación de cabañas, mirador circular y vialidad (render)',
-      },
-      {
-        type: 'video',
-        stage: 'Recorrido',
-        url: '/obras/casa-blanca-galipan/video/casa-blanca-galipan-poster.webp',
-        videoUrl: '/obras/casa-blanca-galipan/video/casa-blanca-galipan.mp4',
-        caption: 'Casa Blanca Galipán · Recorrido audiovisual de obra y entorno natural en Galipán',
       },
     ],
   },
@@ -892,7 +892,15 @@ const BASE_PROJECTS: Project[] = [
     materials: ['Piso Continuo de Linóleo Clínico', 'Acero Inoxidable', 'Paneles de Vidrio Templado Azul', 'Techo Técnico Sanitario'],
     gallery: [
       {
+        type: 'video',
+        stage: 'Recorrido',
+        url: '/obras/urgencias-911-torre-europa/video/torre-europa-poster.webp',
+        videoUrl: '/obras/urgencias-911-torre-europa/video/torre-europa.mp4',
+        caption: 'Urgencias 9·11 Torre Europa · Recorrido audiovisual de la sede clínica en Av. Francisco de Miranda',
+      },
+      {
         type: 'obra',
+        stage: 'Entrega',
         url: '/obras/portfolio/p11-europa.webp',
         caption: 'Urgencias 9·11 Torre Europa · Centro de atención médica inmediata en Av. Francisco de Miranda',
       },
