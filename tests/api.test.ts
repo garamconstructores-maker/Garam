@@ -41,13 +41,13 @@ describe('GARAM Constructores - API & Security Hardening Tests', () => {
     assert.ok(res.headers.get('content-security-policy-report-only'));
   });
 
-  test('GET /api/portfolio/data must return all 11 curated projects', async () => {
+  test('GET /api/portfolio/data must return all 13 curated projects', async () => {
     const res = await fetch(`${BASE_URL}/api/portfolio/data`);
     assert.equal(res.status, 200);
 
     const data = await res.json();
     assert.ok(Array.isArray(data.projects));
-    assert.equal(data.projects.length, 11);
+    assert.equal(data.projects.length, 13);
     
     // Check Project 01 (Casa 33) and Project 02 (Casa AM)
     const casa33 = data.projects.find((p: any) => p.id === 'casa-33');
