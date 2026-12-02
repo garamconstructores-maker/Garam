@@ -1,90 +1,95 @@
 import React, { useMemo, useState } from 'react';
-import { MapPin, ArrowUpRight, Play } from 'lucide-react';
+import { MapPin, ArrowUpRight, Play, Layers, ChevronLeft, ChevronRight, Compass } from 'lucide-react';
 import { PROJECTS } from '../data/portfolioData';
 import { Project } from '../types/portfolio';
+import { BlurUpImage } from './BlurUpImage';
 import { FadeIn } from './MotionReveal';
 
 interface TerritoryMapSectionProps {
   onSelectProject: (project: Project) => void;
 }
 
-interface ZoneCluster {
-  id: string;
-  label: string;
-  region: string;
-  x: number;
-  y: number;
-  match: (location: string) => boolean;
+interface Coordinates {
+  lat: number;
+  lng: number;
+  zoom: number;
+  zoneLabel: string;
 }
 
-const ZONES: ZoneCluster[] = [
-  {
-    id: 'galipan',
-    label: 'Galipán · El Ávila',
-    region: 'Edo. La Guaira',
-    x: 52,
-    y: 16,
-    match: (loc) => /galip[aá]n/i.test(loc),
-  },
-  {
-    id: 'altamira',
-    label: 'Altamira',
-    region: 'Chacao · Caracas',
-    x: 61,
-    y: 44,
-    match: (loc) => /altamira/i.test(loc),
-  },
-  {
-    id: 'castellana',
-    label: 'La Castellana',
-    region: 'Chacao · Caracas',
-    x: 49,
-    y: 49,
-    match: (loc) => /castellana/i.test(loc),
-  },
-  {
-    id: 'rosal',
-    label: 'El Rosal · Chacao',
-    region: 'Eje Empresarial · Caracas',
-    x: 41,
-    y: 66,
-    match: (loc) => /rosal|chacao/i.test(loc),
-  },
-  {
-    id: 'candelaria',
-    label: 'La Candelaria',
-    region: 'Centro · Caracas',
-    x: 22,
-    y: 58,
-    match: (loc) => /candelaria/i.test(loc),
-  },
-  {
-    id: 'caracas',
-    label: 'Gran Caracas',
-    region: 'Sedes y Residencias',
-    x: 74,
-    y: 66,
-    match: (loc) =>
-      !/galip[aá]n|altamira|castellana|rosal|chacao|candelaria/i.test(loc),
-  },
-];
+const PROJECT_COORDS: Record<string, Coordinates> = {
+  'casa-33': { lat: 10.5018, lng: -66.8492, zoom: 16, zoneLabel: 'Altamira' },
+  'casa-am': { lat: 10.5042, lng: -66.8475, zoom: 16, zoneLabel: 'Altamira' },
+  'casa-blanca-galipan': { lat: 10.5625, lng: -66.8878, zoom: 15, zoneLabel: 'Galipán' },
+  'tienda-restaurante': { lat: 10.4986, lng: -66.8511, zoom: 16, zoneLabel: 'Altamira' },
+  fendi: { lat: 10.5015, lng: -66.8548, zoom: 16, zoneLabel: 'La Castellana' },
+  'residencias-caroni': { lat: 10.5032, lng: -66.8498, zoom: 16, zoneLabel: 'Altamira' },
+  'quinta-san-francisco': { lat: 10.5051, lng: -66.8484, zoom: 16, zoneLabel: 'Altamira' },
+  'torre-el-rosal-p10': { lat: 10.4912, lng: -66.8618, zoom: 16, zoneLabel: 'El Rosal' },
+  'torre-el-rosal-p6': { lat: 10.4916, lng: -66.8612, zoom: 16, zoneLabel: 'El Rosal' },
+  'urgencias-la-candelaria': { lat: 10.5048, lng: -66.9035, zoom: 16, zoneLabel: 'La Candelaria' },
+  'urgencias-torre-europa': { lat: 10.4915, lng: -66.8602, zoom: 17, zoneLabel: 'El Rosal' },
+  'mundo-mar': { lat: 10.4821, lng: -66.8603, zoom: 16, zoneLabel: 'Las Mercedes' },
+  'remanso-livita': { lat: 10.4868, lng: -66.8575, zoom: 16, zoneLabel: 'Caracas' },
+};
+
+const DEFAULT_COORDS: Coordinates = {
+  lat: 10.496,
+  lng: -66.858,
+  zoom: 13,
+  zoneLabel: 'Caracas',
+};
+
+const ZONE_FILTERS = [
+  'Todas',
+  'Altamira',
+  'La Castellana',
+  'El Rosal',
+  'Galipán',
+  'La Candelaria',
+  'Las Mercedes',
+] as const;
+
+type MapLayerMode = 'k' | 'm'; // 'k' = Satellite, 'm' = Standard Street Map
 
 export const TerritoryMapSection: React.FC<TerritoryMapSectionProps> = ({
   onSelectProject,
 }) => {
-  const [activeZoneId, setActiveZoneId] = useState<string>('altamira');
+  const [selectedZone, setSelectedZone] = useState<string>('Todas');
+  const [mapLayer, setMapLayer] = useState<MapLayerMode>('k');
+  const [activeProjectId, setActiveProjectId] = useState<string>('fendi');
 
-  const zonesWithProjects = useMemo(
-    () =>
-      ZONES.map((zone) => ({
-        ...zone,
-        projects: PROJECTS.filter((p) => zone.match(p.location)),
-      })).filter((z) => z.projects.length > 0),
-    []
-  );
+  const visibleProjects = useMemo(() => {
+    if (selectedZone === 'Todas') return PROJECTS;
+    return PROJECTS.filter(
+      (p) => (PROJECT_COORDS[p.id]?.zoneLabel ?? 'Caracas') === selectedZone
+    );
+  }, [selectedZone]);
 
-  const activeZone =
-    zonesWithProjects.find((z) => z.id === activeZoneId) || zonesWithProjects[0];
+  const activeProject =
+    visibleProjects.find((p) => p.id === activeProjectId) || visibleProjects[0] || PROJECTS[0];
+
+  const activeIndex = visibleProjects.findIndex((p) => p.id === activeProject.id);
+  const coords = PROJECT_COORDS[activeProject.id] ?? DEFAULT_COORDS;
+  const videoCount = activeProject.gallery.filter((m) => m.type === 'video').length;
+
+  const mapEmbedSrc = `https://maps.google.com/maps?q=${coords.lat},${coords.lng}&hl=es&z=${coords.zoom}&t=${mapLayer}&output=embed`;
+
+  const handleZoneChange = (zone: string) => {
+    setSelectedZone(zone);
+    const nextList =
+      zone === 'Todas'
+        ? PROJECTS
+        : PROJECTS.filter((p) => (PROJECT_COORDS[p.id]?.zoneLabel ?? 'Caracas') === zone);
+    if (nextList[0]) {
+      setActiveProjectId(nextList[0].id);
+    }
+  };
+
+  const handleStep = (delta: number) => {
+    if (visibleProjects.length <= 1) return;
+    const nextIdx = (activeIndex + delta + visibleProjects.length) % visibleProjects.length;
+    setActiveProjectId(visibleProjects[nextIdx].id);
+  };
 
   return (
     <section
@@ -92,169 +97,217 @@ export const TerritoryMapSection: React.FC<TerritoryMapSectionProps> = ({
       aria-labelledby="territory-section-title"
       className="py-16 sm:py-24 bg-brand-surface border-t border-brand-stone"
     >
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
-        <FadeIn direction="up" distance={18}>
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
+        <FadeIn direction="up" distance={16}>
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
             <div className="space-y-2 max-w-2xl">
               <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-brand-copper">
-                Presencia Territorial
+                Mapa Interactivo de Obras
               </p>
               <h2
                 id="territory-section-title"
                 className="font-editorial editorial-title-display text-3xl sm:text-5xl font-normal text-brand-ink text-balance"
               >
-                Huella arquitectónica en Caracas y Galipán
+                Explora cada ubicación en Caracas y Galipán
               </h2>
             </div>
-            <p className="text-xs sm:text-sm text-brand-muted max-w-md">
-              {PROJECTS.length} obras ejecutadas y en desarrollo distribuidas en los ejes
-              residenciales, corporativos y de montaña más exigentes.
-            </p>
+
+            {/* Map / Satellite Toggle */}
+            <div className="inline-flex items-center rounded-lg border border-brand-stone bg-brand-paper p-1 self-start md:self-auto">
+              <button
+                type="button"
+                onClick={() => setMapLayer('k')}
+                aria-pressed={mapLayer === 'k'}
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold transition-colors cursor-pointer ${
+                  mapLayer === 'k'
+                    ? 'bg-brand-navy text-white dark:bg-brand-copper dark:text-[#0d1527]'
+                    : 'text-brand-muted hover:text-brand-ink'
+                }`}
+              >
+                <Layers className="w-3.5 h-3.5" />
+                <span>Satélite</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setMapLayer('m')}
+                aria-pressed={mapLayer === 'm'}
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold transition-colors cursor-pointer ${
+                  mapLayer === 'm'
+                    ? 'bg-brand-navy text-white dark:bg-brand-copper dark:text-[#0d1527]'
+                    : 'text-brand-muted hover:text-brand-ink'
+                }`}
+              >
+                <Compass className="w-3.5 h-3.5" />
+                <span>Calles</span>
+              </button>
+            </div>
           </div>
         </FadeIn>
 
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
-          {/* Interactive Topographic Stylised Map */}
-          <div className="lg:col-span-7 relative rounded-2xl border border-brand-stone bg-[#0d1527] text-white overflow-hidden min-h-[320px] sm:min-h-[380px] p-5 flex flex-col justify-between">
-            {/* Subtle Architectural Grid & Ávila Ridge Contours */}
-            <svg
-              aria-hidden="true"
-              viewBox="0 0 800 450"
-              className="absolute inset-0 w-full h-full opacity-30 pointer-events-none"
-              preserveAspectRatio="xMidYMid slice"
+        {/* Full-Bleed Integrated Map Canvas */}
+        <div className="relative rounded-2xl overflow-hidden border border-brand-stone bg-[#0d1527] shadow-xl">
+          {/* Top Floating Zone Filter Bar */}
+          <div className="relative sm:absolute sm:top-4 sm:inset-x-4 z-20 flex items-center justify-between gap-2 p-3 sm:p-0 bg-[#0d1527]/90 sm:bg-transparent">
+            <div
+              role="group"
+              aria-label="Filtrar obras por zona"
+              className="flex items-center gap-1.5 overflow-x-auto scrollbar-none rounded-xl sm:bg-[#0d1527]/80 sm:backdrop-blur-md sm:border sm:border-white/15 sm:p-1.5"
             >
-              <defs>
-                <pattern id="garamMapGrid" width="40" height="40" patternUnits="userSpaceOnUse">
-                  <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#d6b28d" strokeWidth="0.5" opacity="0.35" />
-                </pattern>
-              </defs>
-              <rect width="800" height="450" fill="url(#garamMapGrid)" />
-              <path
-                d="M 0 130 Q 190 60, 410 110 T 800 95"
-                fill="none"
-                stroke="#d6b28d"
-                strokeWidth="1.5"
-                strokeDasharray="6 6"
-              />
-              <path
-                d="M 0 280 Q 260 245, 500 285 T 800 250"
-                fill="none"
-                stroke="#ffffff"
-                strokeWidth="1"
-                opacity="0.35"
-              />
-              <text x="28" y="42" fill="#d6b28d" fontSize="11" letterSpacing="4" opacity="0.8">
-                PARQUE NACIONAL EL ÁVILA · CORDILLERA DE LA COSTA
-              </text>
-              <text x="28" y="424" fill="#ffffff" fontSize="11" letterSpacing="4" opacity="0.55">
-                VALLE DE CARACAS · EJES URBANOS
-              </text>
-            </svg>
-
-            {/* Interactive Zone Pins */}
-            <div className="relative flex-1 min-h-[240px]">
-              {zonesWithProjects.map((zone) => {
-                const isSelected = zone.id === activeZone?.id;
+              {ZONE_FILTERS.map((zone) => {
+                const count =
+                  zone === 'Todas'
+                    ? PROJECTS.length
+                    : PROJECTS.filter((p) => (PROJECT_COORDS[p.id]?.zoneLabel ?? 'Caracas') === zone)
+                        .length;
+                if (count === 0) return null;
+                const active = selectedZone === zone;
                 return (
                   <button
-                    key={zone.id}
+                    key={zone}
                     type="button"
-                    onClick={() => setActiveZoneId(zone.id)}
-                    aria-pressed={isSelected}
-                    style={{ left: `${zone.x}%`, top: `${zone.y}%` }}
-                    className={`absolute -translate-x-1/2 -translate-y-1/2 group flex items-center gap-2 rounded-full px-3 py-1.5 text-xs font-semibold transition-all cursor-pointer border ${
-                      isSelected
-                        ? 'bg-brand-copper text-[#0d1527] border-brand-copper shadow-lg shadow-brand-copper/30 scale-105 z-20'
-                        : 'bg-[#0d1527]/85 text-white/90 border-white/25 hover:border-brand-copper hover:text-brand-copper-light z-10'
+                    onClick={() => handleZoneChange(zone)}
+                    aria-pressed={active}
+                    className={`px-3 py-1.5 rounded-lg text-[11px] font-semibold whitespace-nowrap transition-all cursor-pointer ${
+                      active
+                        ? 'bg-brand-copper text-[#0d1527] shadow-sm'
+                        : 'text-white/80 hover:text-white hover:bg-white/10'
                     }`}
                   >
-                    <MapPin className="w-3.5 h-3.5 shrink-0" />
-                    <span className="whitespace-nowrap">{zone.label}</span>
-                    <span
-                      className={`px-1.5 py-0.5 rounded-full text-[10px] font-mono ${
-                        isSelected ? 'bg-[#0d1527]/20 text-[#0d1527]' : 'bg-white/15 text-white'
-                      }`}
-                    >
-                      {zone.projects.length}
+                    {zone}{' '}
+                    <span className={active ? 'opacity-75 font-mono' : 'opacity-55 font-mono'}>
+                      ({count})
                     </span>
                   </button>
                 );
               })}
             </div>
+          </div>
 
-            <div className="relative z-10 flex items-center justify-between text-[11px] text-white/65 border-t border-white/10 pt-3">
-              <span>Selecciona una zona para explorar sus obras</span>
-              <span className="font-mono">{activeZone?.region}</span>
+          {/* Live Google Map Canvas */}
+          <div className="relative w-full h-[380px] sm:h-[560px]">
+            <iframe
+              key={`${activeProject.id}-${mapLayer}`}
+              src={mapEmbedSrc}
+              title={`Mapa de ubicación: ${activeProject.title} (${activeProject.location})`}
+              loading="lazy"
+              referrerPolicy="no-referrer-when-downgrade"
+              className="w-full h-full border-0"
+            />
+
+            {/* Subtle bottom vignette so overlaid card reads effortlessly */}
+            <div
+              aria-hidden="true"
+              className="pointer-events-none hidden sm:block absolute inset-x-0 bottom-0 h-32 bg-gradient-to-t from-[#0d1527]/75 via-[#0d1527]/20 to-transparent"
+            />
+          </div>
+
+          {/* Integrated Floating Architectural Preview Card (Bottom-Left on Desktop, Stacked on Mobile) */}
+          <div className="relative sm:absolute sm:bottom-5 sm:left-5 z-20 sm:w-[400px] bg-[#0d1527]/95 sm:bg-[#0d1527]/88 backdrop-blur-xl border-t sm:border border-white/15 sm:rounded-2xl overflow-hidden text-white shadow-2xl">
+            <div className="flex items-stretch gap-3.5 p-3.5">
+              {/* Thumbnail */}
+              <button
+                type="button"
+                onClick={() => onSelectProject(activeProject)}
+                className="relative w-28 sm:w-32 aspect-[4/3] rounded-xl overflow-hidden shrink-0 border border-white/15 group cursor-pointer"
+                aria-label={`Abrir ficha de ${activeProject.title}`}
+              >
+                <BlurUpImage
+                  src={activeProject.heroImage}
+                  alt={activeProject.title}
+                  sizes="140px"
+                  loading="lazy"
+                  className="w-full h-full"
+                  imgClassName="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+                />
+                {videoCount > 0 && (
+                  <span className="absolute bottom-1.5 left-1.5 inline-flex items-center gap-1 rounded-full bg-black/75 px-2 py-0.5 text-[9px] font-semibold uppercase tracking-wide text-white">
+                    <Play className="w-2.5 h-2.5 fill-brand-copper-light text-brand-copper-light" />
+                    {videoCount > 1 ? `${videoCount}` : 'Video'}
+                  </span>
+                )}
+              </button>
+
+              {/* Details */}
+              <div className="flex-1 min-w-0 flex flex-col justify-between py-0.5">
+                <div className="space-y-1">
+                  <div className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-brand-copper-light">
+                    <MapPin className="w-3 h-3 shrink-0" />
+                    <span className="truncate">{activeProject.location}</span>
+                  </div>
+                  <h3 className="font-editorial text-xl sm:text-2xl leading-tight text-white truncate">
+                    {activeProject.title}
+                  </h3>
+                  <p className="text-[11px] text-white/70 truncate">
+                    {activeProject.category} · {activeProject.area} · {activeProject.status}
+                  </p>
+                </div>
+
+                <div className="flex items-center justify-between gap-2 pt-2">
+                  <button
+                    type="button"
+                    onClick={() => onSelectProject(activeProject)}
+                    className="inline-flex items-center gap-1.5 text-xs font-semibold text-brand-copper-light hover:text-white transition-colors cursor-pointer"
+                  >
+                    <span>Ver obra completa</span>
+                    <ArrowUpRight className="w-3.5 h-3.5" />
+                  </button>
+
+                  {visibleProjects.length > 1 && (
+                    <div className="flex items-center gap-1">
+                      <button
+                        type="button"
+                        onClick={() => handleStep(-1)}
+                        aria-label="Obra anterior en el mapa"
+                        className="p-1.5 rounded-full border border-white/20 hover:border-brand-copper text-white/80 hover:text-white transition-colors cursor-pointer"
+                      >
+                        <ChevronLeft className="w-3.5 h-3.5" />
+                      </button>
+                      <span className="text-[10px] font-mono text-white/60 px-1 tabular-nums">
+                        {activeIndex + 1}/{visibleProjects.length}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => handleStep(1)}
+                        aria-label="Siguiente obra en el mapa"
+                        className="p-1.5 rounded-full border border-white/20 hover:border-brand-copper text-white/80 hover:text-white transition-colors cursor-pointer"
+                      >
+                        <ChevronRight className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  )}
+                </div>
+              </div>
             </div>
           </div>
 
-          {/* Selected Zone Projects List */}
-          <div className="lg:col-span-5 rounded-2xl border border-brand-stone bg-brand-paper p-5 sm:p-6 flex flex-col justify-between gap-4">
-            <div className="space-y-4">
-              <div className="flex items-center justify-between border-b border-brand-stone pb-3">
-                <div>
-                  <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-brand-copper">
-                    {activeZone?.region}
-                  </p>
-                  <h3 className="font-editorial text-2xl text-brand-ink">
-                    {activeZone?.label}
-                  </h3>
-                </div>
-                <span className="text-xs font-mono text-brand-muted">
-                  {activeZone?.projects.length}{' '}
-                  {activeZone?.projects.length === 1 ? 'obra' : 'obras'}
-                </span>
-              </div>
-
-              <div className="space-y-2.5">
-                {activeZone?.projects.map((project) => {
-                  const hasVideo = project.gallery.some((m) => m.type === 'video');
-                  return (
-                    <button
-                      key={project.id}
-                      type="button"
-                      onClick={() => onSelectProject(project)}
-                      className="w-full text-left p-3 rounded-xl border border-brand-stone hover:border-brand-copper bg-brand-surface transition-all flex items-center justify-between gap-3 group cursor-pointer"
-                    >
-                      <div className="min-w-0 space-y-0.5">
-                        <div className="flex items-center gap-2">
-                          <span className="font-semibold text-sm text-brand-ink group-hover:text-brand-copper transition-colors truncate">
-                            {project.title}
-                          </span>
-                          {hasVideo && (
-                            <span className="inline-flex items-center gap-0.5 rounded bg-brand-navy text-white px-1.5 py-0.5 text-[9px] font-semibold uppercase">
-                              <Play className="w-2.5 h-2.5 fill-current" />
-                              Video
-                            </span>
-                          )}
-                        </div>
-                        <p className="text-[11px] text-brand-muted truncate">
-                          {project.category} · {project.area} · {project.status}
-                        </p>
-                      </div>
-                      <ArrowUpRight className="w-4 h-4 text-brand-muted group-hover:text-brand-copper shrink-0 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            <div className="flex flex-wrap gap-1.5 pt-2 border-t border-brand-stone/70">
-              {zonesWithProjects.map((z) => (
+          {/* Bottom-Right Quick Project Selector Strip */}
+          <div className="bg-[#0d1527] border-t border-white/10 px-3.5 py-2.5 flex items-center gap-2 overflow-x-auto scrollbar-none">
+            {visibleProjects.map((project) => {
+              const selected = project.id === activeProject.id;
+              const hasVideo = project.gallery.some((m) => m.type === 'video');
+              return (
                 <button
-                  key={z.id}
+                  key={project.id}
                   type="button"
-                  onClick={() => setActiveZoneId(z.id)}
-                  className={`px-2.5 py-1 rounded-md text-[11px] font-medium transition-colors cursor-pointer ${
-                    z.id === activeZone?.id
-                      ? 'bg-brand-navy text-white dark:bg-brand-copper dark:text-[#0d1527]'
-                      : 'bg-brand-surface text-brand-muted hover:text-brand-ink'
+                  onClick={() => setActiveProjectId(project.id)}
+                  className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap transition-all cursor-pointer border shrink-0 ${
+                    selected
+                      ? 'bg-white text-[#0d1527] border-white font-semibold shadow-sm'
+                      : 'bg-white/5 text-white/80 border-white/10 hover:bg-white/10 hover:text-white'
                   }`}
                 >
-                  {z.label}
+                  <span className="text-[10px] font-mono opacity-60">{project.number}</span>
+                  <span>{project.title}</span>
+                  {hasVideo && (
+                    <Play
+                      className={`w-2.5 h-2.5 fill-current ${
+                        selected ? 'text-brand-copper' : 'text-brand-copper-light'
+                      }`}
+                    />
+                  )}
                 </button>
-              ))}
-            </div>
+              );
+            })}
           </div>
         </div>
       </div>
