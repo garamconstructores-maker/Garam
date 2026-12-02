@@ -102,13 +102,14 @@ export const TerritoryMapSection: React.FC<TerritoryMapSectionProps> = ({
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
             <div className="space-y-2 max-w-2xl">
               <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-brand-copper">
-                Mapa Interactivo de Obras
+                Caracas · Galipán
               </p>
               <h2
                 id="territory-section-title"
                 className="font-editorial editorial-title-display text-3xl sm:text-5xl font-normal text-brand-ink text-balance"
               >
-                Explora cada ubicación en Caracas y Galipán
+                Arquitectura con{' '}
+                <span className="italic text-brand-copper">dirección propia.</span>
               </h2>
             </div>
 
