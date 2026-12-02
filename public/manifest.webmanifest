@@ -1,0 +1,33 @@
+{
+  "name": "GARAM Constructores",
+  "short_name": "GARAM",
+  "description": "Promoción, gerencia y construcción de arquitectura residencial, corporativa, comercial y clínica en Caracas y Galipán.",
+  "lang": "es",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#f6f3ed",
+  "theme_color": "#25225a",
+  "categories": ["business", "lifestyle", "architecture"],
+  "icons": [
+    {
+      "src": "/pwa-192x192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/pwa-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/pwa-maskable-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
