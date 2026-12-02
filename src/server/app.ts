@@ -1,9 +1,6 @@
 import express from 'express';
 import crypto from 'node:crypto';
 import { GoogleGenAI } from '@google/genai';
-import dotenv from 'dotenv';
-import path from 'path';
-import fs from 'fs';
 import rateLimit from 'express-rate-limit';
 import { count, desc, gte, sql } from 'drizzle-orm';
 import { db } from './db/index.js';
@@ -11,25 +8,20 @@ import { funnelCounts, leadExportColumns, leads } from './db/schema.js';
 import { chatSchema, funnelEventSchema, leadSchema } from '../shared/apiContracts.js';
 import { COMPANY_INFO, PROJECTS, SERVICES, VALUE_PILLARS, SLIDES_DATA } from '../data/portfolioData.js';
 
-dotenv.config();
-
-// Rutas relativas a la raíz del proyecto: en el Worker import.meta.url no está definido.
-const PUBLIC_DIR = path.resolve(process.cwd(), 'public');
-
 const app = express();
 app.disable('x-powered-by');
 app.set('trust proxy', 1);
 
-// Security & DoS Mitigation: Keep JSON bodies small; uploads use a dedicated limit.
-app.use(express.json({ limit: '2mb' }));
+// Security & DoS Mitigation: Keep JSON bodies small.
+app.use(express.json({ limit: '1mb' }));
 
-// Security Headers Middleware (MIME Sniffing & XSS protection, safe for preview iframe)
+// Security Headers Middleware (enforcing CSP for API responses)
 app.use((_req, res, next) => {
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
   res.setHeader('Strict-Transport-Security', 'max-age=63072000');
   res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
-  res.setHeader('Content-Security-Policy-Report-Only', "default-src 'self'; img-src 'self' data: https:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; connect-src 'self' https:; font-src 'self' data: https:");
+  res.setHeader('Content-Security-Policy', "default-src 'none'; frame-ancestors 'none'");
   next();
 });
 
@@ -65,13 +57,6 @@ const estimateLimiter = lazyRateLimit({
   },
 });
 
-const uploadLimiter = lazyRateLimit({
-  windowMs: 15 * 60 * 1000,
-  max: 40,
-  standardHeaders: true,
-  legacyHeaders: false,
-});
-
 // Intentos con clave de administración por IP; limita la búsqueda de la clave por fuerza bruta.
 const adminLimiter = lazyRateLimit({
   windowMs: 15 * 60 * 1000,
@@ -95,73 +80,6 @@ const requireAdmin = (req: express.Request, res: express.Response, next: express
 };
 
 const getClientIp = (req: express.Request) => req.ip?.replace(/^::ffff:/, '') ?? null;
-
-// 1. Hardened Save Slide Image Endpoint (Defends against Path Traversal & Arbitrary File Overwrites)
-app.post('/api/save-slide-image', uploadLimiter, adminLimiter, requireAdmin, async (req, res) => {
-  try {
-    const { slideNumber, dataUrl } = req.body;
-    if (!slideNumber || !dataUrl) {
-      return res.status(400).json({ error: 'slideNumber y dataUrl son requeridos' });
-    }
-
-    // Strict numerical validation to prevent directory traversal
-    const slideNum = parseInt(String(slideNumber), 10);
-    if (isNaN(slideNum) || slideNum < 1 || slideNum > 50) {
-      return res.status(400).json({ error: 'slideNumber debe ser un entero válido entre 1 y 50' });
-    }
-
-    if (typeof dataUrl !== 'string' || !dataUrl.startsWith('data:image/')) {
-      return res.status(400).json({ error: 'Formato de imagen inválido. Debe ser data:image' });
-    }
-
-    const base64Data = dataUrl.replace(/^data:image\/\w+;base64,/, '');
-    const buffer = Buffer.from(base64Data, 'base64');
-    
-    // Safety check buffer size (max 10MB)
-    if (buffer.length > 10 * 1024 * 1024) {
-      return res.status(400).json({ error: 'El archivo excede el tamaño máximo permitido (10MB)' });
-    }
-
-    const targetDir = path.resolve(PUBLIC_DIR, 'obras');
-    if (!fs.existsSync(targetDir)) {
-      fs.mkdirSync(targetDir, { recursive: true });
-    }
-
-    // Safe isolated file path
-    const safeFileName = `slide-${slideNum}.jpg`;
-    const filePath = path.resolve(targetDir, safeFileName);
-
-    // Verify path remains strictly inside targetDir
-    if (!filePath.startsWith(targetDir)) {
-      return res.status(403).json({ error: 'Acceso no autorizado a la ruta destino' });
-    }
-
-    fs.writeFileSync(filePath, buffer);
-    res.json({ success: true, url: `/obras/${safeFileName}` });
-  } catch (error) {
-    console.error('Error saving slide image:', error);
-    res.status(500).json({ error: 'Error interno al procesar imagen de obra' });
-  }
-});
-
-// Check existing slide images status
-app.get('/api/slides-status', async (req, res) => {
-  try {
-    const fs = await import('fs');
-    const targetDir = path.resolve(PUBLIC_DIR, 'obras');
-    const existingSlides: number[] = [];
-    if (fs.existsSync(targetDir)) {
-      for (let i = 1; i <= 40; i++) {
-        if (fs.existsSync(path.join(targetDir, `slide-${i}.jpg`))) {
-          existingSlides.push(i);
-        }
-      }
-    }
-    res.json({ count: existingSlides.length, slides: existingSlides });
-  } catch (error) {
-    res.json({ count: 0, slides: [] });
-  }
-});
 
 // Health & Observability Check Endpoint for Cloud Run / Container Probes
 app.get('/api/health', async (_req, res) => {

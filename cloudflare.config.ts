@@ -11,6 +11,9 @@ export default defineConfig({
     domains: ["www.garamconstructores.com", "garamconstructores.com", "www.garam.com.co", "garam.com.co"],
     observability: {
       enabled: true,
+      traces: {
+        enabled: true,
+      },
     },
     assets: {
       notFoundHandling: "single-page-application",

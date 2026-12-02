@@ -92,6 +92,20 @@ export function projectPageMeta(p: Project): { title: string; description: strin
 export function buildProjectJsonLd(p: Project) {
   const url = pageUrl(projectPath(p.id));
   const meta = projectPageMeta(p);
+  const placeType = p.category === 'Residencial' ? 'Residence' : 'Place';
+  const videoNodes = p.gallery
+    .filter((m) => m.type === 'video' && m.videoUrl)
+    .map((m, idx) => ({
+      '@type': 'VideoObject',
+      '@id': `${url}#video-${idx + 1}`,
+      name: m.caption,
+      description: `${p.title} — ${m.caption}`,
+      thumbnailUrl: pageUrl(m.url),
+      contentUrl: pageUrl(m.videoUrl!),
+      uploadDate: `${COMPANY_INFO.year}-01-01`,
+      inLanguage: 'es',
+    }));
+
   return {
     '@context': 'https://schema.org',
     '@graph': [
@@ -103,7 +117,19 @@ export function buildProjectJsonLd(p: Project) {
         description: meta.description,
         inLanguage: 'es',
         primaryImageOfPage: pageUrl(p.heroImage),
-        about: { '@id': `${SITE_URL}/#organization` },
+        about: { '@id': `${url}#obra` },
+      },
+      {
+        '@type': placeType,
+        '@id': `${url}#obra`,
+        name: p.title,
+        description: p.memoria,
+        image: pageUrl(p.heroImage),
+        address: {
+          '@type': 'PostalAddress',
+          addressLocality: p.location,
+          addressCountry: 'VE',
+        },
       },
       {
         '@type': 'BreadcrumbList',
@@ -112,6 +138,7 @@ export function buildProjectJsonLd(p: Project) {
           { '@type': 'ListItem', position: 2, name: p.title, item: url },
         ],
       },
+      ...videoNodes,
     ],
   };
 }

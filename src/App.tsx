@@ -4,6 +4,7 @@ import { HomepageHero } from './components/HomepageHero';
 import { CorporateProfile } from './components/CorporateProfile';
 import { ServicesSection } from './components/ServicesSection';
 import { ProjectsCatalog } from './components/ProjectsCatalog';
+import { TerritoryMapSection } from './components/TerritoryMapSection';
 import { Footer } from './components/Footer';
 import { ScrollProgressBar } from './components/ScrollProgressBar';
 import { ProjectDetailModal } from './components/ProjectDetailModal';
@@ -196,6 +197,9 @@ export default function App({ initialProjectId = null }: AppProps) {
         {/* Projects Catalog Section (Dual View: Cuadrícula + Índice) */}
         <ProjectsCatalog onSelectProject={handleOpenProject} />
 
+        {/* Interactive Territorial Presence Map (Caracas & Galipán) */}
+        <TerritoryMapSection onSelectProject={handleOpenProject} />
+
         {/* Services Section (Compact Editorial Index) */}
         <ServicesSection onSelectServiceForInquiry={handleSelectServiceForInquiry} />
 
@@ -211,6 +215,7 @@ export default function App({ initialProjectId = null }: AppProps) {
         <ProjectDetailModal
           project={selectedProject}
           onSelectProject={handleOpenProject}
+          onRequestSimilar={(project) => openInquiry(`ficha:${project.id}`, project.category)}
           onClose={handleCloseProject}
         />
       )}

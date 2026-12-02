@@ -38,7 +38,8 @@ describe('GARAM Constructores - API & Security Hardening Tests', () => {
     assert.equal(res.headers.get('referrer-policy'), 'strict-origin-when-cross-origin');
     assert.ok(res.headers.get('strict-transport-security'));
     assert.ok(res.headers.get('permissions-policy'));
-    assert.ok(res.headers.get('content-security-policy-report-only'));
+    assert.ok(res.headers.get('content-security-policy'));
+    assert.equal(res.headers.get('x-powered-by'), null);
   });
 
   test('GET /api/portfolio/data must return all 13 curated projects', async () => {
@@ -98,30 +99,13 @@ describe('GARAM Constructores - API & Security Hardening Tests', () => {
     assert.ok([401, 503].includes(res.status));
   });
 
-  test('POST /api/save-slide-image must reject unauthenticated access', async () => {
+  test('Legacy filesystem endpoint POST /api/save-slide-image must be removed', async () => {
     const res = await fetch(`${BASE_URL}/api/save-slide-image`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ slideNumber: 1, dataUrl: 'data:image/jpeg;base64,/9j/4AAQSkZJRg==' }),
     });
-    assert.ok([401, 503].includes(res.status));
-  });
-
-  test('POST /api/save-slide-image must block path traversal attempts', async () => {
-    const res = await fetch(`${BASE_URL}/api/save-slide-image`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'x-admin-key': ADMIN_KEY },
-      body: JSON.stringify({
-        slideNumber: '../../etc/passwd',
-        dataUrl: 'data:image/jpeg;base64,/9j/4AAQSkZJRg==',
-      }),
-    });
-
-    assert.ok([400, 401, 503].includes(res.status));
-    if (res.status === 400) {
-      const data = await res.json();
-      assert.ok(data.error.includes('entero válido'));
-    }
+    assert.equal(res.status, 404);
   });
 
   test('GET /api/leads/export returns the registered leads with the admin key', { skip: !ADMIN_KEY }, async () => {

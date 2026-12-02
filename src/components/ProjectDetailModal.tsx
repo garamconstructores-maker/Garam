@@ -2,6 +2,7 @@ import React, { Suspense, lazy, useState, useEffect, useRef, useCallback } from 
 import { Project } from '../types/portfolio';
 import { PROJECTS } from '../data/portfolioData';
 import { projectPath } from '../data/routes';
+import { resolveMediaUrl } from '../config';
 import { handleImageError } from '../utils/imageFallback';
 import { BlurUpImage } from './BlurUpImage';
 import { ResponsivePicture } from './ResponsivePicture';
@@ -28,12 +29,14 @@ import {
   Share2,
   Check,
   Play,
+  ArrowUpRight,
 } from 'lucide-react';
 import { useAccessibleDialog } from '../hooks/useAccessibleDialog';
 
 interface ProjectDetailModalProps {
   project: Project | null;
   onSelectProject?: (project: Project) => void;
+  onRequestSimilar?: (project: Project) => void;
   onClose: () => void;
 }
 
@@ -42,6 +45,7 @@ type ModalTab = 'gallery' | 'memoria' | 'materials';
 export const ProjectDetailModal: React.FC<ProjectDetailModalProps> = ({
   project,
   onSelectProject,
+  onRequestSimilar,
   onClose,
 }) => {
   const [activeMediaIdx, setActiveMediaIdx] = useState(0);
@@ -403,10 +407,39 @@ export const ProjectDetailModal: React.FC<ProjectDetailModalProps> = ({
                             poster={activeMedia.url}
                             className="w-full h-full object-contain"
                           >
-                            <source src={activeMedia.videoUrl} type="video/mp4" />
+                            <source src={resolveMediaUrl(activeMedia.videoUrl)} type="video/mp4" />
                             Tu navegador no soporta la reproducción de video HTML5.
                           </video>
                         </div>
+                        {(() => {
+                          const videoEntries = visibleGallery
+                            .map((m, idx) => ({ media: m, idx }))
+                            .filter((item) => item.media.type === 'video');
+                          if (videoEntries.length <= 1) return null;
+                          return (
+                            <div className="flex flex-wrap items-center gap-1.5 pt-1" role="group" aria-label="Capítulos de video">
+                              {videoEntries.map(({ media, idx }, vIdx) => {
+                                const shortLabel =
+                                  media.caption.split('·')[1]?.trim().slice(0, 34) || `Recorrido ${vIdx + 1}`;
+                                return (
+                                  <button
+                                    key={media.videoUrl || idx}
+                                    type="button"
+                                    onClick={() => setActiveMediaIdx(idx)}
+                                    className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] font-medium transition-colors cursor-pointer border ${
+                                      activeMediaIdx === idx
+                                        ? 'bg-brand-copper text-[#0d1527] border-brand-copper font-semibold'
+                                        : 'bg-brand-surface text-brand-muted border-brand-stone hover:text-brand-ink'
+                                    }`}
+                                  >
+                                    <Play className="w-2.5 h-2.5 fill-current shrink-0" />
+                                    <span className="truncate max-w-[180px]">{shortLabel}</span>
+                                  </button>
+                                );
+                              })}
+                            </div>
+                          );
+                        })()}
                         <p className="text-[11px] text-brand-muted truncate px-0.5">
                           {activeMedia.caption}
                         </p>
@@ -602,6 +635,17 @@ export const ProjectDetailModal: React.FC<ProjectDetailModalProps> = ({
           </div>
 
           <div className="flex flex-wrap items-center justify-end gap-2.5 w-full sm:w-auto sm:ml-auto">
+            {onRequestSimilar && (
+              <button
+                type="button"
+                onClick={() => onRequestSimilar(project)}
+                className="px-4 py-2.5 text-xs font-semibold rounded-md bg-brand-copper text-[#0d1527] hover:bg-brand-copper-light transition-all flex items-center gap-1.5 cursor-pointer whitespace-nowrap shadow-sm"
+              >
+                <span>Solicitar visita / proyecto similar</span>
+                <ArrowUpRight className="w-3.5 h-3.5 shrink-0" />
+              </button>
+            )}
+
             <button
               type="button"
               onClick={handleCopyShareLink}

@@ -1,6 +1,7 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { ArrowDown, ArrowUpRight } from 'lucide-react';
 import { PROJECTS } from '../data/portfolioData';
+import { resolveMediaUrl } from '../config';
 import { ResponsivePicture } from './ResponsivePicture';
 
 interface HomepageHeroProps {
@@ -10,6 +11,7 @@ interface HomepageHeroProps {
 }
 
 const HERO_POSTER = '/obras/quinta-san-francisco/qsf-02-atardecer-terraza.webp';
+const HERO_VIDEO_LOOP = '/obras/hero/garam-hero-loop.mp4';
 const HERO_SRCSET =
   '/obras/quinta-san-francisco/qsf-02-atardecer-terraza-1280.webp 1280w, /obras/quinta-san-francisco/qsf-02-atardecer-terraza.webp 1920w, /obras/quinta-san-francisco/qsf-02-atardecer-terraza-8k.webp 3600w';
 
@@ -69,6 +71,18 @@ export const HomepageHero: React.FC<HomepageHeroProps> = ({
   isPageHeading = true,
 }) => {
   const HeadingTag = isPageHeading ? 'h1' : 'p';
+  const [enableDesktopVideo, setEnableDesktopVideo] = useState(false);
+  const [videoReady, setVideoReady] = useState(false);
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || !window.matchMedia) return;
+    const isDesktop = window.matchMedia('(min-width: 1024px)').matches;
+    const noReducedMotion = window.matchMedia('(prefers-reduced-motion: no-preference)').matches;
+    if (isDesktop && noReducedMotion) {
+      setEnableDesktopVideo(true);
+    }
+  }, []);
+
   return (
   <section
     id="inicio"
@@ -88,6 +102,23 @@ export const HomepageHero: React.FC<HomepageHeroProps> = ({
         className="contents"
         imgClassName="hero-film__photo absolute inset-0 size-full object-cover object-center"
       />
+      {enableDesktopVideo && (
+        <video
+          autoPlay
+          muted
+          loop
+          playsInline
+          preload="metadata"
+          poster={HERO_POSTER}
+          onCanPlay={() => setVideoReady(true)}
+          onError={() => setEnableDesktopVideo(false)}
+          className={`absolute inset-0 size-full object-cover object-center transition-opacity duration-1000 ${
+            videoReady ? 'opacity-100' : 'opacity-0'
+          }`}
+        >
+          <source src={resolveMediaUrl(HERO_VIDEO_LOOP)} type="video/mp4" />
+        </video>
+      )}
       <ArchitecturalBlueprint />
       <span className="hero-film__scanner" />
     </div>
