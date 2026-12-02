@@ -9,7 +9,9 @@ interface HomepageHeroProps {
   isPageHeading?: boolean;
 }
 
-const HERO_POSTER = '/obras/casa-33-garam.webp';
+const HERO_POSTER = '/obras/quinta-san-francisco/qsf-02-atardecer-terraza.webp';
+const HERO_SRCSET =
+  '/obras/quinta-san-francisco/qsf-02-atardecer-terraza-1280.webp 1280w, /obras/quinta-san-francisco/qsf-02-atardecer-terraza.webp 1920w, /obras/quinta-san-francisco/qsf-02-atardecer-terraza-8k.webp 3600w';
 
 const ArchitecturalBlueprint: React.FC = () => (
   <svg
@@ -77,13 +79,14 @@ export const HomepageHero: React.FC<HomepageHeroProps> = ({
       <div className="hero-film__grid absolute inset-0" />
       <ResponsivePicture
         src={HERO_POSTER}
+        webpSrcSet={HERO_SRCSET}
         alt=""
         sizes="100vw"
         fetchPriority="high"
         loading="eager"
         decoding="async"
         className="contents"
-        imgClassName="hero-film__photo absolute inset-0 size-full object-cover object-[69%_center]"
+        imgClassName="hero-film__photo absolute inset-0 size-full object-cover object-center"
       />
       <ArchitecturalBlueprint />
       <span className="hero-film__scanner" />
