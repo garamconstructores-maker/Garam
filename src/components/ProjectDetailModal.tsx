@@ -10,6 +10,9 @@ import { ResponsivePicture } from './ResponsivePicture';
 const LazyBeforeAfterSlider = lazy(() =>
   import('./BeforeAfterSlider').then((module) => ({ default: module.BeforeAfterSlider }))
 );
+const LazyProjectStory = lazy(() =>
+  import('./ProjectStory').then((module) => ({ default: module.ProjectStory }))
+);
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   X,
@@ -27,7 +30,9 @@ import {
   Check,
   Play,
   ArrowUpRight,
+  Film,
 } from 'lucide-react';
+import { track } from '../utils/track';
 import { useAccessibleDialog } from '../hooks/useAccessibleDialog';
 import { useReducedMotion } from '../hooks/useReducedMotion';
 
@@ -50,6 +55,12 @@ export const ProjectDetailModal: React.FC<ProjectDetailModalProps> = ({
   const [zoomLevel, setZoomLevel] = useState(1);
   const [slideDirection, setSlideDirection] = useState<1 | -1>(1);
   const [linkCopied, setLinkCopied] = useState(false);
+  // Recorrido story scroll; /proyectos/<id>/#recorrido lo abre directamente.
+  // Empieza cerrado igual que el HTML prerenderizado; el hash se lee al montar.
+  const [isStoryOpen, setIsStoryOpen] = useState(false);
+  useEffect(() => {
+    if (window.location.hash === '#recorrido') setIsStoryOpen(true);
+  }, []);
   const shouldReduceMotion = useReducedMotion();
 
   const modalRef = useRef<HTMLDivElement | null>(null);
@@ -73,7 +84,21 @@ export const ProjectDetailModal: React.FC<ProjectDetailModalProps> = ({
     setZoomLevel(1);
   }, []);
 
-  useAccessibleDialog(Boolean(project) && !isLightboxOpen, modalRef, onClose);
+  const openStory = useCallback(() => {
+    setIsLightboxOpen(false);
+    setIsStoryOpen(true);
+    if (project) track('recorrido_abierto', `ficha:${project.id}`);
+    window.history.replaceState(window.history.state, '', `${window.location.pathname}${window.location.search}#recorrido`);
+  }, [project]);
+
+  const closeStory = useCallback(() => {
+    setIsStoryOpen(false);
+    if (window.location.hash === '#recorrido') {
+      window.history.replaceState(window.history.state, '', `${window.location.pathname}${window.location.search}`);
+    }
+  }, []);
+
+  useAccessibleDialog(Boolean(project) && !isLightboxOpen && !isStoryOpen, modalRef, onClose);
   useAccessibleDialog(Boolean(project) && isLightboxOpen, lightboxRef, closeLightbox);
 
   const currentProjectIndex = project
@@ -130,6 +155,7 @@ export const ProjectDetailModal: React.FC<ProjectDetailModalProps> = ({
   useEffect(() => {
     if (!project || visibleGallery.length === 0) return;
     const handleKeyDown = (e: KeyboardEvent) => {
+      if (isStoryOpen) return;
       if (e.key === 'ArrowRight') {
         setActiveMediaIdx((prev) => (prev + 1) % visibleGallery.length);
         setZoomLevel(1);
@@ -140,7 +166,7 @@ export const ProjectDetailModal: React.FC<ProjectDetailModalProps> = ({
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isLightboxOpen, project, visibleGallery.length]);
+  }, [isLightboxOpen, isStoryOpen, project, visibleGallery.length]);
 
   if (!project) return null;
 
@@ -253,6 +279,17 @@ export const ProjectDetailModal: React.FC<ProjectDetailModalProps> = ({
                 </button>
               </div>
             )}
+
+            <button
+              type="button"
+              onClick={openStory}
+              aria-label={`Ver el recorrido de ${project.title}`}
+              title="Recorrido guiado de la obra"
+              className="inline-flex h-8 items-center gap-1.5 rounded-full bg-brand-ink px-3 text-[11px] font-semibold text-white hover:bg-brand-copper dark:bg-brand-copper dark:text-[#0d1527] dark:hover:bg-brand-copper-light transition-colors cursor-pointer"
+            >
+              <Film className="w-3.5 h-3.5" />
+              <span>Recorrido</span>
+            </button>
 
             <button
               type="button"
@@ -587,6 +624,14 @@ export const ProjectDetailModal: React.FC<ProjectDetailModalProps> = ({
 
               {/* Compact Frosted Glass Conversion Footer */}
               <div className="shrink-0 p-3.5 sm:p-4 border-t border-black/[0.07] dark:border-white/12 bg-white/35 dark:bg-white/[0.04] space-y-2">
+                <button
+                  type="button"
+                  onClick={openStory}
+                  className="w-full min-h-10 justify-center px-4 py-2 text-xs font-semibold rounded-lg border border-brand-ink/25 text-brand-ink hover:border-brand-copper hover:text-brand-copper dark:border-white/25 transition-colors flex items-center gap-1.5 cursor-pointer"
+                >
+                  <Film className="w-3.5 h-3.5 shrink-0" />
+                  <span>Ver recorrido de la obra</span>
+                </button>
                 {onRequestSimilar && (
                   <button
                     type="button"
@@ -814,6 +859,24 @@ export const ProjectDetailModal: React.FC<ProjectDetailModalProps> = ({
             )}
           </div>
         </div>
+      )}
+      {isStoryOpen && (
+        <Suspense fallback={null}>
+          <LazyProjectStory
+            project={project}
+            nextProject={nextProject}
+            onClose={closeStory}
+            onRequestSimilar={
+              onRequestSimilar
+                ? (p) => {
+                    closeStory();
+                    onRequestSimilar(p);
+                  }
+                : undefined
+            }
+            onOpenNext={onSelectProject}
+          />
+        </Suspense>
       )}
     </div>
   );
