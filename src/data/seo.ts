@@ -3,6 +3,7 @@
 import type { Project } from '../types/portfolio';
 import { COMPANY_INFO, PROJECTS, SERVICES } from './portfolioData';
 import { projectPath } from './routes';
+import { MEDIA_BASE_URL, resolveMediaUrl } from '../config';
 
 /** Dominio canónico (docs/decisiones/0003): los demás dominios redirigen aquí con 301. */
 export const SITE_URL = 'https://www.garamconstructores.com';
@@ -101,7 +102,8 @@ export function buildProjectJsonLd(p: Project) {
       name: m.caption,
       description: `${p.title} — ${m.caption}`,
       thumbnailUrl: pageUrl(m.url),
-      contentUrl: pageUrl(m.videoUrl!),
+      // Los videos se sirven desde el dominio de medios (R2) cuando VITE_MEDIA_BASE_URL está definido.
+      contentUrl: MEDIA_BASE_URL ? resolveMediaUrl(m.videoUrl!) : pageUrl(m.videoUrl!),
       uploadDate: `${COMPANY_INFO.year}-01-01`,
       inLanguage: 'es',
     }));

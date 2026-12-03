@@ -7,6 +7,7 @@ coverage/
 *.log
 .env*
 !.env.example
+!.env.production
 data/leads.json
 
 # Fotos originales descargadas de Drive (no van a git)
@@ -22,3 +23,6 @@ medios-entrada/
 .wrangler
 .dev.vars*
 !.dev.vars.example
+
+# Videos originales: se sirven desde R2 (media.garamconstructores.com), no desde public/
+media-originales/

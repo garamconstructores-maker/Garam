@@ -1,4 +1,7 @@
-import React, { Suspense, lazy, useState, useEffect, useRef, useCallback } from 'react';
+import React, { Suspense, lazy, useState, useEffect, useLayoutEffect, useRef, useCallback } from 'react';
+
+// useLayoutEffect en el navegador (antes del primer pintado) y useEffect en SSR.
+const useIsomorphicLayoutEffect = typeof window !== 'undefined' ? useLayoutEffect : useEffect;
 import { Project } from '../types/portfolio';
 import { PROJECTS } from '../data/portfolioData';
 import { projectPath } from '../data/routes';
@@ -50,17 +53,18 @@ export const ProjectDetailModal: React.FC<ProjectDetailModalProps> = ({
   onClose,
 }) => {
   const [activeMediaIdx, setActiveMediaIdx] = useState(0);
-  const [activeStage, setActiveStage] = useState<string | null>(null);
   const [isLightboxOpen, setIsLightboxOpen] = useState(false);
   const [zoomLevel, setZoomLevel] = useState(1);
   const [slideDirection, setSlideDirection] = useState<1 | -1>(1);
   const [linkCopied, setLinkCopied] = useState(false);
-  // Recorrido story scroll; /proyectos/<id>/#recorrido lo abre directamente.
-  // Empieza cerrado igual que el HTML prerenderizado; el hash se lee al montar.
+  // Al elegir una obra se abre directamente el recorrido (story scroll) a pantalla completa.
+  // Empieza cerrado igual que el HTML prerenderizado (SEO) y se abre antes del primer pintado.
   const [isStoryOpen, setIsStoryOpen] = useState(false);
-  useEffect(() => {
-    if (window.location.hash === '#recorrido') setIsStoryOpen(true);
-  }, []);
+  useIsomorphicLayoutEffect(() => {
+    if (!project) return;
+    setIsStoryOpen(true);
+    track('recorrido_abierto', `ficha:${project.id}`);
+  }, [project?.id]);
   const shouldReduceMotion = useReducedMotion();
 
   const modalRef = useRef<HTMLDivElement | null>(null);
@@ -73,7 +77,6 @@ export const ProjectDetailModal: React.FC<ProjectDetailModalProps> = ({
 
   useEffect(() => {
     setActiveMediaIdx(0);
-    setActiveStage(null);
     setIsLightboxOpen(false);
     setZoomLevel(1);
     setLinkCopied(false);
@@ -88,15 +91,13 @@ export const ProjectDetailModal: React.FC<ProjectDetailModalProps> = ({
     setIsLightboxOpen(false);
     setIsStoryOpen(true);
     if (project) track('recorrido_abierto', `ficha:${project.id}`);
-    window.history.replaceState(window.history.state, '', `${window.location.pathname}${window.location.search}#recorrido`);
   }, [project]);
 
+  // Cerrar el recorrido cierra la obra y vuelve al portafolio.
   const closeStory = useCallback(() => {
     setIsStoryOpen(false);
-    if (window.location.hash === '#recorrido') {
-      window.history.replaceState(window.history.state, '', `${window.location.pathname}${window.location.search}`);
-    }
-  }, []);
+    onClose();
+  }, [onClose]);
 
   useAccessibleDialog(Boolean(project) && !isLightboxOpen && !isStoryOpen, modalRef, onClose);
   useAccessibleDialog(Boolean(project) && isLightboxOpen, lightboxRef, closeLightbox);
@@ -142,14 +143,7 @@ export const ProjectDetailModal: React.FC<ProjectDetailModalProps> = ({
     }
   }, [project]);
 
-  const stages = Array.from(
-    new Set((project?.gallery ?? []).map((media) => media.stage).filter(Boolean))
-  ) as string[];
-  const visibleGallery = project
-    ? activeStage
-      ? project.gallery.filter((media) => media.stage === activeStage)
-      : project.gallery
-    : [];
+  const visibleGallery = project?.gallery ?? [];
 
   // Keyboard arrows navigation within gallery / lightbox
   useEffect(() => {
@@ -227,7 +221,8 @@ export const ProjectDetailModal: React.FC<ProjectDetailModalProps> = ({
   return (
     <div
       onClick={onClose}
-      className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 lg:p-5 bg-[#0d1527]/42 backdrop-blur-xl overflow-y-auto animate-fade-in font-sans cursor-pointer print:hidden"
+      aria-hidden={isStoryOpen || undefined}
+      className={`${isStoryOpen ? 'invisible ' : ''}fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 lg:p-5 bg-[#0d1527]/42 backdrop-blur-xl overflow-y-auto animate-fade-in font-sans cursor-pointer print:hidden`}
     >
       <div
         ref={modalRef}
@@ -337,40 +332,6 @@ export const ProjectDetailModal: React.FC<ProjectDetailModalProps> = ({
           >
             {/* LEFT (~72% width): Translucent Glass Gallery Stage + Compact Filmstrip */}
             <div className="flex flex-col justify-between bg-white/20 dark:bg-black/15 p-3 sm:p-4 gap-2.5 lg:min-h-0">
-              {/* Stage Filter Chips */}
-              {stages.length > 0 && (
-                <div
-                  className="flex items-center gap-1.5 overflow-x-auto scrollbar-none shrink-0"
-                  role="group"
-                  aria-label="Etapas de la obra"
-                >
-                  {[null, ...stages].map((stage) => {
-                    const selected = activeStage === stage;
-                    const count = stage
-                      ? project.gallery.filter((m) => m.stage === stage).length
-                      : project.gallery.length;
-                    return (
-                      <button
-                        key={stage ?? 'todas'}
-                        type="button"
-                        aria-pressed={selected}
-                        onClick={() => {
-                          setActiveStage(stage);
-                          setActiveMediaIdx(0);
-                        }}
-                        className={`px-3 py-1 rounded-full text-[11px] font-medium transition-colors cursor-pointer border whitespace-nowrap shrink-0 ${
-                          selected
-                            ? 'bg-brand-ink text-white border-brand-ink dark:bg-brand-copper dark:text-[#0d1527] dark:border-brand-copper font-semibold'
-                            : 'bg-brand-surface text-brand-muted border-brand-stone hover:text-brand-ink hover:border-brand-ink/40'
-                        }`}
-                      >
-                        {stage ?? 'Todas'} <span className="opacity-70 font-mono">({count})</span>
-                      </button>
-                    );
-                  })}
-                </div>
-              )}
-
               {/* Maximized Crisp Media Viewport */}
               {activeMedia && (
                 <div className="flex-1 min-h-0 flex flex-col justify-center gap-1.5">
@@ -406,39 +367,6 @@ export const ProjectDetailModal: React.FC<ProjectDetailModalProps> = ({
                           Tu navegador no soporta la reproducción de video HTML5.
                         </video>
                       </div>
-                      {(() => {
-                        const videoEntries = visibleGallery
-                          .map((m, idx) => ({ media: m, idx }))
-                          .filter((item) => item.media.type === 'video');
-                        if (videoEntries.length <= 1) return null;
-                        return (
-                          <div
-                            className="flex flex-wrap items-center gap-1.5 pt-0.5"
-                            role="group"
-                            aria-label="Capítulos de video"
-                          >
-                            {videoEntries.map(({ media, idx }, vIdx) => {
-                              const shortLabel =
-                                media.caption.split('·')[1]?.trim().slice(0, 32) || `Recorrido ${vIdx + 1}`;
-                              return (
-                                <button
-                                  key={media.videoUrl || idx}
-                                  type="button"
-                                  onClick={() => setActiveMediaIdx(idx)}
-                                  className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] font-medium transition-colors cursor-pointer border ${
-                                    activeMediaIdx === idx
-                                      ? 'bg-brand-ink text-white border-brand-ink dark:bg-brand-copper dark:text-[#0d1527] dark:border-brand-copper font-semibold'
-                                      : 'bg-brand-surface text-brand-muted border-brand-stone hover:text-brand-ink'
-                                  }`}
-                                >
-                                  <Play className="w-2.5 h-2.5 fill-current shrink-0" />
-                                  <span className="truncate max-w-[160px]">{shortLabel}</span>
-                                </button>
-                              );
-                            })}
-                          </div>
-                        );
-                      })()}
                     </>
                   ) : (
                     <div
@@ -861,12 +789,13 @@ export const ProjectDetailModal: React.FC<ProjectDetailModalProps> = ({
         </div>
       )}
       {isStoryOpen && (
-        <Suspense fallback={null}>
-          <LazyProjectStory
-            project={project}
-            onClose={closeStory}
-          />
-        </Suspense>
+        // La ficha queda oculta (invisible) debajo; el recorrido se vuelve a hacer visible
+        // y no deja que sus clics lleguen al fondo que cierra la ficha.
+        <div className="visible cursor-default" onClick={(e) => e.stopPropagation()}>
+          <Suspense fallback={<div className="fixed inset-0 z-[80] bg-black" />}>
+            <LazyProjectStory project={project} onClose={closeStory} />
+          </Suspense>
+        </div>
       )}
     </div>
   );

@@ -27,8 +27,14 @@ const { images, videos } = ssr.contentMedia();
 const missing = (paths) => paths.filter((p) => !fs.existsSync(path.join(PUBLIC_DIR, p)));
 errors.push(...missing(images).map((p) => `Imagen inexistente en public/: ${p}`));
 if (errors.length) fail(`El contenido de portfolioData.ts no es válido:\n- ${errors.join('\n- ')}`);
-// Los videos se alojan fuera de git, así que su ausencia solo se avisa.
-for (const p of missing(videos)) console.warn(`Aviso: video inexistente en public/: ${p}`);
+// Los videos se alojan fuera de git. En producción salen del dominio de medios (R2) y no deben
+// estar en public/ (se publicarían duplicados en el Worker); sin dominio de medios solo se avisa si faltan.
+if (ssr.mediaBaseUrl) {
+  const enPublic = videos.filter((p) => fs.existsSync(path.join(PUBLIC_DIR, p)));
+  for (const p of enPublic) console.warn(`Aviso: ${p} está en public/ y se publicaría duplicado; los videos se sirven desde ${ssr.mediaBaseUrl}`);
+} else {
+  for (const p of missing(videos)) console.warn(`Aviso: video inexistente en public/: ${p}`);
+}
 
 // 2. HTML prerenderizado, etiquetas de SEO y JSON-LD.
 const indexPath = path.join(ASSETS, 'index.html');
