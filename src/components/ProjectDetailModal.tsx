@@ -864,17 +864,7 @@ export const ProjectDetailModal: React.FC<ProjectDetailModalProps> = ({
         <Suspense fallback={null}>
           <LazyProjectStory
             project={project}
-            nextProject={nextProject}
             onClose={closeStory}
-            onRequestSimilar={
-              onRequestSimilar
-                ? (p) => {
-                    closeStory();
-                    onRequestSimilar(p);
-                  }
-                : undefined
-            }
-            onOpenNext={onSelectProject}
           />
         </Suspense>
       )}
