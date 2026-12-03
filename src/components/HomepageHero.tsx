@@ -44,7 +44,7 @@ export const HomepageHero: React.FC<HomepageHeroProps> = ({
     <section
       id="inicio"
       aria-labelledby="homepage-hero-title"
-      className="relative isolate flex min-h-[calc(100svh-4rem)] flex-col justify-end overflow-hidden bg-[#0d1527] text-white sm:min-h-[calc(100svh-5rem)]"
+      className="relative isolate -mt-16 flex min-h-[100svh] flex-col justify-end overflow-hidden bg-[#0d1527] text-white sm:-mt-20"
     >
       {/* Full-Bleed 4K Architectural Photography & Desktop Video Loop */}
       <div className="absolute inset-0 z-0 overflow-hidden bg-[#0d1527]" aria-hidden="true">
@@ -91,10 +91,6 @@ export const HomepageHero: React.FC<HomepageHeroProps> = ({
             <p className="mb-4 flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-[11px] font-medium uppercase tracking-[0.2em] text-[#d6b28d] sm:text-xs">
               <span aria-hidden="true" className="h-px w-8 bg-[#d6b28d]" />
               <span>Promoción · Gerencia · Construcción</span>
-              <span aria-hidden="true" className="hidden text-white/40 sm:inline">
-                /
-              </span>
-              <span className="text-white/75">Caracas &amp; Galipán</span>
             </p>
 
             <HeadingTag
@@ -118,7 +114,7 @@ export const HomepageHero: React.FC<HomepageHeroProps> = ({
                 event.preventDefault();
                 onOpenPresentation();
               }}
-              className="inline-flex min-h-12 items-center justify-center gap-3 rounded-md bg-[#d6b28d] px-6 py-3 text-sm font-semibold text-[#0d1527] shadow-lg shadow-black/25 transition-colors hover:bg-white focus-visible:outline-white whitespace-nowrap"
+              className="liquid-glass liquid-glass--copper inline-flex min-h-12 items-center justify-center gap-3 rounded-full px-6 py-3 text-sm font-semibold text-white transition-all active:scale-[0.98] focus-visible:outline-white whitespace-nowrap"
             >
               <span>Explorar portafolio</span>
               <ArrowUpRight aria-hidden="true" className="size-4" />
@@ -135,7 +131,7 @@ export const HomepageHero: React.FC<HomepageHeroProps> = ({
         </div>
 
         {/* Frosted Architectural Metrics & Accurate Cover Credit Bar */}
-        <div className="flex flex-col gap-5 rounded-lg border border-white/15 bg-[#0d1527]/65 px-4 py-4 backdrop-blur-md sm:px-6 sm:py-5 md:flex-row md:items-center md:justify-between">
+        <div className="liquid-glass flex flex-col gap-5 rounded-2xl px-4 py-4 sm:px-6 sm:py-5 md:flex-row md:items-center md:justify-between">
           <dl className="grid flex-1 grid-cols-2 gap-x-6 gap-y-4 sm:grid-cols-4 sm:gap-0">
             {HERO_STATS.map((stat) => (
               <div
@@ -166,7 +162,7 @@ export const HomepageHero: React.FC<HomepageHeroProps> = ({
             <a
               href="#obras"
               aria-label="Bajar al portafolio de obras"
-              className="flex size-10 shrink-0 items-center justify-center rounded-full border border-white/25 text-white/85 transition-colors hover:border-[#d6b28d] hover:text-[#d6b28d]"
+              className="liquid-glass flex size-10 shrink-0 items-center justify-center rounded-full text-white/90 transition-colors hover:text-[#d6b28d]"
             >
               <ArrowDown aria-hidden="true" className="size-4" />
             </a>

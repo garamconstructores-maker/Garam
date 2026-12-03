@@ -24,6 +24,29 @@ export const Header: React.FC<HeaderProps> = ({
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const headerRef = useRef<HTMLElement | null>(null);
   const menuButtonRef = useRef<HTMLButtonElement | null>(null);
+  // Mientras el encabezado está sobre la imagen del hero (#inicio) se ve transparente.
+  const [overHero, setOverHero] = useState(true);
+
+  useEffect(() => {
+    let frame = 0;
+    const update = () => {
+      frame = 0;
+      const hero = document.getElementById('inicio');
+      const headerHeight = headerRef.current?.offsetHeight ?? 0;
+      setOverHero(Boolean(hero) && hero!.getBoundingClientRect().bottom > headerHeight);
+    };
+    const onScroll = () => {
+      if (!frame) frame = requestAnimationFrame(update);
+    };
+    update();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll);
+    return () => {
+      if (frame) cancelAnimationFrame(frame);
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', onScroll);
+    };
+  }, []);
 
   useEffect(() => {
     if (!mobileMenuOpen) return;
@@ -58,7 +81,7 @@ export const Header: React.FC<HeaderProps> = ({
   };
 
   return (
-    <header ref={headerRef} className="garam-glass-header sticky top-0 z-40 text-white transition-all print:hidden">
+    <header ref={headerRef} className={`garam-glass-header ${overHero && !mobileMenuOpen ? 'garam-glass-header--clear' : ''} sticky top-0 z-40 text-white transition-all duration-300 print:hidden`}>
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:h-20 sm:px-6 lg:px-8">
         
         {/* Zone 1: Vector Brand Mark */}
