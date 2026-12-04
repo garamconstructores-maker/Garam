@@ -127,7 +127,7 @@ export const VipConciergeWidget: React.FC<VipConciergeWidgetProps> = ({
                 </div>
                 <div>
                   <div className="text-xs font-semibold text-brand-ink">
-                    Reunión Técnica de Factibilidad
+                    Solicitar estudio de factibilidad
                   </div>
                   <div className="text-[11px] text-brand-muted">
                     Coordinación directa con Dirección de Obra
@@ -180,7 +180,7 @@ export const VipConciergeWidget: React.FC<VipConciergeWidgetProps> = ({
         ref={triggerButtonRef}
         type="button"
         onClick={() => setIsOpen((prev) => !prev)}
-        className="group relative flex size-12 shrink-0 items-center justify-center rounded-md border border-brand-stone bg-brand-ink text-white shadow-md transition-all duration-200 hover:bg-brand-ink/90 active:scale-95 cursor-pointer"
+        className="liquid-glass liquid-glass--dark group relative flex size-12 shrink-0 items-center justify-center rounded-full text-white transition-all duration-200 active:scale-95 cursor-pointer"
         aria-label={isOpen ? 'Cerrar atención directa' : 'Abrir atención directa'}
         aria-expanded={isOpen}
         aria-controls="vip-concierge-panel"

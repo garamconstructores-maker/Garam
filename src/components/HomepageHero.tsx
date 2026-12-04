@@ -12,14 +12,17 @@ interface HomepageHeroProps {
 
 const HERO_POSTER = '/obras/quinta-san-francisco/qsf-02-atardecer-terraza.webp';
 const HERO_VIDEO_LOOP = '/obras/hero/garam-hero-loop.mp4';
+// Sin la variante -8k (1,8 MB): en pantallas 2x el navegador la elegía para el hero.
+// Debe coincidir con imagesrcset del <link rel="preload"> de index.html.
 const HERO_SRCSET =
-  '/obras/quinta-san-francisco/qsf-02-atardecer-terraza-1280.webp 1280w, /obras/quinta-san-francisco/qsf-02-atardecer-terraza.webp 1920w, /obras/quinta-san-francisco/qsf-02-atardecer-terraza-8k.webp 3600w';
+  '/obras/quinta-san-francisco/qsf-02-atardecer-terraza-640.webp 640w, /obras/quinta-san-francisco/qsf-02-atardecer-terraza-1280.webp 1280w, /obras/quinta-san-francisco/qsf-02-atardecer-terraza.webp 1920w';
 
 const HERO_STATS = [
   { value: String(PROJECTS.length), label: 'obras en portafolio' },
   { value: '+25k', label: 'm² construidos' },
   { value: '15+', label: 'años de trayectoria' },
-  { value: '100%', label: 'rigor técnico' },
+  // Cifra calculada desde el portafolio (antes "100% rigor técnico", que no es una métrica).
+  { value: String(PROJECTS.filter((p) => p.status === 'Ejecutado').length), label: 'obras ejecutadas' },
 ];
 
 export const HomepageHero: React.FC<HomepageHeroProps> = ({
@@ -44,7 +47,7 @@ export const HomepageHero: React.FC<HomepageHeroProps> = ({
     <section
       id="inicio"
       aria-labelledby="homepage-hero-title"
-      className="relative isolate flex min-h-[calc(100svh-4rem)] flex-col justify-end overflow-hidden bg-[#0d1527] text-white sm:min-h-[calc(100svh-5rem)]"
+      className="relative isolate -mt-16 flex min-h-[100svh] flex-col justify-end overflow-hidden bg-[#0d1527] text-white sm:-mt-20"
     >
       {/* Full-Bleed 4K Architectural Photography & Desktop Video Loop */}
       <div className="absolute inset-0 z-0 overflow-hidden bg-[#0d1527]" aria-hidden="true">
@@ -88,14 +91,7 @@ export const HomepageHero: React.FC<HomepageHeroProps> = ({
       <div className="relative z-20 mx-auto flex w-full max-w-7xl flex-col gap-7 px-4 pb-6 pt-24 sm:gap-9 sm:px-6 sm:pb-8 sm:pt-32 lg:px-8 lg:pb-10 lg:pt-40">
         <div className="flex flex-col gap-7 lg:flex-row lg:items-end lg:justify-between lg:gap-10">
           <div className="max-w-3xl">
-            <p className="mb-4 flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-[11px] font-medium uppercase tracking-[0.2em] text-[#d6b28d] sm:text-xs">
-              <span aria-hidden="true" className="h-px w-8 bg-[#d6b28d]" />
-              <span>Promoción · Gerencia · Construcción</span>
-              <span aria-hidden="true" className="hidden text-white/40 sm:inline">
-                /
-              </span>
-              <span className="text-white/75">Caracas &amp; Galipán</span>
-            </p>
+
 
             <HeadingTag
               id="homepage-hero-title"
@@ -118,7 +114,7 @@ export const HomepageHero: React.FC<HomepageHeroProps> = ({
                 event.preventDefault();
                 onOpenPresentation();
               }}
-              className="inline-flex min-h-12 items-center justify-center gap-3 rounded-md bg-[#d6b28d] px-6 py-3 text-sm font-semibold text-[#0d1527] shadow-lg shadow-black/25 transition-colors hover:bg-white focus-visible:outline-white whitespace-nowrap"
+              className="liquid-glass liquid-glass--copper inline-flex min-h-12 items-center justify-center gap-3 rounded-full px-6 py-3 text-sm font-semibold text-white transition-all active:scale-[0.98] focus-visible:outline-white whitespace-nowrap"
             >
               <span>Explorar portafolio</span>
               <ArrowUpRight aria-hidden="true" className="size-4" />
@@ -128,14 +124,14 @@ export const HomepageHero: React.FC<HomepageHeroProps> = ({
               onClick={onOpenInquiry}
               className="inline-flex min-h-11 items-center justify-center gap-2 border-b border-white/45 px-1 py-2 text-sm font-medium text-white/90 transition-colors hover:border-[#d6b28d] hover:text-[#d6b28d] focus-visible:outline-white whitespace-nowrap cursor-pointer"
             >
-              <span>Agendar reunión privada</span>
+              <span>Solicitar estudio de factibilidad</span>
               <ArrowUpRight aria-hidden="true" className="size-4" />
             </button>
           </div>
         </div>
 
-        {/* Frosted Architectural Metrics & Accurate Cover Credit Bar */}
-        <div className="flex flex-col gap-5 rounded-lg border border-white/15 bg-[#0d1527]/65 px-4 py-4 backdrop-blur-md sm:px-6 sm:py-5 md:flex-row md:items-center md:justify-between">
+        {/* Colofón del hero: cifras y crédito de portada como franja tipográfica (sin vidrio) */}
+        <div className="flex flex-col gap-5 border-t border-white/25 pt-4 sm:pt-5 md:flex-row md:items-center md:justify-between">
           <dl className="grid flex-1 grid-cols-2 gap-x-6 gap-y-4 sm:grid-cols-4 sm:gap-0">
             {HERO_STATS.map((stat) => (
               <div
@@ -152,21 +148,12 @@ export const HomepageHero: React.FC<HomepageHeroProps> = ({
             ))}
           </dl>
 
-          <div className="flex items-center justify-between gap-5 border-t border-white/15 pt-3.5 md:border-t-0 md:border-l md:pl-6 md:pt-0">
-            <p className="text-xs text-white/70 md:text-right">
-              <span className="block font-mono text-[11px] uppercase tracking-[0.14em] text-[#d6b28d]">
-                {videoReady ? 'Reel de obras' : 'Obra en portada'}
-              </span>
-              <span className="mt-0.5 block font-medium text-white/95">
-                {videoReady
-                  ? 'Portafolio GARAM · Caracas & Galipán'
-                  : 'Quinta San Francisco · Caracas'}
-              </span>
-            </p>
+          <div className="flex items-center justify-end md:pl-6">
+
             <a
               href="#obras"
               aria-label="Bajar al portafolio de obras"
-              className="flex size-10 shrink-0 items-center justify-center rounded-full border border-white/25 text-white/85 transition-colors hover:border-[#d6b28d] hover:text-[#d6b28d]"
+              className="liquid-glass flex size-10 shrink-0 items-center justify-center rounded-full text-white/90 transition-colors hover:text-[#d6b28d]"
             >
               <ArrowDown aria-hidden="true" className="size-4" />
             </a>

@@ -1,172 +1,220 @@
-import React from 'react';
+import React, { useEffect, useRef, useState } from 'react';
+import { ArrowRight, ArrowUp, ArrowUpRight } from 'lucide-react';
 import { COMPANY_INFO } from '../data/portfolioData';
-import { Mail, Phone, MapPin, ArrowUp } from 'lucide-react';
+import { ChapterKicker } from './ChapterKicker';
 import { GaramLogo } from './GaramLogo';
-import { FadeIn, StaggerContainer, StaggerItem } from './MotionReveal';
+import { responsiveSrcSet } from '../utils/responsiveImage';
 
 interface FooterProps {
   onOpenInquiry: () => void;
 }
 
-export const Footer: React.FC<FooterProps> = ({
-  onOpenInquiry,
-}) => {
+/*
+ * El foco global usa --brand-copper, que en modo claro no contrasta sobre la banda navy.
+ * La regla global no está en ninguna capa, así que el cobre de banda necesita `!`.
+ */
+const FOCUS = 'focus-visible:outline-[color:var(--brand-band-accent)]!';
+
+const LABEL = 'font-mono text-xs uppercase tracking-[0.16em] text-[var(--brand-band-muted)]';
+const CELL = 'min-w-0 border-b border-r border-[var(--brand-band-line)] p-5 sm:p-6';
+const VALUE = 'mt-3 text-sm leading-relaxed text-[var(--brand-band-ink)] sm:text-base';
+const TEXT_LINK = `underline decoration-[var(--brand-band-line)] underline-offset-4 transition-colors hover:text-[var(--brand-band-accent)] hover:decoration-[var(--brand-band-accent)] motion-reduce:transition-none ${FOCUS}`;
+
+const { address, phone, email, mapEmbedUrl } = COMPANY_INFO.contactInfo;
+/** Panorámica de Casa Blanca Galipán: no se repite en otras secciones de la portada. */
+const CLOSING_PHOTO = '/obras/casa-blanca-galipan/cbg-01-panoramica-terrazas.webp';
+const mapsSearchUrl =`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address)}`;
+
+/**
+ * Capítulo de cierre "03 · Contacto": título, una acción principal y un cajetín de plano
+ * con los datos de la empresa. El mapa de Google solo se carga si el usuario lo pide.
+ */
+export const Footer: React.FC<FooterProps> = ({ onOpenInquiry }) => {
+  const [mapLoaded, setMapLoaded] = useState(false);
+  const frameRef = useRef<HTMLIFrameElement>(null);
+
+  // El mapa solo se monta tras pulsar el botón: el foco pasa al iframe recién montado.
+  useEffect(() => {
+    if (mapLoaded) frameRef.current?.focus();
+  }, [mapLoaded]);
+
   const scrollToTop = () => {
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    window.scrollTo({ top: 0, behavior: reduceMotion ? 'auto' : 'smooth' });
   };
 
   return (
-    <footer id="contacto" className="bg-white pt-20 pb-12 border-t border-brand-stone font-sans text-brand-ink">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-16">
-        
-        {/* Closing call to action */}
-        <FadeIn direction="up" distance={24}>
-          <div className="flex flex-col md:flex-row md:items-end justify-between gap-8 border-b border-brand-stone pb-12">
-            <div className="space-y-3 max-w-2xl">
-              <div className="text-xs font-semibold text-brand-muted tracking-widest uppercase">
-                GARAM CONSTRUCTORES · PORTAFOLIO {COMPANY_INFO.year}
-              </div>
-              <h2 className="font-editorial text-4xl font-normal leading-tight tracking-tight text-brand-ink text-balance sm:text-6xl">
-                Construir con sentido.<br />
-                <span className="text-brand-muted font-normal">Construir con GARAM.</span>
-              </h2>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-3">
-              <a
-                href="#obras"
-                className="px-5 py-2.5 rounded-md border border-brand-ink/20 text-brand-ink text-xs font-semibold tracking-wide hover:bg-brand-paper transition-all flex items-center gap-2 bg-white whitespace-nowrap"
-              >
-                <span>Explorar Obras</span>
-              </a>
-
-              <button
-                onClick={onOpenInquiry}
-                className="px-6 py-2.5 rounded-md bg-brand-ink text-white text-xs font-semibold tracking-wide hover:bg-brand-ink/90 transition-all cursor-pointer whitespace-nowrap"
-              >
-                Reunión de Factibilidad
-              </button>
-            </div>
+    <footer
+      id="contacto"
+      aria-labelledby="contacto-titulo"
+      className="garam-band relative isolate border-t border-[var(--brand-band-line)] pb-10 font-sans"
+    >
+      {/* Foto de obra a sangre detrás del cierre: la página termina con imagen, no con texto. */}
+      <div data-curtain aria-hidden="true" className="absolute inset-x-0 top-0 -z-10 h-[34rem] overflow-hidden sm:h-[40rem]">
+        <img
+          src={CLOSING_PHOTO}
+          srcSet={responsiveSrcSet(CLOSING_PHOTO)}
+          sizes="100vw"
+          alt=""
+          loading="lazy"
+          decoding="async"
+          className="size-full object-cover"
+        />
+        <div className="absolute inset-0 bg-gradient-to-b from-[var(--brand-band)]/55 via-[var(--brand-band)]/70 to-[var(--brand-band)]" />
+      </div>
+      <div className="mx-auto max-w-7xl px-4 pt-28 sm:px-6 sm:pt-44 lg:px-8">
+        {/* Cierre: capítulo, título y acción */}
+        <div className="grid gap-10 lg:grid-cols-12 lg:items-end">
+          <div className="space-y-6 lg:col-span-8">
+            <ChapterKicker number="03" label="Contacto" tone="band" />
+            <h2
+              id="contacto-titulo"
+              className="font-editorial text-4xl font-normal leading-[1.05] tracking-tight text-balance sm:text-6xl"
+            >
+              <span className="block">Construir con sentido.</span>
+              <em className="block text-[var(--brand-band-accent)]">Construir con GARAM.</em>
+            </h2>
           </div>
-        </FadeIn>
 
-        {/* 3-Column Footer Information */}
-        <StaggerContainer
-          staggerDelay={0.1}
-          className="grid grid-cols-1 md:grid-cols-12 gap-10 text-xs text-brand-muted"
-        >
-          {/* Column 1: Brand & Description */}
-          <StaggerItem className="md:col-span-5 space-y-4">
-            <div>
-              <GaramLogo variant="dark" size="md" showSubtitles={true} />
-            </div>
+          <div className="flex flex-wrap items-center gap-x-6 gap-y-3 lg:col-span-4 lg:justify-end">
+            <button
+              type="button"
+              onClick={onOpenInquiry}
+              className={`inline-flex min-h-11 cursor-pointer items-center rounded-[2px] bg-[var(--brand-band-accent)] px-6 text-sm font-semibold text-[var(--brand-band)] transition-colors hover:bg-[var(--brand-band-ink)] motion-reduce:transition-none ${FOCUS}`}
+            >
+              Solicitar estudio de factibilidad
+            </button>
+            <a
+              href="#obras"
+              className={`group inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-[var(--brand-band-ink)] underline-offset-4 hover:text-[var(--brand-band-accent)] hover:underline ${FOCUS}`}
+            >
+              Explorar obras
+              <ArrowRight aria-hidden="true" className="size-4" />
+            </a>
+          </div>
+        </div>
 
-            <p className="leading-relaxed font-normal max-w-sm pt-2">
-              Promoción inmobiliaria, gerencia técnica y construcción de obras residenciales, comerciales, corporativas y de infraestructura médica especializada.
-            </p>
+        {/* Cajetín de plano: datos reales de la empresa en una retícula de filetes */}
+        <dl className="mt-14 grid grid-cols-1 border-l border-t border-[var(--brand-band-line)] sm:mt-16 sm:grid-cols-2 lg:grid-cols-4">
+          <div className={CELL}>
+            <dt className={LABEL}>Empresa</dt>
+            <dd className="mt-4 py-1">
+              {/* El logo ya expone 'GARAM Constructores' como nombre accesible. */}
+              <GaramLogo variant="white" size="md" showSubtitles={true} />
+            </dd>
+          </div>
 
-            <div className="text-[11px] font-semibold text-brand-ink tracking-wider uppercase pt-1">
-              PROMOCIÓN · GERENCIA · CONSTRUCCIÓN
-            </div>
-          </StaggerItem>
+          <div className={CELL}>
+            <dt className={LABEL}>Disciplinas</dt>
+            <dd className={VALUE}>{COMPANY_INFO.pillarsSummary}</dd>
+          </div>
 
-          {/* Column 2: Navigation Links */}
-          <StaggerItem className="md:col-span-3 space-y-3">
-            <div className="text-xs font-semibold text-brand-ink tracking-wider uppercase">
-              Navegación
-            </div>
-            <ul className="space-y-2.5 text-[12px]">
-              <li>
-                <a href="#obras" className="hover:text-brand-copper transition-colors">
-                  Portafolio de Obras
-                </a>
-              </li>
-              <li>
-                <a href="#servicios" className="hover:text-brand-copper transition-colors">
-                  Disciplinas Técnicas
-                </a>
-              </li>
-              <li>
-                <a href="#nosotros" className="hover:text-brand-copper transition-colors">
-                  Síntesis Institucional
-                </a>
-              </li>
-              <li>
-                <button
-                  type="button"
-                  onClick={onOpenInquiry}
-                  className="hover:text-brand-copper transition-colors text-left cursor-pointer"
+          <div className={`${CELL} sm:col-span-2`}>
+            <dt className={LABEL}>Oficina</dt>
+            <dd className={VALUE}>
+              <p>{address}</p>
+              <div className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-2">
+                {mapEmbedUrl && !mapLoaded && (
+                  <button
+                    type="button"
+                    onClick={() => setMapLoaded(true)}
+                    aria-describedby="contacto-mapa-nota"
+                    className={`inline-flex min-h-11 cursor-pointer items-center rounded-[2px] border border-[var(--brand-band-accent)] px-4 text-xs font-semibold text-[var(--brand-band-accent)] transition-colors hover:bg-[var(--brand-band-accent)] hover:text-[var(--brand-band)] motion-reduce:transition-none ${FOCUS}`}
+                  >
+                    Ver ubicación en el mapa
+                  </button>
+                )}
+                <a
+                  href={mapsSearchUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className={`inline-flex min-h-11 items-center gap-1 text-sm ${TEXT_LINK}`}
                 >
-                  Consulta de Factibilidad
-                </button>
-              </li>
-            </ul>
-          </StaggerItem>
-
-          {/* Column 3: Contact Details */}
-          <StaggerItem className="md:col-span-4 space-y-3">
-            <div className="text-xs font-semibold text-brand-ink tracking-wider uppercase">
-              Oficinas Principales
-            </div>
-
-            <div className="space-y-2.5 text-[12px]">
-              <div className="flex items-start gap-2">
-                <MapPin className="w-4 h-4 text-brand-ink shrink-0 mt-0.5" />
-                <span>{COMPANY_INFO.contactInfo.address}</span>
+                  Abrir en Google Maps
+                  <span className="sr-only"> (se abre en una pestaña nueva)</span>
+                  <ArrowUpRight aria-hidden="true" className="size-4" />
+                </a>
               </div>
-
-              <div className="flex items-center gap-2 font-mono tabular-nums">
-                <Phone className="w-4 h-4 text-brand-ink shrink-0" />
-                <a href={`tel:${COMPANY_INFO.contactInfo.phone.replace(/[^\d+]/g, '')}`} className="transition-colors hover:text-brand-copper">{COMPANY_INFO.contactInfo.phone}</a>
-              </div>
-
-              <div className="flex items-center gap-2">
-                <Mail className="w-4 h-4 text-brand-ink shrink-0" />
-                <a href={`mailto:${COMPANY_INFO.contactInfo.email}`} className="transition-colors hover:text-brand-copper">{COMPANY_INFO.contactInfo.email}</a>
-              </div>
-            </div>
-
-            {COMPANY_INFO.contactInfo.mapEmbedUrl && (
-              <div className="pt-2">
-                <div className="overflow-hidden rounded-lg border border-brand-stone bg-brand-paper">
-                  <iframe
-                    src={COMPANY_INFO.contactInfo.mapEmbedUrl}
-                    title="Ubicación GARAM Constructores — Centro Gerencial Las Mercedes"
-                    className="h-44 w-full border-0"
-                    allowFullScreen
-                    loading="lazy"
-                    referrerPolicy="strict-origin-when-cross-origin"
-                  />
-                </div>
-              </div>
-            )}
-          </StaggerItem>
-        </StaggerContainer>
-
-        {/* Bottom Rights & Minimalist Attribution Bar */}
-        <FadeIn direction="up" delay={0.15} distance={16}>
-          <div className="pt-8 border-t border-brand-stone flex flex-col sm:flex-row items-center justify-between gap-4 text-[11px] text-brand-muted">
-            <div className="tabular-nums">
-              © {COMPANY_INFO.year} GARAM CONSTRUCTORES. Todos los derechos reservados.
-            </div>
-
-            <div className="flex flex-wrap items-center gap-4 sm:gap-6">
-              <span>
-                Frontend diseñado por el <span className="font-semibold text-brand-ink">Ing. Luis Martínez</span>
-              </span>
-              <span aria-hidden="true" className="hidden sm:inline text-brand-stone">·</span>
-              <span>Caracas · Venezuela</span>
-              <button
-                onClick={scrollToTop}
-                className="flex items-center gap-1 text-brand-ink font-semibold hover:underline transition-colors cursor-pointer"
-              >
-                <span>Volver arriba</span>
-                <ArrowUp className="w-3.5 h-3.5" />
-              </button>
-            </div>
+              {mapEmbedUrl && !mapLoaded && (
+                <p id="contacto-mapa-nota" className="mt-2 text-xs leading-relaxed text-[var(--brand-band-muted)]">
+                  Al cargarlo, su navegador se conecta con Google y recibe el contenido del mapa.
+                </p>
+              )}
+            </dd>
           </div>
-        </FadeIn>
 
+          <div className={CELL}>
+            <dt className={LABEL}>Teléfono</dt>
+            <dd className={VALUE}>
+              <a
+                href={`tel:${phone.replace(/[^\d+]/g, '')}`}
+                className={`inline-block py-1 font-mono tabular-nums ${TEXT_LINK}`}
+              >
+                {phone}
+              </a>
+            </dd>
+          </div>
+
+          <div className={CELL}>
+            <dt className={LABEL}>Correo</dt>
+            <dd className={VALUE}>
+              <a href={`mailto:${email}`} className={`inline-block py-1 [overflow-wrap:anywhere] ${TEXT_LINK}`}>
+                {email}
+              </a>
+            </dd>
+          </div>
+
+          <div className={CELL}>
+            <dt className={LABEL}>Edición</dt>
+            <dd className={`${VALUE} font-mono tabular-nums`}>{COMPANY_INFO.year}</dd>
+          </div>
+
+          <div className={CELL}>
+            <dt className={LABEL}>Hoja</dt>
+            <dd className={`${VALUE} font-mono tabular-nums`}>
+              <span aria-hidden="true">03 / 03</span>
+              <span className="sr-only">03 de 03</span>
+            </dd>
+          </div>
+        </dl>
+
+        {/* Mapa a petición: se monta bajo el cajetín como una hoja más */}
+        {mapEmbedUrl && mapLoaded && (
+          <div className="border-b border-l border-r border-[var(--brand-band-line)] p-2">
+            <iframe
+              ref={frameRef}
+              src={mapEmbedUrl}
+              title={`Mapa de ubicación de GARAM Constructores: ${address}`}
+              loading="lazy"
+              referrerPolicy="strict-origin-when-cross-origin"
+              allowFullScreen
+              className={`block h-72 w-full rounded-[2px] border-0 sm:h-96 ${FOCUS}`}
+            />
+          </div>
+        )}
+
+        {/* Barra inferior */}
+        <div className="mt-14 flex flex-col gap-4 border-t border-[var(--brand-band-line)] pt-6 text-xs text-[var(--brand-band-muted)] sm:mt-16 lg:flex-row lg:items-center lg:justify-between">
+          <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
+            <span className="tabular-nums">© {COMPANY_INFO.year} GARAM CONSTRUCTORES</span>
+            <span>Caracas · Venezuela</span>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
+            <span>
+              Frontend diseñado por el{' '}
+              <span className="font-semibold text-[var(--brand-band-ink)]">Ing. Luis Martínez</span>
+            </span>
+            <button
+              type="button"
+              onClick={scrollToTop}
+              className={`inline-flex min-h-11 cursor-pointer items-center gap-1.5 font-semibold text-[var(--brand-band-ink)] underline-offset-4 hover:text-[var(--brand-band-accent)] hover:underline ${FOCUS}`}
+            >
+              Volver arriba
+              <ArrowUp aria-hidden="true" className="size-3.5" />
+            </button>
+          </div>
+        </div>
       </div>
     </footer>
   );

@@ -75,6 +75,7 @@ export const FUNNEL_EVENTS = [
   'formulario_paso_3',
   'solicitud_enviada',
   'whatsapp_click',
+  'recorrido_abierto',
 ] as const;
 
 export const funnelEventSchema = z.object({

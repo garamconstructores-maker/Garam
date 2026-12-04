@@ -70,7 +70,7 @@ export const SERVICES: ServiceItem[] = [
     scopeItems: [
       'Supervisión y auditoría de proyectos de arquitectura e ingeniería',
       'Control riguroso de costes, presupuestos y compras',
-      'Planificación temporal en Gantt / BIM',
+      'Planificación temporal con diagramas de Gantt',
       'Gestión de permisología municipal e institucional',
     ],
     iconName: 'Briefcase',
@@ -83,7 +83,7 @@ export const SERVICES: ServiceItem[] = [
       'Ejecución de obras residenciales, comerciales y corporativas bajo estándares premium.',
     scopeItems: [
       'Edificación de estructuras de concreto armado y metálicas',
-      'Control de calidad en obra e inspección técnica contínua',
+      'Control de calidad en obra e inspección técnica continua',
       'Gestión integral de contratistas y mano de obra especializada',
       'Supervisión de acabados de alto nivel y detalles de arquitectura',
     ],

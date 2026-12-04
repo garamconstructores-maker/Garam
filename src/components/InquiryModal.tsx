@@ -337,7 +337,7 @@ export const InquiryModal: React.FC<InquiryModalProps> = ({
               id="inquiry-modal-title"
               className="font-editorial text-3xl font-normal tracking-tight text-brand-ink sm:text-4xl"
             >
-              Reunión Técnica de Factibilidad
+              Solicitar estudio de factibilidad
             </h2>
             <p className="text-xs sm:text-sm text-brand-muted font-normal leading-relaxed">
               Atención directa para propietarios, arquitectos y directores de inversión. Análisis de alcance, tiempos y viabilidad constructiva.
@@ -376,7 +376,7 @@ export const InquiryModal: React.FC<InquiryModalProps> = ({
                     Solicitud confirmada
                   </div>
                   <h3 className="font-editorial text-3xl font-normal tracking-tight text-brand-ink">
-                    Reunión de Factibilidad Registrada
+                    Solicitud de estudio de factibilidad registrada
                   </h3>
                   <p className="text-xs sm:text-sm text-brand-muted max-w-md mx-auto leading-relaxed">
                     Su solicitud ha sido asignada a nuestra{' '}
@@ -887,7 +887,7 @@ export const InquiryModal: React.FC<InquiryModalProps> = ({
                         </>
                       ) : (
                         <>
-                          <span>Agendar Reunión Técnica</span>
+                          <span>Enviar solicitud</span>
                           <ArrowRight className="w-3.5 h-3.5" />
                         </>
                       )}

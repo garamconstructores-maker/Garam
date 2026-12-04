@@ -1,6 +1,7 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { Sparkles, X, Send, Bot, User } from 'lucide-react';
 import { useAccessibleDialog } from '../hooks/useAccessibleDialog';
+import { PROJECTS } from '../data/portfolioData';
 
 interface AiConsultantDrawerProps {
   isOpen: boolean;
@@ -22,7 +23,7 @@ export const AiConsultantDrawer: React.FC<AiConsultantDrawerProps> = ({
   const [messages, setMessages] = useState<ChatMessage[]>([
     {
       role: 'assistant',
-      text: 'Bienvenido a GARAM Constructores. Soy su Asesor Técnico y Arquitectónico. Puedo orientarle sobre nuestras 11 obras documentadas, normativas de urbanismo en Galipán y Altamira, especificaciones de concreto visto, acabados de lujo o metodología de gerencia de proyectos. ¿En qué obra o requerimiento técnico desea profundizar?',
+      text: `Bienvenido a GARAM Constructores. Soy su Asesor Técnico y Arquitectónico. Puedo orientarle sobre nuestras ${PROJECTS.length} obras documentadas, normativas de urbanismo en Galipán y Altamira, especificaciones de concreto visto, acabados de lujo o metodología de gerencia de proyectos. ¿En qué obra o requerimiento técnico desea profundizar?`,
       time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
     },
   ]);

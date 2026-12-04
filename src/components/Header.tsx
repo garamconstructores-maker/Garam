@@ -1,5 +1,5 @@
 import React, { Suspense, lazy, useEffect, useRef, useState } from 'react';
-import { Compass, MessageSquarePlus, Menu, X, ArrowUpRight, Sun, Moon } from 'lucide-react';
+import { MessageSquarePlus, Menu, X, ArrowUpRight, Sun, Moon } from 'lucide-react';
 import { GaramLogo } from './GaramLogo';
 
 const LazyPWAInstallButton = lazy(() =>
@@ -8,15 +8,32 @@ const LazyPWAInstallButton = lazy(() =>
 
 interface HeaderProps {
   onOpenInquiry: () => void;
-  onToggleAiConsultant: () => void;
   onDismissAll?: () => void;
   isDark?: boolean;
   onToggleTheme?: () => void;
 }
 
+type ChapterKey = 'obras' | 'servicios' | 'contacto';
+
+// Capítulos de la edición: folio del encabezado y enlace de navegación.
+const CHAPTERS: ReadonlyArray<{ key: ChapterKey; label: string; folio: string }> = [
+  { key: 'obras', label: 'Obras', folio: '01 · Obras' },
+  { key: 'servicios', label: 'Servicios', folio: '02 · Servicios' },
+  { key: 'contacto', label: 'Contacto', folio: '03 · Contacto' },
+];
+
+// Secciones observadas → capítulo. El antes/después pertenece a Obras.
+const SECTION_CHAPTERS: ReadonlyArray<readonly [string, ChapterKey]> = [
+  ['obras', 'obras'],
+  ['antes-despues', 'obras'],
+  ['servicios', 'servicios'],
+  ['contacto', 'contacto'],
+];
+
+const CTA_LABEL = 'Solicitar estudio de factibilidad';
+
 export const Header: React.FC<HeaderProps> = ({
   onOpenInquiry,
-  onToggleAiConsultant,
   onDismissAll,
   isDark = false,
   onToggleTheme,
@@ -24,6 +41,61 @@ export const Header: React.FC<HeaderProps> = ({
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const headerRef = useRef<HTMLElement | null>(null);
   const menuButtonRef = useRef<HTMLButtonElement | null>(null);
+  // Mismo valor inicial en servidor y cliente; se corrige en useEffect.
+  const [overHero, setOverHero] = useState(true);
+  const [chapter, setChapter] = useState<ChapterKey | null>(null);
+  // Los botones de instalar son lazy: renderToString no resuelve lazy (error #419 al hidratar).
+  // Solo se montan en el cliente, tras hidratar, para que el HTML del servidor coincida.
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
+
+  useEffect(() => {
+    let frame = 0;
+    const update = () => {
+      frame = 0;
+      const hero = document.getElementById('inicio');
+      const headerHeight = headerRef.current?.offsetHeight ?? 0;
+      // Margen de 32 px: al saltar a #obras (scroll-padding-top 5.5rem) el hero aún asoma
+      // unos píxeles bajo el header y no debe quedar en modo vidrio sobre el papel.
+      setOverHero(Boolean(hero) && hero!.getBoundingClientRect().bottom > headerHeight + 32);
+
+      // Capítulo actual: la sección más baja cuyo borde superior ya cruzó la línea de lectura.
+      const probe = headerHeight + window.innerHeight * 0.3;
+      let current: ChapterKey | null = null;
+      let currentTop = -Infinity;
+      let last: ChapterKey | null = null;
+      let lastTop = -Infinity;
+      for (const [id, key] of SECTION_CHAPTERS) {
+        const el = document.getElementById(id);
+        if (!el) continue;
+        const top = el.getBoundingClientRect().top;
+        if (top > lastTop) {
+          lastTop = top;
+          last = key;
+        }
+        if (top <= probe && top > currentTop) {
+          currentTop = top;
+          current = key;
+        }
+      }
+      // Al final de la página, el último capítulo (el pie es corto y quizá no cruce la línea).
+      const atBottom =
+        window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2;
+      if (atBottom && last) current = last;
+      setChapter(current);
+    };
+    const onScroll = () => {
+      if (!frame) frame = requestAnimationFrame(update);
+    };
+    update();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll);
+    return () => {
+      if (frame) cancelAnimationFrame(frame);
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', onScroll);
+    };
+  }, []);
 
   useEffect(() => {
     if (!mobileMenuOpen) return;
@@ -57,199 +129,171 @@ export const Header: React.FC<HeaderProps> = ({
     onDismissAll?.();
   };
 
-  return (
-    <header ref={headerRef} className="garam-glass-header sticky top-0 z-40 text-white transition-all print:hidden">
-      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:h-20 sm:px-6 lg:px-8">
-        
-        {/* Zone 1: Vector Brand Mark */}
-        <a
-          href="#inicio"
-          onClick={handleNavClick}
-          className="flex min-w-0 shrink items-center gap-3 rounded-md p-1 whitespace-nowrap transition-transform hover:scale-[1.01] focus:outline-none focus:ring-2 focus:ring-brand-copper-light/60"
-          aria-label="GARAM CONSTRUCTORES Inicio"
-        >
-          <GaramLogo
-            variant="white"
-            size="lg"
-            showSubtitles={true}
-            className="garam-header-logo [&_svg]:w-[126px] sm:[&_svg]:w-[148px] lg:[&_svg]:w-[154px] xl:[&_svg]:w-[177px]"
-          />
-        </a>
+  // Vidrio solo sobre el hero; con el menú abierto o fuera del hero, barra sólida de papel.
+  const clear = overHero && !mobileMenuOpen;
+  // El texto sigue al capítulo (también bajo el hero) para que no se vacíe mientras se desvanece.
+  const folio = chapter ? CHAPTERS.find((item) => item.key === chapter)?.folio ?? '' : '';
+  const showFolio = !overHero && Boolean(folio);
+  // Hasta montar se pinta como en el servidor (claro); luego el tema guardado. Evita el #418.
+  const dark = mounted && isDark;
+  const themeLabel = dark ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro';
 
-        {/* Zone 2: Primary navigation */}
-        <nav aria-label="Navegación principal" className="hidden items-center gap-5 xl:gap-7 text-[13px] font-medium tracking-wide text-white/85 lg:flex">
+  return (
+    <header
+      ref={headerRef}
+      className={`garam-glass-header ${clear ? 'garam-glass-header--clear' : ''} sticky top-0 z-40 transition-colors duration-300 motion-reduce:transition-none print:hidden`}
+    >
+      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:h-20 sm:px-6 lg:px-8">
+
+        {/* Zona 1: marca y folio del capítulo */}
+        <div className="flex min-w-0 shrink items-center gap-3">
           <a
-            href="#obras"
+            href="#inicio"
             onClick={handleNavClick}
-            className="hover:text-brand-copper-light transition-colors py-2 whitespace-nowrap shrink-0"
+            className="flex min-w-0 shrink items-center rounded-[2px] p-1 whitespace-nowrap"
+            aria-label="GARAM CONSTRUCTORES Inicio"
           >
-            Obras
+            {/* 'dark' usa var(--brand-ink): tinta en claro y crema en oscuro. */}
+            <GaramLogo
+              variant={clear ? 'white' : 'dark'}
+              size="lg"
+              showSubtitles={true}
+              // '!' gana al ancho en línea que fija GaramLogo.
+              className="garam-header-logo [&_svg]:w-[126px]! sm:[&_svg]:w-[148px]! lg:[&_svg]:w-[140px]! xl:[&_svg]:w-[177px]!"
+            />
           </a>
-          <a
-            href="#servicios"
-            onClick={handleNavClick}
-            className="hover:text-brand-copper-light transition-colors py-2 whitespace-nowrap shrink-0"
+
+          {/* Folio siempre presente desde xl con ancho fijo ('04 · Contacto'): solo cambia la
+              opacidad, así la navegación no se desplaza. En lg no cabe junto al CTA. */}
+          <span
+            aria-hidden="true"
+            className={`hidden shrink-0 items-center gap-3 transition-[opacity,visibility] duration-300 motion-reduce:transition-none xl:flex ${
+              showFolio ? 'visible opacity-100' : 'invisible opacity-0'
+            }`}
           >
-            Servicios
-          </a>
-          <a
-            href="#nosotros"
-            onClick={handleNavClick}
-            className="hover:text-brand-copper-light transition-colors py-2 whitespace-nowrap shrink-0"
-          >
-            Nosotros
-          </a>
-          <a
-            href="#contacto"
-            onClick={handleNavClick}
-            className="hover:text-brand-copper-light transition-colors py-2 whitespace-nowrap shrink-0"
-          >
-            Contacto
-          </a>
+            <span className="h-6 w-px bg-brand-stone" />
+            <span className="min-w-[8.75rem] font-mono text-xs uppercase tracking-[0.18em] whitespace-nowrap text-brand-muted">
+              {folio}
+            </span>
+          </span>
+        </div>
+
+        {/* Zona 2: navegación principal */}
+        <nav aria-label="Navegación principal" className="hidden items-center gap-4 text-[13px] font-medium tracking-wide lg:flex xl:gap-7">
+          {CHAPTERS.map((item) => (
+            <a
+              key={item.key}
+              href={`#${item.key}`}
+              onClick={handleNavClick}
+              aria-current={chapter === item.key ? 'location' : undefined}
+              className="garam-header-nav-link shrink-0 py-2 whitespace-nowrap"
+            >
+              {item.label}
+            </a>
+          ))}
         </nav>
 
-        {/* Zone 3: Desktop Action Controls (Icon-only secondary tools + Single primary CTA) */}
-        <div className="hidden shrink-0 items-center gap-1.5 xl:gap-2 lg:flex">
-          <Suspense fallback={null}>
-            <LazyPWAInstallButton variant="header" />
-          </Suspense>
+        {/* Zona 3: herramientas y la única acción principal (escritorio) */}
+        <div className="hidden shrink-0 items-center gap-1.5 lg:flex xl:gap-2">
+          <span className="garam-header-pwa contents">
+            {mounted && (
+              <Suspense fallback={null}>
+                <LazyPWAInstallButton variant="header" />
+              </Suspense>
+            )}
+          </span>
 
           {onToggleTheme && (
             <button
               type="button"
               onClick={onToggleTheme}
-              aria-label={isDark ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'}
-              title={isDark ? 'Modo Claro Editorial' : 'Modo Oscuro Grafito y Cobre'}
-              className="flex size-9 items-center justify-center rounded-md text-white/85 hover:text-white hover:bg-white/10 transition-colors cursor-pointer shrink-0"
+              aria-label={themeLabel}
+              title={themeLabel}
+              className="garam-header-icon-button flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-[2px] transition-colors motion-reduce:transition-none"
             >
-              {isDark ? (
-                <Sun className="w-4 h-4 text-brand-copper-light" />
-              ) : (
-                <Moon className="w-4 h-4 text-brand-copper-light" />
-              )}
+              {dark ? <Sun className="h-4 w-4" aria-hidden="true" /> : <Moon className="h-4 w-4" aria-hidden="true" />}
             </button>
           )}
-
-          <button
-            type="button"
-            onClick={onToggleAiConsultant}
-            aria-label="Asesor Técnico GARAM"
-            title="Asesor Técnico de Proyectos GARAM"
-            className="flex size-9 items-center justify-center rounded-md text-white/85 hover:text-white hover:bg-white/10 transition-colors cursor-pointer shrink-0"
-          >
-            <Compass className="w-4 h-4 text-brand-copper-light" />
-          </button>
 
           <button
             type="button"
             onClick={onOpenInquiry}
-            className="garam-glass-button garam-glass-button--primary ml-1.5 flex h-10 items-center gap-2 rounded-md px-4 xl:px-5 text-xs font-semibold tracking-wide text-white transition-all active:scale-[0.98] whitespace-nowrap shrink-0 cursor-pointer"
+            className="garam-glass-button garam-glass-button--primary ml-1.5 flex h-10 shrink-0 cursor-pointer items-center gap-2 rounded-[2px] px-4 text-xs font-semibold tracking-wide whitespace-nowrap xl:px-5"
           >
-            <MessageSquarePlus className="w-3.5 h-3.5" />
-            <span>Consulta de Factibilidad</span>
+            <MessageSquarePlus className="hidden h-3.5 w-3.5 xl:block" aria-hidden="true" />
+            <span>{CTA_LABEL}</span>
           </button>
         </div>
 
-        {/* Mobile Top Bar: Icon-only controls for Install App, Theme, Technical Advisor & Menu */}
+        {/* Barra móvil: instalar, tema y menú */}
         <div className="flex shrink-0 items-center gap-1.5 lg:hidden">
-          <Suspense fallback={null}>
-            <LazyPWAInstallButton variant="mobile" />
-          </Suspense>
+          <span className="garam-header-pwa contents">
+            {mounted && (
+              <Suspense fallback={null}>
+                <LazyPWAInstallButton variant="mobile" />
+              </Suspense>
+            )}
+          </span>
 
           {onToggleTheme && (
             <button
               type="button"
               onClick={onToggleTheme}
-              aria-label={isDark ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'}
-              title={isDark ? 'Modo Claro' : 'Modo Oscuro'}
-              className="garam-glass-button garam-glass-button--quiet flex size-10 items-center justify-center rounded-md text-white transition-all cursor-pointer shrink-0"
+              aria-label={themeLabel}
+              title={themeLabel}
+              className="garam-glass-button garam-glass-button--quiet garam-header-icon-button flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-[2px]"
             >
-              {isDark ? (
-                <Sun className="w-4 h-4 text-brand-copper-light" />
-              ) : (
-                <Moon className="w-4 h-4 text-brand-copper-light" />
-              )}
+              {dark ? <Sun className="h-4 w-4" aria-hidden="true" /> : <Moon className="h-4 w-4" aria-hidden="true" />}
             </button>
           )}
-
-          <button
-            type="button"
-            onClick={() => {
-              setMobileMenuOpen(false);
-              onToggleAiConsultant();
-            }}
-            aria-label="Asesor Técnico GARAM"
-            title="Asesor Técnico GARAM"
-            className="garam-glass-button garam-glass-button--quiet flex size-10 items-center justify-center rounded-md text-white transition-all cursor-pointer shrink-0"
-          >
-            <Compass className="w-4 h-4 text-brand-copper-light" />
-          </button>
 
           <button
             ref={menuButtonRef}
             type="button"
             onClick={() => setMobileMenuOpen((open) => !open)}
-            className="garam-glass-button garam-glass-button--quiet flex size-10 items-center justify-center rounded-md text-white transition-all lg:hidden cursor-pointer shrink-0"
+            className="garam-glass-button garam-glass-button--quiet flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-[2px] lg:hidden"
             aria-label={mobileMenuOpen ? 'Cerrar menú' : 'Abrir menú'}
             aria-expanded={mobileMenuOpen}
             aria-controls="mobile-navigation"
           >
-            {mobileMenuOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
+            {mobileMenuOpen ? <X className="h-4 w-4" aria-hidden="true" /> : <Menu className="h-4 w-4" aria-hidden="true" />}
           </button>
         </div>
 
       </div>
 
-      {/* Mobile Menu Drawer */}
+      {/* Menú móvil */}
       {mobileMenuOpen && (
-        <div id="mobile-navigation" className="garam-glass-mobile-menu animate-fade-in px-4 py-5 font-sans sm:px-6 lg:hidden">
-          <nav aria-label="Navegación móvil" className="flex flex-col gap-3 text-sm font-semibold text-brand-ink">
-            <a
-              href="#obras"
-              onClick={handleNavClick}
-              className="py-1 flex items-center justify-between hover:text-brand-copper border-b border-brand-stone/70 pb-2"
-            >
-              <span>Obras Emblemáticas</span>
-              <ArrowUpRight className="w-4 h-4 text-brand-muted" />
-            </a>
-            <a
-              href="#servicios"
-              onClick={handleNavClick}
-              className="py-1 flex items-center justify-between hover:text-brand-copper border-b border-brand-stone/70 pb-2"
-            >
-              <span>Disciplinas y Servicios</span>
-              <ArrowUpRight className="w-4 h-4 text-brand-muted" />
-            </a>
-            <a
-              href="#nosotros"
-              onClick={handleNavClick}
-              className="py-1 flex items-center justify-between hover:text-brand-copper border-b border-brand-stone/70 pb-2"
-            >
-              <span>Perfil & Enfoque</span>
-              <ArrowUpRight className="w-4 h-4 text-brand-muted" />
-            </a>
-            <a
-              href="#contacto"
-              onClick={handleNavClick}
-              className="flex items-center justify-between py-2 hover:text-brand-copper"
-            >
-              <span>Contacto Directo</span>
-              <ArrowUpRight className="w-4 h-4 text-brand-muted" />
-            </a>
+        <div id="mobile-navigation" className="garam-glass-mobile-menu animate-fade-in px-4 py-5 font-sans motion-reduce:animate-none sm:px-6 lg:hidden">
+          <nav aria-label="Navegación móvil" className="flex flex-col text-sm font-semibold text-brand-ink">
+            {CHAPTERS.map((item, index) => (
+              <a
+                key={item.key}
+                href={`#${item.key}`}
+                onClick={handleNavClick}
+                aria-current={chapter === item.key ? 'location' : undefined}
+                className={`garam-header-menu-link flex min-h-11 items-center justify-between py-2 ${
+                  index < CHAPTERS.length - 1 ? 'border-b border-brand-stone' : ''
+                }`}
+              >
+                <span>{item.label}</span>
+                <ArrowUpRight className="h-4 w-4 text-brand-muted" aria-hidden="true" />
+              </a>
+            ))}
           </nav>
 
-          {/* Single Primary CTA in Mobile Menu */}
-          <div className="pt-3">
+          {/* Única acción principal en el menú móvil */}
+          <div className="pt-4">
             <button
               type="button"
               onClick={() => {
                 setMobileMenuOpen(false);
                 onOpenInquiry();
               }}
-              className="garam-glass-button garam-glass-button--primary flex h-11 w-full items-center justify-center gap-2 rounded-md text-xs font-semibold tracking-wide text-white cursor-pointer"
+              className="garam-glass-button garam-glass-button--primary flex h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-[2px] text-xs font-semibold tracking-wide"
             >
-              <MessageSquarePlus className="w-4 h-4" />
-              <span>Reunión Técnica de Factibilidad</span>
+              <MessageSquarePlus className="h-4 w-4" aria-hidden="true" />
+              <span>{CTA_LABEL}</span>
             </button>
           </div>
         </div>
