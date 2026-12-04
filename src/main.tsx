@@ -3,6 +3,7 @@ import App from './App.tsx';
 import { projectIdFromPath } from './data/routes';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import './index.css';
+import { startCurtains } from './utils/curtain';
 
 const container = document.getElementById('root')!;
 const app = (
@@ -18,3 +19,4 @@ if (container.hasChildNodes()) {
   createRoot(container).render(app);
 }
 
+startCurtains();

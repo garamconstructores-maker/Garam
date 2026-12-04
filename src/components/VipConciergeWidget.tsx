@@ -127,7 +127,7 @@ export const VipConciergeWidget: React.FC<VipConciergeWidgetProps> = ({
                 </div>
                 <div>
                   <div className="text-xs font-semibold text-brand-ink">
-                    Reunión Técnica de Factibilidad
+                    Solicitar estudio de factibilidad
                   </div>
                   <div className="text-[11px] text-brand-muted">
                     Coordinación directa con Dirección de Obra

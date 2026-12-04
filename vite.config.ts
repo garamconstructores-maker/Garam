@@ -31,18 +31,12 @@ export default defineConfig(() => {
       rollupOptions: {
         output: {
           manualChunks(id: string) {
-            if (id.includes('node_modules')) {
-              if (id.includes('react') || id.includes('react-dom')) {
-                return 'vendor-react';
-              }
-              if (id.includes('framer-motion') || id.includes('motion')) {
-                return 'vendor-motion';
-              }
-              if (id.includes('lucide-react')) {
-                return 'vendor-icons';
-              }
-              return 'vendor-other';
+            // Solo React va aparte (cacheable entre despliegues). El resto lo reparte Rolldown:
+            // así framer-motion y zod quedan en el chunk lazy del formulario y no en la entrada.
+            if (/node_modules[\/](react|react-dom|scheduler)[\/]/.test(id)) {
+              return 'vendor-react';
             }
+            return undefined;
           },
         },
       },

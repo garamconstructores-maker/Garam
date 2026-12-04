@@ -59,9 +59,21 @@ const withMeta = (html, { title, description }) =>
     .replace(/(<meta (?:name="description"|property="og:description"|name="twitter:description") content=")[^"]*/g, `$1${escapeAttr(description)}`)
     .replace(/(<meta (?:property="og:title"|name="twitter:title") content=")[^"]*/g, `$1${escapeAttr(title)}`);
 
+// Precarga del woff2 latino (redonda) de las fuentes del primer pantallazo, con el nombre con hash
+// que le dio Vite. Si no aparece, solo se avisa: la fuente carga igual desde el CSS.
+const ASSET_FILES = fs.existsSync(path.join(ASSETS, 'assets')) ? fs.readdirSync(path.join(ASSETS, 'assets')) : [];
+const fontPreload = (family, style) => {
+  const file = ASSET_FILES.find((f) => new RegExp(`^${family}-latin-wght-${style}-[\\w-]+\\.woff2$`).test(f));
+  if (!file) console.warn(`Aviso: no se encontró el woff2 latino ${style} de ${family} en assets/; no se precarga`);
+  return file ? `\n    <link rel="preload" as="font" type="font/woff2" crossorigin href="/assets/${file}">` : '';
+};
+const baseFontPreloads = fontPreload('plus-jakarta-sans', 'normal') + fontPreload('cormorant-garamond', 'normal');
+// La cursiva solo en la portada: es la segunda línea del h1 del hero.
+const homeFontPreloads = baseFontPreloads + fontPreload('cormorant-garamond', 'italic');
+
 const renderPage = (html, { path: pagePath, image, jsonLd, appHtml: body }) =>
   html
-    .replace(SEO_HEAD_PLACEHOLDER, `${ssr.buildHeadTags(pagePath, image)}\n    ${jsonLdScript(jsonLd)}`)
+    .replace(SEO_HEAD_PLACEHOLDER, `${ssr.buildHeadTags(pagePath, image)}\n    ${jsonLdScript(jsonLd)}${pagePath === '/' ? homeFontPreloads : baseFontPreloads}`)
     .replace(ROOT_PLACEHOLDER, `<div id="root">${body}</div>`);
 
 fs.writeFileSync(indexPath, renderPage(template, { path: '/', jsonLd: ssr.buildJsonLd(), appHtml }));

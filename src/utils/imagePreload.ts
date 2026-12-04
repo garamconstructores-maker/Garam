@@ -255,7 +255,8 @@ export async function preloadFeaturedProjects(
   await Promise.all(
     featuredUrls.map((url, idx) =>
       preloadImage(url, {
-        fetchPriority: 'high',
+        // Baja prioridad: se ejecuta en reposo y no debe adelantarse al hero.
+        fetchPriority: 'low',
         injectPreloadLink: true,
         sizes:
           idx === 0

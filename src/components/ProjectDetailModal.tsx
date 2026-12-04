@@ -16,7 +16,6 @@ const LazyBeforeAfterSlider = lazy(() =>
 const LazyProjectStory = lazy(() =>
   import('./ProjectStory').then((module) => ({ default: module.ProjectStory }))
 );
-import { motion, AnimatePresence } from 'framer-motion';
 import {
   X,
   Maximize2,
@@ -37,7 +36,11 @@ import {
 } from 'lucide-react';
 import { track } from '../utils/track';
 import { useAccessibleDialog } from '../hooks/useAccessibleDialog';
-import { useReducedMotion } from '../hooks/useReducedMotion';
+
+// Entradas sobrias por CSS. Solo con motion-safe: con movimiento reducido no hay animación.
+const ENTER_FROM_RIGHT = 'motion-safe:animate-[garam-ui-slide-left_0.26s_cubic-bezier(0.22,1,0.36,1)_both]';
+const ENTER_FROM_LEFT = 'motion-safe:animate-[garam-ui-slide-right_0.26s_cubic-bezier(0.22,1,0.36,1)_both]';
+const CROSSFADE = 'motion-safe:animate-[garam-ui-fade-in_0.28s_cubic-bezier(0.22,1,0.36,1)_both]';
 
 interface ProjectDetailModalProps {
   project: Project | null;
@@ -55,7 +58,12 @@ export const ProjectDetailModal: React.FC<ProjectDetailModalProps> = ({
   const [activeMediaIdx, setActiveMediaIdx] = useState(0);
   const [isLightboxOpen, setIsLightboxOpen] = useState(false);
   const [zoomLevel, setZoomLevel] = useState(1);
-  const [slideDirection, setSlideDirection] = useState<1 | -1>(1);
+  // 0 = sin entrada (apertura); 1/-1 = la obra nueva entra por la derecha/izquierda.
+  const [slideDirection, setSlideDirection] = useState<0 | 1 | -1>(0);
+  // El comparador antes/después es lazy: renderToString no lo resuelve (error #419), así que
+  // en el servidor y en el primer render se muestra su marco estático y se carga tras montar.
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
   const [linkCopied, setLinkCopied] = useState(false);
   // Al elegir una obra se abre directamente el recorrido (story scroll) a pantalla completa.
   // Empieza cerrado igual que el HTML prerenderizado (SEO) y se abre antes del primer pintado.
@@ -65,7 +73,6 @@ export const ProjectDetailModal: React.FC<ProjectDetailModalProps> = ({
     setIsStoryOpen(true);
     track('recorrido_abierto', `ficha:${project.id}`);
   }, [project?.id]);
-  const shouldReduceMotion = useReducedMotion();
 
   const modalRef = useRef<HTMLDivElement | null>(null);
   const lightboxRef = useRef<HTMLDivElement | null>(null);
@@ -80,6 +87,8 @@ export const ProjectDetailModal: React.FC<ProjectDetailModalProps> = ({
     setIsLightboxOpen(false);
     setZoomLevel(1);
     setLinkCopied(false);
+    // Al cerrar la ficha, la próxima apertura entra sin desplazamiento.
+    if (!project) setSlideDirection(0);
   }, [project?.id]);
 
   const closeLightbox = useCallback(() => {
@@ -215,13 +224,26 @@ export const ProjectDetailModal: React.FC<ProjectDetailModalProps> = ({
     }
   };
 
+  // Marco estático del comparador (servidor, primer render y carga del chunk): misma altura.
+  const sliderPlaceholder = (
+    <div className="space-y-3">
+      <div className="aspect-[4/3] w-full rounded-[2px] border border-brand-stone bg-[#060a14] sm:aspect-[16/9]" />
+      {activeMedia?.caption && (
+        <p className="text-xs leading-relaxed text-brand-muted">{activeMedia.caption}</p>
+      )}
+    </div>
+  );
+
   const projectNum = String(currentProjectIndex >= 0 ? currentProjectIndex + 1 : 1).padStart(2, '0');
   const totalProjectsStr = String(PROJECTS.length).padStart(2, '0');
 
   return (
+    <>
     <div
       onClick={onClose}
+      // Con el recorrido abierto, la ficha queda oculta e inerte; el recorrido es su hermano.
       aria-hidden={isStoryOpen || undefined}
+      inert={isStoryOpen || undefined}
       className={`${isStoryOpen ? 'invisible ' : ''}fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 lg:p-5 bg-[#0d1527]/42 backdrop-blur-xl overflow-y-auto animate-fade-in font-sans cursor-pointer print:hidden`}
     >
       <div
@@ -320,15 +342,12 @@ export const ProjectDetailModal: React.FC<ProjectDetailModalProps> = ({
         </div>
 
         {/* Photo-Dominant 70/30 Gallery Layout (8.5 cols Media Stage / 3.5 cols Compact Plaque) */}
-        <AnimatePresence mode="wait" initial={false} custom={slideDirection}>
-          <motion.div
+        {/* La key remonta el bloque al cambiar de obra y dispara su entrada CSS (sin salida) */}
+          <div
             key={project.id}
-            custom={slideDirection}
-            initial={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, x: slideDirection * 28 }}
-            animate={{ opacity: 1, x: 0 }}
-            exit={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, x: slideDirection * -28 }}
-            transition={{ duration: shouldReduceMotion ? 0.12 : 0.26, ease: [0.22, 1, 0.36, 1] }}
-            className="flex-1 min-h-0 overflow-y-auto lg:overflow-hidden grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_340px] xl:grid-cols-[minmax(0,1fr)_370px]"
+            className={`flex-1 min-h-0 overflow-y-auto lg:overflow-hidden grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_340px] xl:grid-cols-[minmax(0,1fr)_370px] ${
+              slideDirection === 1 ? ENTER_FROM_RIGHT : slideDirection === -1 ? ENTER_FROM_LEFT : ''
+            }`}
           >
             {/* LEFT (~72% width): Translucent Glass Gallery Stage + Compact Filmstrip */}
             <div className="flex flex-col justify-between bg-white/20 dark:bg-black/15 p-3 sm:p-4 gap-2.5 lg:min-h-0">
@@ -337,17 +356,17 @@ export const ProjectDetailModal: React.FC<ProjectDetailModalProps> = ({
                 <div className="flex-1 min-h-0 flex flex-col justify-center gap-1.5">
                   {activeMedia.type === 'antes_despues' ? (
                     <div data-no-project-swipe="true" className="w-full">
-                      <Suspense
-                        fallback={
-                          <div className="aspect-[16/10] w-full rounded-xl bg-brand-stone/30 border border-brand-stone" />
-                        }
-                      >
-                        <LazyBeforeAfterSlider
-                          beforeImage={activeMedia.beforeUrl || activeMedia.url}
-                          afterImage={activeMedia.afterUrl || activeMedia.url}
-                          caption={activeMedia.caption}
-                        />
-                      </Suspense>
+                      {mounted ? (
+                        <Suspense fallback={sliderPlaceholder}>
+                          <LazyBeforeAfterSlider
+                            beforeImage={activeMedia.beforeUrl || activeMedia.url}
+                            afterImage={activeMedia.afterUrl || activeMedia.url}
+                            caption={activeMedia.caption}
+                          />
+                        </Suspense>
+                      ) : (
+                        sliderPlaceholder
+                      )}
                     </div>
                   ) : activeMedia.type === 'video' && activeMedia.videoUrl ? (
                     <>
@@ -374,15 +393,8 @@ export const ProjectDetailModal: React.FC<ProjectDetailModalProps> = ({
                       className="relative aspect-[16/10] sm:aspect-[16/9] lg:aspect-auto lg:flex-1 lg:min-h-[420px] w-full rounded-xl bg-brand-surface overflow-hidden border border-brand-stone group cursor-zoom-in"
                       title="Ampliar fotografía en 8K"
                     >
-                      <AnimatePresence mode="wait" initial={false}>
-                        <motion.div
-                          key={activeMedia.url}
-                          initial={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, scale: 1.015 }}
-                          animate={{ opacity: 1, scale: 1 }}
-                          exit={shouldReduceMotion ? { opacity: 0 } : { opacity: 0 }}
-                          transition={{ duration: shouldReduceMotion ? 0.12 : 0.28, ease: [0.22, 1, 0.36, 1] }}
-                          className="w-full h-full"
-                        >
+                      {/* Fundido de entrada al cambiar de foto (la key remonta el contenedor) */}
+                      <div key={activeMedia.url} className={`w-full h-full ${CROSSFADE}`}>
                           <BlurUpImage
                             src={activeMedia.url}
                             alt={activeMedia.caption}
@@ -393,8 +405,7 @@ export const ProjectDetailModal: React.FC<ProjectDetailModalProps> = ({
                             className="w-full h-full"
                             imgClassName="w-full h-full object-cover object-center transition-transform duration-700 group-hover:scale-[1.015]"
                           />
-                        </motion.div>
-                      </AnimatePresence>
+                      </div>
 
                       {/* Minimal Top-Corner Controls */}
                       <div className="absolute top-3 inset-x-3 flex items-center justify-between pointer-events-none">
@@ -593,8 +604,7 @@ export const ProjectDetailModal: React.FC<ProjectDetailModalProps> = ({
                 )}
               </div>
             </div>
-          </motion.div>
-        </AnimatePresence>
+          </div>
 
       </div>
 
@@ -788,15 +798,16 @@ export const ProjectDetailModal: React.FC<ProjectDetailModalProps> = ({
           </div>
         </div>
       )}
-      {isStoryOpen && (
-        // La ficha queda oculta (invisible) debajo; el recorrido se vuelve a hacer visible
-        // y no deja que sus clics lleguen al fondo que cierra la ficha.
-        <div className="visible cursor-default" onClick={(e) => e.stopPropagation()}>
-          <Suspense fallback={<div className="fixed inset-0 z-[80] bg-black" />}>
-            <LazyProjectStory project={project} onClose={closeStory} />
-          </Suspense>
-        </div>
-      )}
     </div>
+    {isStoryOpen && (
+      // Hermano de la ficha (no hijo): así no hereda su aria-hidden. El fundido va en este
+      // envoltorio, que no se remonta cuando el Suspense resuelve.
+      <div className="fixed inset-0 z-[80] animate-fade-in motion-reduce:animate-none print:hidden">
+        <Suspense fallback={<div className="fixed inset-0 z-[80] bg-black" />}>
+          <LazyProjectStory project={project} onClose={closeStory} />
+        </Suspense>
+      </div>
+    )}
+    </>
   );
 };

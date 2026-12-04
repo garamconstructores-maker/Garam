@@ -1,273 +1,224 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { ArrowLeft, ArrowRight, ArrowUpRight, Plus } from 'lucide-react';
+import React, { useEffect, useRef, useState } from 'react';
+import { ArrowUpRight } from 'lucide-react';
 import { SERVICES } from '../data/portfolioData';
 import { responsiveSrcSet } from '../utils/responsiveImage';
-import { FadeIn } from './MotionReveal';
+import { ChapterKicker } from './ChapterKicker';
+import { DisciplinesDeck } from './DisciplinesDeck';
 
 interface ServicesSectionProps {
   onSelectServiceForInquiry: (serviceTitle: string) => void;
 }
 
-/** Foto de una obra real del portafolio para cada disciplina (se indica la obra en la tarjeta). */
-const DISCIPLINE_MEDIA: Record<string, { image: string; obra: string }> = {
-  promocion: { image: '/obras/residencias-caroni/rc-01-fachada-voladizos.webp', obra: 'Residencias Caroní' },
-  gerencia: { image: '/obras/torre-el-rosal-p10/p10-01-lobby-nogal.webp', obra: 'Torre El Rosal · Piso 10' },
-  construccion: { image: '/obras/fendi/fendi-01-fachada-aerea.webp', obra: 'FENDI' },
-  remodelaciones: { image: '/obras/remanso-livita/rl-01-salon-principal.webp', obra: 'Remanso Livita' },
-  urbanismo: { image: '/obras/casa-blanca-galipan/cbg-01-panoramica-terrazas.webp', obra: 'Casa Blanca Galipán' },
-  'construccion-especializada': {
-    image: '/obras/urgencias-911-torre-europa/ue-01-recepcion-doble-altura.webp',
-    obra: 'Urgencias 9·11 Torre Europa',
-  },
+/** Las tres fases del método con la foto de una obra real del portafolio. */
+const PHASES: { id: string; image: string; obra: string }[] = [
+  { id: 'promocion', image: '/obras/residencias-caroni/rc-02-perspectiva-terrazas.webp', obra: 'Residencias Caroní' },
+  { id: 'gerencia', image: '/obras/torre-el-rosal-p10/p10-02-sala-juntas.webp', obra: 'Torre El Rosal · Piso 10' },
+  { id: 'construccion', image: '/obras/fendi/fendi-03-fachada-cristal.webp', obra: 'FENDI' },
+];
+
+const sentenceCase = (text: string) => {
+  const lower = text.toLocaleLowerCase('es');
+  return lower.charAt(0).toLocaleUpperCase('es') + lower.slice(1);
 };
 
-const toTitleCase = (text: string) =>
-  text.toLocaleLowerCase('es').replace(/(^|\s)(\p{L})/gu, (m) => m.toLocaleUpperCase('es'));
+const EASE = 'ease-garam';
 
 /**
- * Disciplinas técnicas como un mazo horizontal: se pasan con el dedo, arrastrando con el
- * ratón, con las flechas o con el teclado. Cada tarjeta se despliega para mostrar el alcance
- * y la consulta. Todo el texto sigue en el HTML (SEO), aunque esté plegado.
+ * Capítulo Servicios. En escritorio la sección queda fija mientras se baja: cada fase entra
+ * con su numeral grande, el texto línea a línea y la foto de su obra abriéndose como una cortina;
+ * una regla de plano marca el avance de 01 a 03. En móvil las fases se apilan con su foto.
+ * Debajo, el mazo de disciplinas. Todo el texto está en el HTML; el movimiento reducido
+ * se resuelve con variantes CSS.
  */
 export const ServicesSection: React.FC<ServicesSectionProps> = ({ onSelectServiceForInquiry }) => {
+  const phases = PHASES.map((p) => ({ ...p, service: SERVICES.find((s) => s.id === p.id)! })).filter(
+    (p) => p.service
+  );
   const trackRef = useRef<HTMLDivElement | null>(null);
-  const [openId, setOpenId] = useState<string | null>(null);
-  const [current, setCurrent] = useState(0);
-  const [progress, setProgress] = useState(0);
-  const drag = useRef<{ x: number; scroll: number; moved: boolean } | null>(null);
-
-  // Tarjeta visible y barra de avance según el desplazamiento horizontal.
-  const updateFromScroll = useCallback(() => {
-    const track = trackRef.current;
-    if (!track) return;
-    const max = track.scrollWidth - track.clientWidth;
-    setProgress(max > 0 ? track.scrollLeft / max : 0);
-    const cards = Array.from(track.querySelectorAll<HTMLElement>('[data-card]'));
-    const left = track.getBoundingClientRect().left;
-    let best = 0;
-    let bestDist = Infinity;
-    cards.forEach((card, i) => {
-      const d = Math.abs(card.getBoundingClientRect().left - left);
-      if (d < bestDist) {
-        bestDist = d;
-        best = i;
-      }
-    });
-    setCurrent(max > 0 && track.scrollLeft >= max - 4 ? cards.length - 1 : best);
-  }, []);
+  const rulerRef = useRef<HTMLSpanElement | null>(null);
+  const [active, setActive] = useState(0);
 
   useEffect(() => {
     const track = trackRef.current;
     if (!track) return;
-    updateFromScroll();
-    track.addEventListener('scroll', updateFromScroll, { passive: true });
-    window.addEventListener('resize', updateFromScroll);
+    let frame = 0;
+    const update = () => {
+      frame = 0;
+      const rect = track.getBoundingClientRect();
+      const range = rect.height - window.innerHeight;
+      const p = range > 0 ? Math.min(1, Math.max(0, -rect.top / range)) : 0;
+      rulerRef.current?.style.setProperty('--progress', String(p));
+      setActive(Math.min(phases.length - 1, Math.floor(p * phases.length)));
+    };
+    const onScroll = () => {
+      if (!frame) frame = requestAnimationFrame(update);
+    };
+    update();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll);
     return () => {
-      track.removeEventListener('scroll', updateFromScroll);
-      window.removeEventListener('resize', updateFromScroll);
+      cancelAnimationFrame(frame);
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', onScroll);
     };
-  }, [updateFromScroll]);
+  }, [phases.length]);
 
-  const goTo = (index: number) => {
+  const goTo = (i: number) => {
     const track = trackRef.current;
-    const card = track?.querySelectorAll<HTMLElement>('[data-card]')[index];
-    if (track && card) track.scrollTo({ left: card.offsetLeft - track.offsetLeft, behavior: 'smooth' });
-  };
-
-  // Arrastre con ratón en escritorio (en táctil el desplazamiento es nativo).
-  const onPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (e.pointerType !== 'mouse' || !trackRef.current) return;
-    drag.current = { x: e.clientX, scroll: trackRef.current.scrollLeft, moved: false };
-  };
-  const onPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
-    const d = drag.current;
-    const track = trackRef.current;
-    if (!d || !track) return;
-    const dx = e.clientX - d.x;
-    if (Math.abs(dx) > 6) {
-      if (!d.moved) {
-        d.moved = true;
-        track.style.scrollSnapType = 'none';
-        track.setPointerCapture(e.pointerId);
-      }
-      track.scrollLeft = d.scroll - dx;
-    }
-  };
-  const endDrag = () => {
-    const d = drag.current;
-    drag.current = null;
-    const track = trackRef.current;
-    if (!d?.moved || !track) return;
-    track.style.scrollSnapType = '';
-    // Evita que el clic que cierra el arrastre abra una tarjeta.
-    const block = (ev: Event) => {
-      ev.stopPropagation();
-      ev.preventDefault();
-    };
-    track.addEventListener('click', block, { capture: true, once: true });
-    window.setTimeout(() => track.removeEventListener('click', block, { capture: true }), 0);
-    goTo(current);
+    if (!track) return;
+    const range = track.offsetHeight - window.innerHeight;
+    const top = track.getBoundingClientRect().top + window.scrollY + (range * (i + 0.5)) / phases.length;
+    const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    window.scrollTo({ top, behavior: reduce ? 'auto' : 'smooth' });
   };
 
   return (
-    <section id="servicios" className="py-16 sm:py-24 bg-white border-b border-brand-stone font-sans overflow-hidden">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
-        <FadeIn direction="up">
-          <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
-            <div className="space-y-2 max-w-2xl">
-              <div className="text-xs font-semibold text-brand-muted tracking-widest uppercase">
-                Disciplinas técnicas
-              </div>
-              <h2 className="font-editorial text-4xl font-normal leading-tight tracking-tight text-brand-ink text-balance sm:text-5xl">
-                Alcance integral de obra.
-              </h2>
-            </div>
-
-            {/* Controles del mazo */}
-            <div className="flex items-center gap-4">
-              <span className="font-mono text-xs tabular-nums tracking-[0.14em] text-brand-muted" aria-live="polite">
-                {String(current + 1).padStart(2, '0')} / {String(SERVICES.length).padStart(2, '0')}
-              </span>
-              <div className="flex gap-2">
-                <button
-                  type="button"
-                  onClick={() => goTo(Math.max(current - 1, 0))}
-                  disabled={current === 0}
-                  aria-label="Disciplina anterior"
-                  className="flex size-11 items-center justify-center rounded-full border border-brand-stone text-brand-ink transition-colors hover:border-brand-ink disabled:opacity-35 disabled:hover:border-brand-stone cursor-pointer disabled:cursor-default"
-                >
-                  <ArrowLeft className="size-4" />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => goTo(Math.min(current + 1, SERVICES.length - 1))}
-                  disabled={current === SERVICES.length - 1}
-                  aria-label="Disciplina siguiente"
-                  className="flex size-11 items-center justify-center rounded-full border border-brand-stone text-brand-ink transition-colors hover:border-brand-ink disabled:opacity-35 disabled:hover:border-brand-stone cursor-pointer disabled:cursor-default"
-                >
-                  <ArrowRight className="size-4" />
-                </button>
-              </div>
-            </div>
+    <section
+      id="servicios"
+      aria-labelledby="metodo-titulo"
+      className="garam-band border-y border-[var(--brand-band-line)] py-20 font-sans sm:py-28"
+    >
+      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        <div className="grid gap-6 lg:grid-cols-12 lg:items-end">
+          <div className="space-y-6 lg:col-span-7">
+            <ChapterKicker number="02" label="Servicios" tone="band" />
+            <h2
+              id="metodo-titulo"
+              className="font-editorial text-4xl font-normal leading-[1.05] tracking-tight text-balance sm:text-6xl"
+            >
+              Del terreno <em className="text-[var(--brand-band-accent)]">a la entrega.</em>
+            </h2>
           </div>
-        </FadeIn>
+          <p className="max-w-md text-base leading-relaxed text-[var(--brand-band-muted)] lg:col-span-5 lg:justify-self-end">
+            Promoción, gerencia y construcción: del estudio de factibilidad a la entrega de la obra.
+          </p>
+        </div>
+      </div>
 
-        <div
-          ref={trackRef}
-          role="region"
-          aria-roledescription="carrusel"
-          aria-label="Disciplinas técnicas de GARAM"
-          tabIndex={0}
-          onPointerDown={onPointerDown}
-          onPointerMove={onPointerMove}
-          onPointerUp={endDrag}
-          onPointerCancel={endDrag}
-          className="-mx-4 flex snap-x snap-mandatory gap-4 overflow-x-auto scroll-px-4 px-4 pb-2 scrollbar-none [scrollbar-width:none] sm:-mx-6 sm:scroll-px-6 sm:px-6 lg:-mx-8 lg:scroll-px-8 lg:px-8 md:cursor-grab md:active:cursor-grabbing focus-visible:outline-offset-4"
-        >
-          {SERVICES.map((service, i) => {
-            const media = DISCIPLINE_MEDIA[service.id];
-            const open = openId === service.id;
-            const panelId = `disciplina-${service.id}`;
-            return (
-              <article
-                key={service.id}
-                data-card
-                aria-roledescription="tarjeta"
-                aria-label={`${i + 1} de ${SERVICES.length}: ${toTitleCase(service.title)}`}
-                className="group relative flex aspect-[4/5] w-[84%] shrink-0 snap-start flex-col justify-end overflow-hidden rounded-3xl bg-[#0d1527] text-white sm:w-[46%] lg:w-[31.5%]"
-              >
-                {media && (
-                  <img
-                    src={media.image}
-                    srcSet={responsiveSrcSet(media.image)}
-                    sizes="(min-width: 1024px) 32vw, (min-width: 640px) 46vw, 84vw"
-                    alt=""
-                    loading="lazy"
-                    decoding="async"
-                    draggable={false}
-                    className={`absolute inset-0 size-full object-cover transition-transform duration-[1200ms] ease-out ${
-                      open ? 'scale-[1.08]' : 'group-hover:scale-[1.04]'
-                    }`}
-                  />
-                )}
-                <div
-                  aria-hidden="true"
-                  className={`absolute inset-0 bg-gradient-to-t from-[#0d1527]/85 via-[#0d1527]/25 to-transparent transition-opacity duration-500 ${
-                    open ? 'opacity-100' : 'opacity-80'
-                  }`}
-                />
-
-                {media && (
-                  <span className="liquid-glass absolute left-4 top-4 rounded-full px-3 py-1 text-[11px] font-medium text-white/90">
-                    Obra: {media.obra}
-                  </span>
-                )}
-
-                {/* Panel de vidrio: título siempre visible; alcance y consulta al desplegar */}
-                <div className="liquid-glass relative m-3 rounded-2xl p-5">
-                  <h3 className="m-0">
+      {/* Recorrido fijo: 1 pantalla de scroll por fase en escritorio */}
+      <div ref={trackRef} className="mt-12 sm:mt-16 lg:mt-8 lg:h-[250vh]">
+        <div className="lg:sticky lg:top-0 lg:flex lg:h-screen lg:items-center">
+          <div className="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
+            {/* Regla de plano con el avance */}
+            <div className="mb-8 hidden items-center gap-6 lg:flex">
+              <div className="flex gap-6">
+                {phases.map((p, i) => (
                   <button
+                    key={p.id}
                     type="button"
-                    onClick={() => setOpenId(open ? null : service.id)}
-                    aria-expanded={open}
-                    aria-controls={panelId}
-                    className="flex w-full items-start justify-between gap-4 text-left cursor-pointer"
-                  >
-                    <span>
-                      <span className="block font-mono text-[11px] tracking-[0.18em] text-[#d6b28d]">{service.number}</span>
-                      <span className="mt-1 block font-editorial text-2xl font-normal leading-tight sm:text-[1.7rem]">
-                        {toTitleCase(service.title)}
-                      </span>
-                      <span className="mt-1.5 block font-sans text-sm leading-snug text-white/80">{service.description}</span>
-                    </span>
-                    <span
-                      aria-hidden="true"
-                      className={`mt-1 flex size-8 shrink-0 items-center justify-center rounded-full border border-white/30 transition-transform duration-300 ${
-                        open ? 'rotate-45' : ''
-                      }`}
-                    >
-                      <Plus className="size-4" />
-                    </span>
-                  </button>
-                  </h3>
-
-                  <div
-                    id={panelId}
-                    className={`grid transition-[grid-template-rows] duration-500 ease-out ${
-                      open ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]'
+                    onClick={() => goTo(i)}
+                    aria-label={`Ir a la fase ${p.service.number}: ${sentenceCase(p.service.title)}`}
+                    className={`cursor-pointer font-mono text-xs tabular-nums tracking-[0.18em] transition-colors duration-300 motion-reduce:transition-none ${
+                      i === active ? 'text-[var(--brand-band-accent)]' : 'text-[var(--brand-band-muted)] hover:text-[var(--brand-band-ink)]'
                     }`}
                   >
-                    <div className={`overflow-hidden ${open ? 'visible' : 'invisible'}`}>
-                      <ul className="mt-4 flex flex-wrap gap-1.5 border-t border-white/20 pt-4">
-                        {service.scopeItems.map((item) => (
-                          <li key={item} className="rounded-full bg-white/12 px-2.5 py-1 text-[11px] leading-snug text-white/90">
-                            {item}
+                    {p.service.number}
+                  </button>
+                ))}
+              </div>
+              <div
+                aria-hidden="true"
+                className="relative h-3 flex-1 border-x border-[var(--brand-band-line)] bg-[repeating-linear-gradient(90deg,var(--brand-band-line)_0_1px,transparent_1px_10%)] bg-[length:100%_6px] bg-bottom bg-no-repeat"
+              >
+                <span className="absolute inset-x-0 bottom-0 h-px bg-[var(--brand-band-line)]" />
+                <span
+                  ref={rulerRef}
+                  className="absolute inset-x-0 bottom-0 h-0.5 origin-left bg-[var(--brand-band-accent)]"
+                  style={{ transform: 'scaleX(var(--progress, 0))' }}
+                />
+              </div>
+            </div>
+
+            <ol className="relative space-y-16 sm:space-y-20 lg:h-[min(68vh,620px)] lg:space-y-0">
+              {phases.map((p, i) => {
+                const on = i === active;
+                const s = p.service;
+                // Texto línea a línea: cada bloque entra con un pequeño retraso.
+                const line = (delay: string) =>
+                  `transition-[opacity,transform] duration-700 ${EASE} motion-reduce:transition-none ${
+                    on ? 'lg:translate-y-0 lg:opacity-100' : 'lg:translate-y-6 lg:opacity-0'
+                  } ${on ? delay : ''}`;
+                return (
+                  <li
+                    key={p.id}
+                    className={`grid gap-8 lg:absolute lg:inset-0 lg:grid-cols-12 lg:gap-12 ${
+                      on ? '' : 'lg:pointer-events-none'
+                    }`}
+                  >
+                    <div className="flex flex-col justify-center lg:col-span-5">
+                      <div
+                        aria-hidden="true"
+                        className={`font-editorial text-7xl leading-none tracking-tighter lining-nums text-[var(--brand-band-accent)] lg:text-[9rem] ${line('delay-0')}`}
+                      >
+                        {s.number}
+                      </div>
+                      <h3
+                        className={`mt-4 font-editorial text-3xl font-normal leading-tight tracking-tight sm:text-5xl ${line('lg:delay-75')}`}
+                      >
+                        {sentenceCase(s.title)}
+                      </h3>
+                      <p className={`mt-3 max-w-md text-base leading-relaxed text-[var(--brand-band-muted)] ${line('lg:delay-150')}`}>
+                        {s.description}
+                      </p>
+                      <ul className="mt-6 max-w-md border-t border-[var(--brand-band-line)]">
+                        {s.scopeItems.map((item, j) => (
+                          <li
+                            key={item}
+                            className={`flex gap-4 border-b border-[var(--brand-band-line)] py-2.5 text-sm leading-snug ${line(
+                              ['lg:delay-200', 'lg:delay-300', 'lg:delay-[400ms]', 'lg:delay-500', 'lg:delay-[600ms]'][j] ?? 'lg:delay-700'
+                            )}`}
+                          >
+                            <span className="font-mono text-xs tabular-nums text-[var(--brand-band-muted)]">
+                              {s.number}.{j + 1}
+                            </span>
+                            <span>{item}</span>
                           </li>
                         ))}
                       </ul>
                       <button
                         type="button"
-                        onClick={() => onSelectServiceForInquiry(service.title)}
-                        className="liquid-glass liquid-glass--copper mt-4 inline-flex min-h-10 items-center gap-2 rounded-full px-4 text-xs font-semibold text-white cursor-pointer"
+                        onClick={() => onSelectServiceForInquiry(s.title)}
+                        className={`mt-5 inline-flex min-h-10 cursor-pointer items-center gap-2 self-start text-sm font-semibold text-[var(--brand-band-accent)] underline-offset-4 hover:underline ${line('lg:delay-700')}`}
                       >
-                        Consultar esta disciplina
-                        <ArrowUpRight aria-hidden="true" className="size-3.5" />
+                        Consultar {s.title.toLocaleLowerCase('es')}
+                        <ArrowUpRight aria-hidden="true" className="size-4" />
                       </button>
                     </div>
-                  </div>
-                </div>
-              </article>
-            );
-          })}
-        </div>
 
-        {/* Barra de avance del mazo */}
-        <div aria-hidden="true" className="h-[2px] w-full overflow-hidden rounded-full bg-brand-stone">
-          <div
-            className="h-full origin-left bg-brand-ink transition-transform duration-200 dark:bg-brand-copper"
-            style={{ transform: `scaleX(${Math.max(progress, 1 / SERVICES.length)})` }}
-          />
+                    {/* Foto de la obra: se abre como una cortina al entrar la fase */}
+                    <figure className="-order-1 lg:order-none lg:col-span-7">
+                      <div
+                        className={`relative aspect-[4/3] overflow-hidden rounded-[2px] transition-[clip-path] duration-1000 ${EASE} motion-reduce:transition-none lg:aspect-auto lg:h-full ${
+                          on ? 'lg:[clip-path:inset(0_0_0_0)]' : i < active ? 'lg:[clip-path:inset(0_0_100%_0)]' : 'lg:[clip-path:inset(100%_0_0_0)]'
+                        }`}
+                      >
+                        <img
+                          src={p.image}
+                          srcSet={responsiveSrcSet(p.image)}
+                          sizes="(min-width: 1024px) 56vw, 100vw"
+                          alt={`${sentenceCase(s.title)}: ${p.obra}`}
+                          loading="lazy"
+                          decoding="async"
+                          className={`size-full object-cover transition-transform duration-[1400ms] ${EASE} motion-reduce:transition-none ${
+                            on ? 'lg:scale-100' : 'lg:scale-110'
+                          }`}
+                        />
+                        <figcaption className="absolute bottom-3 left-3 rounded-full bg-black/45 px-3 py-1 font-mono text-[11px] uppercase tracking-[0.16em] text-white backdrop-blur-sm">
+                          Obra: {p.obra}
+                        </figcaption>
+                      </div>
+                    </figure>
+                  </li>
+                );
+              })}
+            </ol>
+          </div>
         </div>
+      </div>
+
+      {/* Mazo visual con todas las disciplinas */}
+      <div className="mx-auto mt-20 max-w-7xl px-4 sm:mt-28 sm:px-6 lg:px-8">
+        <DisciplinesDeck onSelectServiceForInquiry={onSelectServiceForInquiry} />
       </div>
     </section>
   );
