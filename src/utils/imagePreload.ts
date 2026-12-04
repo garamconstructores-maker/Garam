@@ -18,7 +18,6 @@ interface NetworkInformationLike {
 }
 
 const preloadPromiseCache = new Map<string, Promise<boolean>>();
-const preloadedSuccessSet = new Set<string>();
 
 function isDataSaverActive(): boolean {
   if (typeof navigator === 'undefined') return false;
@@ -179,10 +178,6 @@ export function preloadImage(
     const finish = (ok: boolean) => {
       if (settled) return;
       settled = true;
-      if (ok) {
-        preloadedSuccessSet.add(targetUrl);
-        preloadedSuccessSet.add(normalizedUrl);
-      }
       resolve(ok);
     };
 
@@ -267,17 +262,4 @@ export async function preloadFeaturedProjects(
   );
 
   return featuredUrls;
-}
-
-export function isImagePreloaded(url: string): boolean {
-  const trimmed = url.trim();
-  return (
-    preloadedSuccessSet.has(trimmed) ||
-    preloadedSuccessSet.has(resolvePreferredCatalogUrl(trimmed))
-  );
-}
-
-export function resetPreloadCache(): void {
-  preloadPromiseCache.clear();
-  preloadedSuccessSet.clear();
 }

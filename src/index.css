@@ -415,11 +415,6 @@ html.dark .garam-glass-button--primary:hover {
   .garam-header-logo {
     animation: none;
   }
-
-  .midnight-navy-skeleton-sweep {
-    display: none;
-    animation: none !important;
-  }
 }
 
 @layer utilities {
@@ -543,44 +538,6 @@ html.dark .garam-glass-button--primary:hover {
   }
 }
 
-@keyframes garam-navy-skeleton-sweep {
-  0% {
-    transform: translate3d(-110%, 0, 0);
-  }
-  100% {
-    transform: translate3d(110%, 0, 0);
-  }
-}
-
-.midnight-navy-skeleton {
-  background-color: #0d1527;
-  background-image:
-    radial-gradient(circle at 80% 18%, rgba(223, 159, 100, 0.08), transparent 52%),
-    linear-gradient(155deg, #0d1527 0%, #132038 54%, #1a2b4a 100%);
-}
-
-.midnight-navy-skeleton__grid {
-  background-image:
-    linear-gradient(rgba(158, 176, 206, 0.045) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(158, 176, 206, 0.045) 1px, transparent 1px);
-  background-size: 48px 48px;
-}
-
-.midnight-navy-skeleton-sweep {
-  background: linear-gradient(
-    105deg,
-    transparent 0%,
-    rgba(26, 43, 74, 0.16) 28%,
-    rgba(36, 56, 92, 0.52) 47%,
-    rgba(223, 159, 100, 0.1) 52%,
-    rgba(36, 56, 92, 0.44) 57%,
-    rgba(26, 43, 74, 0.14) 74%,
-    transparent 100%
-  );
-  will-change: transform;
-  animation: garam-navy-skeleton-sweep 1.85s cubic-bezier(0.4, 0, 0.2, 1) infinite;
-}
-
 @media print {
   @page {
     size: A4 portrait;
@@ -603,15 +560,6 @@ html.dark .garam-glass-button--primary:hover {
 
 @utility animate-slide-left {
   animation: garam-ui-slide-left 0.28s cubic-bezier(0.16, 1, 0.3, 1) both;
-}
-
-@keyframes garam-marquee {
-  from { transform: translateX(0); }
-  to { transform: translateX(-50%); }
-}
-
-@utility animate-marquee {
-  animation: garam-marquee 28s linear infinite;
 }
 
 /* Movimiento común de GARAM: una sola curva para toda la web. */

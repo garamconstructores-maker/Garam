@@ -4,7 +4,7 @@ import { PROJECTS } from '../data/portfolioData';
 import { getZoneLabel } from '../data/projectZones';
 import { Project } from '../types/portfolio';
 import { ProjectsIndexView } from './ProjectsIndexView';
-import { ProjectsGalleryView } from './ProjectsGalleryView';
+import { ProjectsShowcaseView } from './ProjectsShowcaseView';
 import { ProjectsMapView } from './ProjectsMapView';
 
 interface ProjectsCatalogProps {
@@ -216,7 +216,7 @@ export const ProjectsCatalog: React.FC<ProjectsCatalogProps> = ({
             onPrefetchProject={onPrefetchProject}
           />
         ) : view === 'galeria' ? (
-          <ProjectsGalleryView
+          <ProjectsShowcaseView
             key={filterKey}
             projects={filtered}
             onSelectProject={onSelectProject}
