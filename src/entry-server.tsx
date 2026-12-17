@@ -19,3 +19,5 @@ export function render(projectId?: string): string {
 
 export const contentErrors = (): string[] => validateContent(PROJECTS, SERVICES);
 export const contentMedia = () => mediaPaths(PROJECTS);
+/** Dominio de medios (R2) de donde salen los videos en producción; vacío si se sirven desde public/. */
+export { MEDIA_BASE_URL as mediaBaseUrl } from './config';

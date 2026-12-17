@@ -8,7 +8,7 @@
   "display": "standalone",
   "orientation": "portrait-primary",
   "background_color": "#f6f3ed",
-  "theme_color": "#25225a",
+  "theme_color": "#312e5f",
   "categories": ["business", "lifestyle", "architecture"],
   "icons": [
     {

@@ -1,6 +1,7 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { Sparkles, X, Send, Bot, User } from 'lucide-react';
 import { useAccessibleDialog } from '../hooks/useAccessibleDialog';
+import { PROJECTS } from '../data/portfolioData';
 
 interface AiConsultantDrawerProps {
   isOpen: boolean;
@@ -22,7 +23,7 @@ export const AiConsultantDrawer: React.FC<AiConsultantDrawerProps> = ({
   const [messages, setMessages] = useState<ChatMessage[]>([
     {
       role: 'assistant',
-      text: 'Bienvenido a GARAM Constructores. Soy su Asesor Técnico y Arquitectónico. Puedo orientarle sobre nuestras 11 obras documentadas, normativas de urbanismo en Galipán y Altamira, especificaciones de concreto visto, acabados de lujo o metodología de gerencia de proyectos. ¿En qué obra o requerimiento técnico desea profundizar?',
+      text: `Bienvenido a GARAM Constructores. Soy su Asesor Técnico y Arquitectónico. Puedo orientarle sobre nuestras ${PROJECTS.length} obras documentadas, normativas de urbanismo en Galipán y Altamira, especificaciones de concreto visto, acabados de lujo o metodología de gerencia de proyectos. ¿En qué obra o requerimiento técnico desea profundizar?`,
       time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
     },
   ]);
@@ -139,7 +140,7 @@ export const AiConsultantDrawer: React.FC<AiConsultantDrawerProps> = ({
               <Sparkles className="w-4 h-4" />
             </div>
             <div>
-              <div className="text-[10px] font-semibold tracking-wider text-brand-muted uppercase">
+              <div className="text-xs font-semibold tracking-wider text-brand-muted uppercase">
                 GARAM ASESOR TÉCNICO
               </div>
               <h2 id="consultant-drawer-title" className="font-editorial text-xl font-normal text-brand-ink">
@@ -187,7 +188,7 @@ export const AiConsultantDrawer: React.FC<AiConsultantDrawerProps> = ({
                   {msg.text}
                 </div>
                 <div
-                  className={`text-[9px] text-right pt-1 ${
+                  className={`text-xs text-right pt-1 ${
                     msg.role === 'user' ? 'opacity-75' : 'text-brand-muted'
                   }`}
                 >
@@ -217,7 +218,7 @@ export const AiConsultantDrawer: React.FC<AiConsultantDrawerProps> = ({
 
         {/* Quick Prompts */}
         <div className="p-3 bg-brand-paper border-t border-brand-stone shrink-0">
-          <div className="text-[10px] font-semibold text-brand-muted uppercase mb-2">
+          <div className="text-xs font-semibold text-brand-muted uppercase mb-2">
             Consultas rápidas:
           </div>
           <div className="flex flex-wrap gap-1.5">
@@ -226,7 +227,7 @@ export const AiConsultantDrawer: React.FC<AiConsultantDrawerProps> = ({
                 key={i}
                 type="button"
                 onClick={() => handleSendMessage(qp)}
-                className="px-3 py-1 bg-white hover:bg-brand-ink hover:text-white border border-brand-stone rounded-md text-[11px] text-brand-ink transition-all text-left cursor-pointer"
+                className="px-3 py-1 bg-white hover:bg-brand-ink hover:text-white border border-brand-stone rounded-md text-xs text-brand-ink transition-all text-left cursor-pointer"
               >
                 {qp}
               </button>
@@ -262,7 +263,7 @@ export const AiConsultantDrawer: React.FC<AiConsultantDrawerProps> = ({
             </button>
           </form>
 
-          <div className="flex items-center justify-between text-[10px] text-brand-muted pt-1 px-1">
+          <div className="flex items-center justify-between text-xs text-brand-muted pt-1 px-1">
             <span>GARAM Consultor Técnico</span>
             <button
               type="button"

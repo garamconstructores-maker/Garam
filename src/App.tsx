@@ -1,19 +1,16 @@
 import React, { Suspense, lazy, useState, useEffect, useCallback } from 'react';
 import { Header } from './components/Header';
 import { HomepageHero } from './components/HomepageHero';
-import { CorporateProfile } from './components/CorporateProfile';
 import { ServicesSection } from './components/ServicesSection';
 import { ProjectsCatalog } from './components/ProjectsCatalog';
-import { TerritoryMapSection } from './components/TerritoryMapSection';
+import { BeforeAfterSpread } from './components/BeforeAfterSpread';
 import { Footer } from './components/Footer';
-import { ScrollProgressBar } from './components/ScrollProgressBar';
 import { ProjectDetailModal } from './components/ProjectDetailModal';
 import { useTheme } from './hooks/useTheme';
 import { PROJECTS } from './data/portfolioData';
 import { projectIdFromPath, projectPath } from './data/routes';
 import { HOME_TITLE, projectPageMeta } from './data/seo';
 import { Project } from './types/portfolio';
-import { preloadFeaturedProjects } from './utils/imagePreload';
 import { cacheVisitedProject } from './utils/offlineImageCache';
 import { slugify, track } from './utils/track';
 
@@ -55,14 +52,17 @@ interface AppProps {
 }
 
 export default function App({ initialProjectId = null }: AppProps) {
-  const [selectedProject, setSelectedProject] = useState<Project | null>(
-    () => findProject(initialProjectId) ?? findProjectFromUrl()
-  );
+  // Solo la obra que conoce el prerender: así el primer render coincide con el HTML del servidor.
+  const [selectedProject, setSelectedProject] = useState<Project | null>(() => findProject(initialProjectId));
   const [isInquiryOpen, setIsInquiryOpen] = useState<boolean>(false);
   const [inquiryOrigin, setInquiryOrigin] = useState<string>('sitio');
   const [selectedServiceForInquiry, setSelectedServiceForInquiry] = useState<string | undefined>(undefined);
   const [isAiConsultantOpen, setIsAiConsultantOpen] = useState<boolean>(false);
   const { isDark, toggleTheme } = useTheme();
+  // Los widgets lazy (aviso sin conexión y concierge) solo se montan en el cliente:
+  // renderToString no resuelve lazy y el cliente tendría que rehacer el Suspense (error #419).
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
 
   const syncProjectToUrl = useCallback((project: Project | null, mode: 'push' | 'replace' = 'push') => {
     if (typeof window === 'undefined') return;
@@ -104,17 +104,23 @@ export default function App({ initialProjectId = null }: AppProps) {
     setIsAiConsultantOpen(false);
   }, [syncProjectToUrl]);
 
-  // Preload primary featured images for the first three catalog projects
-  useEffect(() => {
-    void preloadFeaturedProjects(PROJECTS, 3);
-  }, []);
-
   // Persist visited project metadata & photography into IndexedDB for offline reading
   useEffect(() => {
     if (!selectedProject) return;
     track('ficha_abierta', `ficha:${selectedProject.id}`);
     void cacheVisitedProject(selectedProject);
   }, [selectedProject]);
+
+  // Enlace heredado /?obra=<id>: se abre la ficha tras hidratar y la URL pasa a /proyectos/<id>/.
+  useEffect(() => {
+    if (initialProjectId) return;
+    const project = findProject(new URLSearchParams(window.location.search).get('obra'));
+    if (project) {
+      setSelectedProject(project);
+      syncProjectToUrl(project, 'replace');
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   // Sync browser back/forward navigation with /proyectos/<id>/ or ?obra=<id>
   useEffect(() => {
@@ -156,9 +162,11 @@ export default function App({ initialProjectId = null }: AppProps) {
   return (
     <div className="min-h-screen overflow-x-clip bg-brand-paper text-brand-ink flex flex-col font-sans selection:bg-brand-copper selection:text-white transition-colors duration-300">
       {/* Offline Banner Notification */}
-      <Suspense fallback={null}>
-        <LazyOfflineIndicator onSelectProject={handleOpenProject} />
-      </Suspense>
+      {mounted && (
+        <Suspense fallback={null}>
+          <LazyOfflineIndicator onSelectProject={handleOpenProject} />
+        </Suspense>
+      )}
 
       {/* Skip Navigation Link for Keyboard & Screen Reader Users */}
       <a
@@ -168,15 +176,9 @@ export default function App({ initialProjectId = null }: AppProps) {
         Saltar al contenido principal
       </a>
 
-      {/* Top Viewport Scroll Progress Bar */}
-      <ScrollProgressBar />
-
       {/* Top Header Navigation */}
       <Header
         onOpenInquiry={() => openInquiry('header')}
-        onToggleAiConsultant={() => {
-          setIsAiConsultantOpen((prev) => !prev);
-        }}
         onDismissAll={dismissAllModals}
         isDark={isDark}
         onToggleTheme={toggleTheme}
@@ -194,17 +196,15 @@ export default function App({ initialProjectId = null }: AppProps) {
           isPageHeading={!selectedProject}
         />
 
-        {/* Projects Catalog Section (Dual View: Cuadrícula + Índice) */}
+        {/* 01 · Obras: Índice, Galería y Mapa con filtros compartidos */}
         <ProjectsCatalog onSelectProject={handleOpenProject} />
 
-        {/* Interactive Territorial Presence Map (Caracas & Galipán) */}
-        <TerritoryMapSection onSelectProject={handleOpenProject} />
+        {/* Doble página antes/después de FENDI (banda navy) */}
+        <BeforeAfterSpread onSelectProject={handleOpenProject} />
 
-        {/* Services Section (Compact Editorial Index) */}
+        {/* 02 · Método: banda navy sin fotos (fases y especialidades) */}
         <ServicesSection onSelectServiceForInquiry={handleSelectServiceForInquiry} />
 
-        {/* Corporate Profile & Approach (Concise Synthesis) */}
-        <CorporateProfile />
       </main>
 
       {/* Footer */}
@@ -244,14 +244,16 @@ export default function App({ initialProjectId = null }: AppProps) {
       )}
 
       {/* Floating VIP Concierge & WhatsApp Lead Capture Widget */}
-      <Suspense fallback={null}>
-        <LazyVipConciergeWidget
-          onOpenInquiry={() => openInquiry('concierge')}
-          onOpenAiConsultant={() => {
-            setIsAiConsultantOpen(true);
-          }}
-        />
-      </Suspense>
+      {mounted && (
+        <Suspense fallback={null}>
+          <LazyVipConciergeWidget
+            onOpenInquiry={() => openInquiry('concierge')}
+            onOpenAiConsultant={() => {
+              setIsAiConsultantOpen(true);
+            }}
+          />
+        </Suspense>
+      )}
     </div>
   );
 }

@@ -65,7 +65,7 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({
           >
             <div className="flex items-start justify-between gap-4 border-b border-brand-stone pb-4">
               <div>
-                <div className="text-[11px] font-semibold uppercase tracking-widest text-brand-copper">
+                <div className="text-xs font-semibold uppercase tracking-widest text-brand-copper">
                   MODO DOSSIER OFFLINE
                 </div>
                 <h3 id="pwa-install-guide-title" className="font-editorial text-2xl sm:text-3xl font-normal text-brand-ink mt-1">

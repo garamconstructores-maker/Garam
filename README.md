@@ -6,18 +6,20 @@ El sitio presenta las obras de la empresa, permite solicitar una cotización y r
 
 ## Funcionalidades
 
-- **Portafolio de 11 obras** con portada rotatoria al pasar el mouse, filtros por categoría y estado, y búsqueda.
-- **Ficha de obra** con galería por etapas (diseño, proceso de obra, recorrido) y visor a alta resolución.
+- **Portada en capítulos:** Hero → Obras → Antes y después → Servicios → Contacto.
+- **Portafolio de 13 obras** en tres vistas (Galería, Índice y Mapa), con filtros por tipología, "Con video" y búsqueda.
+- **Servicios:** las tres fases del método fijas al hacer scroll, con la foto de su obra, y un mazo con las demás disciplinas.
+- **Ficha de obra** con galería por etapas (diseño, proceso de obra, recorrido), recorrido tipo historia por capítulos y visor a alta resolución.
 - **Solicitud de cotización:** guarda el prospecto y entrega una referencia `GARAM-XXXXXXXX`.
 - **Asesor con IA** (Google Gemini) sobre la empresa y sus obras.
-- **Botón flotante de WhatsApp** y acceso a secciones de servicios y perfil corporativo.
+- **Botón flotante de WhatsApp.**
 - **Exportación de prospectos** (CSV o JSON) para administración, protegida por clave.
 
 ## Tecnología
 
 | Capa | Herramientas |
 |---|---|
-| Frontend | React 19, Vite 8, Tailwind CSS 4, Framer Motion, lucide-react |
+| Frontend | React 19, Vite 8, Tailwind CSS 4, lucide-react; Framer Motion solo en el formulario de cotización (carga diferida). Fuentes propias con Fontsource, sin Google Fonts |
 | Backend | Express (`src/server/app.ts`) en un Worker de Cloudflare, express-rate-limit, Zod |
 | Datos | Cloudflare D1 (SQLite) con Drizzle ORM; migraciones en `migrations/` |
 | IA | `@google/genai` (Gemini) |
@@ -106,7 +108,13 @@ Para agregar medios de una obra, sigue la guía en [docs/MEDIOS.md](docs/MEDIOS.
 2. Ejecuta `node scripts/procesar-medios.mjs`.
 3. Revisa la ficha de la obra con `npm run dev`.
 
-Los originales y los videos comprimidos no se suben a git. Los videos deben alojarse en un servicio externo antes de publicarse.
+Los originales y los videos comprimidos no se suben a git. Los videos se sirven desde el dominio de medios en R2 (`VITE_MEDIA_BASE_URL`); sin esa variable, en local se cargan desde `public/`.
+
+## Animación
+
+- Una sola curva de animación en toda la web (utilidad `ease-garam` en `src/index.css`).
+- Gesto "cortina": las fotos grandes con el atributo `data-curtain` se abren de abajo arriba al entrar en pantalla (`src/utils/curtain.ts`, iniciado en `src/main.tsx`). Sin JavaScript o con movimiento reducido se ven enteras.
+- Todo el texto está en el HTML prerenderizado; el movimiento reducido se resuelve con variantes CSS (`motion-reduce:`) para que la hidratación coincida.
 
 ## Contenido y SEO
 

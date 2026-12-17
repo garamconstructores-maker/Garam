@@ -1,4 +1,7 @@
-import React, { Suspense, lazy, useState, useEffect, useRef, useCallback } from 'react';
+import React, { Suspense, lazy, useState, useEffect, useLayoutEffect, useRef, useCallback } from 'react';
+
+// useLayoutEffect en el navegador (antes del primer pintado) y useEffect en SSR.
+const useIsomorphicLayoutEffect = typeof window !== 'undefined' ? useLayoutEffect : useEffect;
 import { Project } from '../types/portfolio';
 import { PROJECTS } from '../data/portfolioData';
 import { projectPath } from '../data/routes';
@@ -10,7 +13,9 @@ import { ResponsivePicture } from './ResponsivePicture';
 const LazyBeforeAfterSlider = lazy(() =>
   import('./BeforeAfterSlider').then((module) => ({ default: module.BeforeAfterSlider }))
 );
-import { motion, AnimatePresence } from 'framer-motion';
+const LazyProjectStory = lazy(() =>
+  import('./ProjectStory').then((module) => ({ default: module.ProjectStory }))
+);
 import {
   X,
   Maximize2,
@@ -27,9 +32,15 @@ import {
   Check,
   Play,
   ArrowUpRight,
+  Film,
 } from 'lucide-react';
+import { track } from '../utils/track';
 import { useAccessibleDialog } from '../hooks/useAccessibleDialog';
-import { useReducedMotion } from '../hooks/useReducedMotion';
+
+// Entradas sobrias por CSS. Solo con motion-safe: con movimiento reducido no hay animación.
+const ENTER_FROM_RIGHT = 'motion-safe:animate-[garam-ui-slide-left_0.26s_cubic-bezier(0.22,1,0.36,1)_both]';
+const ENTER_FROM_LEFT = 'motion-safe:animate-[garam-ui-slide-right_0.26s_cubic-bezier(0.22,1,0.36,1)_both]';
+const CROSSFADE = 'motion-safe:animate-[garam-ui-fade-in_0.28s_cubic-bezier(0.22,1,0.36,1)_both]';
 
 interface ProjectDetailModalProps {
   project: Project | null;
@@ -45,12 +56,23 @@ export const ProjectDetailModal: React.FC<ProjectDetailModalProps> = ({
   onClose,
 }) => {
   const [activeMediaIdx, setActiveMediaIdx] = useState(0);
-  const [activeStage, setActiveStage] = useState<string | null>(null);
   const [isLightboxOpen, setIsLightboxOpen] = useState(false);
   const [zoomLevel, setZoomLevel] = useState(1);
-  const [slideDirection, setSlideDirection] = useState<1 | -1>(1);
+  // 0 = sin entrada (apertura); 1/-1 = la obra nueva entra por la derecha/izquierda.
+  const [slideDirection, setSlideDirection] = useState<0 | 1 | -1>(0);
+  // El comparador antes/después es lazy: renderToString no lo resuelve (error #419), así que
+  // en el servidor y en el primer render se muestra su marco estático y se carga tras montar.
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
   const [linkCopied, setLinkCopied] = useState(false);
-  const shouldReduceMotion = useReducedMotion();
+  // Al elegir una obra se abre directamente el recorrido (story scroll) a pantalla completa.
+  // Empieza cerrado igual que el HTML prerenderizado (SEO) y se abre antes del primer pintado.
+  const [isStoryOpen, setIsStoryOpen] = useState(false);
+  useIsomorphicLayoutEffect(() => {
+    if (!project) return;
+    setIsStoryOpen(true);
+    track('recorrido_abierto', `ficha:${project.id}`);
+  }, [project?.id]);
 
   const modalRef = useRef<HTMLDivElement | null>(null);
   const lightboxRef = useRef<HTMLDivElement | null>(null);
@@ -62,10 +84,11 @@ export const ProjectDetailModal: React.FC<ProjectDetailModalProps> = ({
 
   useEffect(() => {
     setActiveMediaIdx(0);
-    setActiveStage(null);
     setIsLightboxOpen(false);
     setZoomLevel(1);
     setLinkCopied(false);
+    // Al cerrar la ficha, la próxima apertura entra sin desplazamiento.
+    if (!project) setSlideDirection(0);
   }, [project?.id]);
 
   const closeLightbox = useCallback(() => {
@@ -73,7 +96,19 @@ export const ProjectDetailModal: React.FC<ProjectDetailModalProps> = ({
     setZoomLevel(1);
   }, []);
 
-  useAccessibleDialog(Boolean(project) && !isLightboxOpen, modalRef, onClose);
+  const openStory = useCallback(() => {
+    setIsLightboxOpen(false);
+    setIsStoryOpen(true);
+    if (project) track('recorrido_abierto', `ficha:${project.id}`);
+  }, [project]);
+
+  // Cerrar el recorrido cierra la obra y vuelve al portafolio.
+  const closeStory = useCallback(() => {
+    setIsStoryOpen(false);
+    onClose();
+  }, [onClose]);
+
+  useAccessibleDialog(Boolean(project) && !isLightboxOpen && !isStoryOpen, modalRef, onClose);
   useAccessibleDialog(Boolean(project) && isLightboxOpen, lightboxRef, closeLightbox);
 
   const currentProjectIndex = project
@@ -117,19 +152,13 @@ export const ProjectDetailModal: React.FC<ProjectDetailModalProps> = ({
     }
   }, [project]);
 
-  const stages = Array.from(
-    new Set((project?.gallery ?? []).map((media) => media.stage).filter(Boolean))
-  ) as string[];
-  const visibleGallery = project
-    ? activeStage
-      ? project.gallery.filter((media) => media.stage === activeStage)
-      : project.gallery
-    : [];
+  const visibleGallery = project?.gallery ?? [];
 
   // Keyboard arrows navigation within gallery / lightbox
   useEffect(() => {
     if (!project || visibleGallery.length === 0) return;
     const handleKeyDown = (e: KeyboardEvent) => {
+      if (isStoryOpen) return;
       if (e.key === 'ArrowRight') {
         setActiveMediaIdx((prev) => (prev + 1) % visibleGallery.length);
         setZoomLevel(1);
@@ -140,7 +169,7 @@ export const ProjectDetailModal: React.FC<ProjectDetailModalProps> = ({
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isLightboxOpen, project, visibleGallery.length]);
+  }, [isLightboxOpen, isStoryOpen, project, visibleGallery.length]);
 
   if (!project) return null;
 
@@ -195,13 +224,27 @@ export const ProjectDetailModal: React.FC<ProjectDetailModalProps> = ({
     }
   };
 
+  // Marco estático del comparador (servidor, primer render y carga del chunk): misma altura.
+  const sliderPlaceholder = (
+    <div className="space-y-3">
+      <div className="aspect-[4/3] w-full rounded-[2px] border border-brand-stone bg-[#060a14] sm:aspect-[16/9]" />
+      {activeMedia?.caption && (
+        <p className="text-xs leading-relaxed text-brand-muted">{activeMedia.caption}</p>
+      )}
+    </div>
+  );
+
   const projectNum = String(currentProjectIndex >= 0 ? currentProjectIndex + 1 : 1).padStart(2, '0');
   const totalProjectsStr = String(PROJECTS.length).padStart(2, '0');
 
   return (
+    <>
     <div
       onClick={onClose}
-      className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 lg:p-5 bg-[#0d1527]/42 backdrop-blur-xl overflow-y-auto animate-fade-in font-sans cursor-pointer print:hidden"
+      // Con el recorrido abierto, la ficha queda oculta e inerte; el recorrido es su hermano.
+      aria-hidden={isStoryOpen || undefined}
+      inert={isStoryOpen || undefined}
+      className={`${isStoryOpen ? 'invisible ' : ''}fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 lg:p-5 bg-[#0d1527]/42 backdrop-blur-xl overflow-y-auto animate-fade-in font-sans cursor-pointer print:hidden`}
     >
       <div
         ref={modalRef}
@@ -217,11 +260,11 @@ export const ProjectDetailModal: React.FC<ProjectDetailModalProps> = ({
         {/* Translucent iOS Liquid Glass Top Bar */}
         <div className="shrink-0 z-20 flex items-center justify-between gap-3 px-4 sm:px-6 py-2.5 border-b border-black/[0.07] dark:border-white/12 bg-white/35 dark:bg-white/[0.04]">
           <div className="flex items-center gap-2.5 min-w-0">
-            <span className="font-mono text-[11px] tracking-[0.14em] text-brand-copper font-semibold tabular-nums shrink-0">
+            <span className="font-mono text-xs tracking-[0.1em] text-brand-copper font-semibold tabular-nums shrink-0">
               {projectNum} / {totalProjectsStr}
             </span>
             <span aria-hidden="true" className="h-3 w-px bg-brand-stone shrink-0" />
-            <span className="font-mono text-[11px] uppercase tracking-[0.14em] text-brand-ink truncate">
+            <span className="font-mono text-xs uppercase tracking-[0.1em] text-brand-ink truncate">
               {project.category}
             </span>
             <span aria-hidden="true" className="hidden sm:inline text-brand-muted/50">·</span>
@@ -256,11 +299,22 @@ export const ProjectDetailModal: React.FC<ProjectDetailModalProps> = ({
 
             <button
               type="button"
+              onClick={openStory}
+              aria-label={`Ver el recorrido de ${project.title}`}
+              title="Recorrido guiado de la obra"
+              className="inline-flex h-8 items-center gap-1.5 rounded-full bg-brand-ink px-3 text-xs font-semibold text-white hover:bg-brand-copper dark:bg-brand-copper dark:text-[#0d1527] dark:hover:bg-brand-copper-light transition-colors cursor-pointer"
+            >
+              <Film className="w-3.5 h-3.5" />
+              <span>Recorrido</span>
+            </button>
+
+            <button
+              type="button"
               onClick={handleCopyShareLink}
               aria-live="polite"
               aria-label="Copiar enlace de esta obra"
               title={linkCopied ? 'Enlace copiado' : 'Compartir enlace'}
-              className="inline-flex h-8 items-center gap-1.5 rounded-full border border-brand-stone px-3 text-[11px] font-medium text-brand-ink hover:border-brand-copper hover:text-brand-copper transition-colors cursor-pointer"
+              className="inline-flex h-8 items-center gap-1.5 rounded-full border border-brand-stone px-3 text-xs font-medium text-brand-ink hover:border-brand-copper hover:text-brand-copper transition-colors cursor-pointer"
             >
               {linkCopied ? (
                 <>
@@ -288,68 +342,31 @@ export const ProjectDetailModal: React.FC<ProjectDetailModalProps> = ({
         </div>
 
         {/* Photo-Dominant 70/30 Gallery Layout (8.5 cols Media Stage / 3.5 cols Compact Plaque) */}
-        <AnimatePresence mode="wait" initial={false} custom={slideDirection}>
-          <motion.div
+        {/* La key remonta el bloque al cambiar de obra y dispara su entrada CSS (sin salida) */}
+          <div
             key={project.id}
-            custom={slideDirection}
-            initial={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, x: slideDirection * 28 }}
-            animate={{ opacity: 1, x: 0 }}
-            exit={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, x: slideDirection * -28 }}
-            transition={{ duration: shouldReduceMotion ? 0.12 : 0.26, ease: [0.22, 1, 0.36, 1] }}
-            className="flex-1 min-h-0 overflow-y-auto lg:overflow-hidden grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_340px] xl:grid-cols-[minmax(0,1fr)_370px]"
+            className={`flex-1 min-h-0 overflow-y-auto lg:overflow-hidden grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_340px] xl:grid-cols-[minmax(0,1fr)_370px] ${
+              slideDirection === 1 ? ENTER_FROM_RIGHT : slideDirection === -1 ? ENTER_FROM_LEFT : ''
+            }`}
           >
             {/* LEFT (~72% width): Translucent Glass Gallery Stage + Compact Filmstrip */}
             <div className="flex flex-col justify-between bg-white/20 dark:bg-black/15 p-3 sm:p-4 gap-2.5 lg:min-h-0">
-              {/* Stage Filter Chips */}
-              {stages.length > 0 && (
-                <div
-                  className="flex items-center gap-1.5 overflow-x-auto scrollbar-none shrink-0"
-                  role="group"
-                  aria-label="Etapas de la obra"
-                >
-                  {[null, ...stages].map((stage) => {
-                    const selected = activeStage === stage;
-                    const count = stage
-                      ? project.gallery.filter((m) => m.stage === stage).length
-                      : project.gallery.length;
-                    return (
-                      <button
-                        key={stage ?? 'todas'}
-                        type="button"
-                        aria-pressed={selected}
-                        onClick={() => {
-                          setActiveStage(stage);
-                          setActiveMediaIdx(0);
-                        }}
-                        className={`px-3 py-1 rounded-full text-[11px] font-medium transition-colors cursor-pointer border whitespace-nowrap shrink-0 ${
-                          selected
-                            ? 'bg-brand-ink text-white border-brand-ink dark:bg-brand-copper dark:text-[#0d1527] dark:border-brand-copper font-semibold'
-                            : 'bg-brand-surface text-brand-muted border-brand-stone hover:text-brand-ink hover:border-brand-ink/40'
-                        }`}
-                      >
-                        {stage ?? 'Todas'} <span className="opacity-70 font-mono">({count})</span>
-                      </button>
-                    );
-                  })}
-                </div>
-              )}
-
               {/* Maximized Crisp Media Viewport */}
               {activeMedia && (
                 <div className="flex-1 min-h-0 flex flex-col justify-center gap-1.5">
                   {activeMedia.type === 'antes_despues' ? (
                     <div data-no-project-swipe="true" className="w-full">
-                      <Suspense
-                        fallback={
-                          <div className="aspect-[16/10] w-full rounded-xl bg-brand-stone/30 border border-brand-stone" />
-                        }
-                      >
-                        <LazyBeforeAfterSlider
-                          beforeImage={activeMedia.beforeUrl || activeMedia.url}
-                          afterImage={activeMedia.afterUrl || activeMedia.url}
-                          caption={activeMedia.caption}
-                        />
-                      </Suspense>
+                      {mounted ? (
+                        <Suspense fallback={sliderPlaceholder}>
+                          <LazyBeforeAfterSlider
+                            beforeImage={activeMedia.beforeUrl || activeMedia.url}
+                            afterImage={activeMedia.afterUrl || activeMedia.url}
+                            caption={activeMedia.caption}
+                          />
+                        </Suspense>
+                      ) : (
+                        sliderPlaceholder
+                      )}
                     </div>
                   ) : activeMedia.type === 'video' && activeMedia.videoUrl ? (
                     <>
@@ -369,39 +386,6 @@ export const ProjectDetailModal: React.FC<ProjectDetailModalProps> = ({
                           Tu navegador no soporta la reproducción de video HTML5.
                         </video>
                       </div>
-                      {(() => {
-                        const videoEntries = visibleGallery
-                          .map((m, idx) => ({ media: m, idx }))
-                          .filter((item) => item.media.type === 'video');
-                        if (videoEntries.length <= 1) return null;
-                        return (
-                          <div
-                            className="flex flex-wrap items-center gap-1.5 pt-0.5"
-                            role="group"
-                            aria-label="Capítulos de video"
-                          >
-                            {videoEntries.map(({ media, idx }, vIdx) => {
-                              const shortLabel =
-                                media.caption.split('·')[1]?.trim().slice(0, 32) || `Recorrido ${vIdx + 1}`;
-                              return (
-                                <button
-                                  key={media.videoUrl || idx}
-                                  type="button"
-                                  onClick={() => setActiveMediaIdx(idx)}
-                                  className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] font-medium transition-colors cursor-pointer border ${
-                                    activeMediaIdx === idx
-                                      ? 'bg-brand-ink text-white border-brand-ink dark:bg-brand-copper dark:text-[#0d1527] dark:border-brand-copper font-semibold'
-                                      : 'bg-brand-surface text-brand-muted border-brand-stone hover:text-brand-ink'
-                                  }`}
-                                >
-                                  <Play className="w-2.5 h-2.5 fill-current shrink-0" />
-                                  <span className="truncate max-w-[160px]">{shortLabel}</span>
-                                </button>
-                              );
-                            })}
-                          </div>
-                        );
-                      })()}
                     </>
                   ) : (
                     <div
@@ -409,15 +393,8 @@ export const ProjectDetailModal: React.FC<ProjectDetailModalProps> = ({
                       className="relative aspect-[16/10] sm:aspect-[16/9] lg:aspect-auto lg:flex-1 lg:min-h-[420px] w-full rounded-xl bg-brand-surface overflow-hidden border border-brand-stone group cursor-zoom-in"
                       title="Ampliar fotografía en 8K"
                     >
-                      <AnimatePresence mode="wait" initial={false}>
-                        <motion.div
-                          key={activeMedia.url}
-                          initial={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, scale: 1.015 }}
-                          animate={{ opacity: 1, scale: 1 }}
-                          exit={shouldReduceMotion ? { opacity: 0 } : { opacity: 0 }}
-                          transition={{ duration: shouldReduceMotion ? 0.12 : 0.28, ease: [0.22, 1, 0.36, 1] }}
-                          className="w-full h-full"
-                        >
+                      {/* Fundido de entrada al cambiar de foto (la key remonta el contenedor) */}
+                      <div key={activeMedia.url} className={`w-full h-full ${CROSSFADE}`}>
                           <BlurUpImage
                             src={activeMedia.url}
                             alt={activeMedia.caption}
@@ -428,12 +405,11 @@ export const ProjectDetailModal: React.FC<ProjectDetailModalProps> = ({
                             className="w-full h-full"
                             imgClassName="w-full h-full object-cover object-center transition-transform duration-700 group-hover:scale-[1.015]"
                           />
-                        </motion.div>
-                      </AnimatePresence>
+                      </div>
 
                       {/* Minimal Top-Corner Controls */}
                       <div className="absolute top-3 inset-x-3 flex items-center justify-between pointer-events-none">
-                        <span className="px-2.5 py-1 bg-black/55 backdrop-blur-md rounded-md text-white text-[11px] font-mono tabular-nums pointer-events-auto">
+                        <span className="px-2.5 py-1 bg-black/55 backdrop-blur-md rounded-md text-white text-xs font-mono tabular-nums pointer-events-auto">
                           {String(activeMediaIdx + 1).padStart(2, '0')} / {String(visibleGallery.length).padStart(2, '0')}
                         </span>
 
@@ -444,7 +420,7 @@ export const ProjectDetailModal: React.FC<ProjectDetailModalProps> = ({
                             e.stopPropagation();
                             setIsLightboxOpen(true);
                           }}
-                          className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-black/55 hover:bg-black/80 backdrop-blur-md rounded-md text-white text-[11px] font-mono transition-colors cursor-pointer pointer-events-auto"
+                          className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-black/55 hover:bg-black/80 backdrop-blur-md rounded-md text-white text-xs font-mono transition-colors cursor-pointer pointer-events-auto"
                         >
                           <Maximize2 className="w-3 h-3" />
                           <span className="hidden sm:inline">8K</span>
@@ -482,7 +458,7 @@ export const ProjectDetailModal: React.FC<ProjectDetailModalProps> = ({
                   )}
 
                   {/* Subtle Caption */}
-                  <p className="text-[11px] text-brand-muted truncate px-0.5">
+                  <p className="text-xs text-brand-muted truncate px-0.5">
                     {activeMedia.caption}
                   </p>
                 </div>
@@ -520,7 +496,7 @@ export const ProjectDetailModal: React.FC<ProjectDetailModalProps> = ({
                           imgClassName="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
                         />
                         {media.type === 'video' && (
-                          <span className="absolute bottom-1 right-1 inline-flex items-center rounded bg-black/75 px-1 py-0.5 text-[9px] text-white">
+                          <span className="absolute bottom-1 right-1 inline-flex items-center rounded bg-black/75 px-1 py-0.5 text-xs text-white">
                             <Play className="w-2.5 h-2.5 fill-current" />
                           </span>
                         )}
@@ -542,7 +518,7 @@ export const ProjectDetailModal: React.FC<ProjectDetailModalProps> = ({
                   >
                     {project.title}
                   </h1>
-                  <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] font-mono text-brand-muted">
+                  <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-mono text-brand-muted">
                     <span className="inline-flex items-center gap-1 text-brand-ink font-medium">
                       <MapPin className="w-3 h-3 text-brand-copper shrink-0" />
                       {project.location}
@@ -559,7 +535,7 @@ export const ProjectDetailModal: React.FC<ProjectDetailModalProps> = ({
 
                 {/* Direct Executive Summary (Zero unnecessary tabs) */}
                 <div className="space-y-3.5 border-t border-black/[0.08] dark:border-white/12 pt-4">
-                  <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.16em] text-brand-copper">
+                  <p className="font-mono text-xs font-semibold uppercase tracking-[0.1em] text-brand-copper">
                     Resumen de la obra
                   </p>
                   <ul className="space-y-2 text-xs text-brand-ink/85">
@@ -573,11 +549,11 @@ export const ProjectDetailModal: React.FC<ProjectDetailModalProps> = ({
 
                   {project.engineeringChallenge && (
                     <div className="rounded-xl border border-white/60 dark:border-white/12 bg-white/50 dark:bg-white/[0.06] backdrop-blur-md p-3 space-y-1">
-                      <div className="flex items-center gap-1.5 font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-brand-copper">
+                      <div className="flex items-center gap-1.5 font-mono text-xs font-semibold uppercase tracking-[0.1em] text-brand-copper">
                         <HardHat className="w-3 h-3" />
                         <span>Solución Estructural</span>
                       </div>
-                      <p className="text-[11px] text-brand-muted leading-relaxed">
+                      <p className="text-xs text-brand-muted leading-relaxed">
                         {project.engineeringChallenge}
                       </p>
                     </div>
@@ -587,6 +563,14 @@ export const ProjectDetailModal: React.FC<ProjectDetailModalProps> = ({
 
               {/* Compact Frosted Glass Conversion Footer */}
               <div className="shrink-0 p-3.5 sm:p-4 border-t border-black/[0.07] dark:border-white/12 bg-white/35 dark:bg-white/[0.04] space-y-2">
+                <button
+                  type="button"
+                  onClick={openStory}
+                  className="w-full min-h-10 justify-center px-4 py-2 text-xs font-semibold rounded-lg border border-brand-ink/25 text-brand-ink hover:border-brand-copper hover:text-brand-copper dark:border-white/25 transition-colors flex items-center gap-1.5 cursor-pointer"
+                >
+                  <Film className="w-3.5 h-3.5 shrink-0" />
+                  <span>Ver recorrido de la obra</span>
+                </button>
                 {onRequestSimilar && (
                   <button
                     type="button"
@@ -603,7 +587,7 @@ export const ProjectDetailModal: React.FC<ProjectDetailModalProps> = ({
                     <button
                       type="button"
                       onClick={goToPrevProject}
-                      className="inline-flex items-center gap-1 text-[11px] font-medium text-brand-muted hover:text-brand-ink transition-colors cursor-pointer"
+                      className="inline-flex items-center gap-1 text-xs font-medium text-brand-muted hover:text-brand-ink transition-colors cursor-pointer"
                     >
                       <ChevronLeft className="w-3.5 h-3.5" />
                       <span>Anterior</span>
@@ -611,7 +595,7 @@ export const ProjectDetailModal: React.FC<ProjectDetailModalProps> = ({
                     <button
                       type="button"
                       onClick={goToNextProject}
-                      className="inline-flex items-center gap-1 text-[11px] font-medium text-brand-ink hover:text-brand-copper transition-colors cursor-pointer min-w-0"
+                      className="inline-flex items-center gap-1 text-xs font-medium text-brand-ink hover:text-brand-copper transition-colors cursor-pointer min-w-0"
                     >
                       <span className="truncate max-w-[175px]">Siguiente: {nextProject.title}</span>
                       <ChevronRight className="w-3.5 h-3.5 text-brand-copper shrink-0" />
@@ -620,8 +604,7 @@ export const ProjectDetailModal: React.FC<ProjectDetailModalProps> = ({
                 )}
               </div>
             </div>
-          </motion.div>
-        </AnimatePresence>
+          </div>
 
       </div>
 
@@ -645,7 +628,7 @@ export const ProjectDetailModal: React.FC<ProjectDetailModalProps> = ({
             className="flex items-center justify-between gap-2 sm:gap-4 p-2.5 sm:p-3 bg-white/10 backdrop-blur-md rounded-xl border border-white/15 text-white z-20 shrink-0"
           >
             <div className="flex items-center gap-2 sm:gap-3 min-w-0">
-              <span id="lightbox-modal-title" className="text-[11px] sm:text-xs font-semibold tracking-wider text-brand-copper-light flex items-center gap-1.5 uppercase whitespace-nowrap">
+              <span id="lightbox-modal-title" className="text-xs sm:text-xs font-semibold tracking-wider text-brand-copper-light flex items-center gap-1.5 uppercase whitespace-nowrap">
                 <Layers className="w-3.5 h-3.5 shrink-0" />
                 <span className="sm:hidden">Visor 8K</span>
                 <span className="hidden sm:inline">Visor de Alta Resolución</span>
@@ -655,7 +638,7 @@ export const ProjectDetailModal: React.FC<ProjectDetailModalProps> = ({
                 {project.title} · Vista {activeMediaIdx + 1}/{visibleGallery.length}
               </span>
               {activeMedia?.resolution && (
-                <span className="text-brand-copper-light text-[11px] font-mono tabular-nums hidden md:inline whitespace-nowrap">
+                <span className="text-brand-copper-light text-xs font-mono tabular-nums hidden md:inline whitespace-nowrap">
                   ({activeMedia.resolution})
                 </span>
               )}
@@ -673,7 +656,7 @@ export const ProjectDetailModal: React.FC<ProjectDetailModalProps> = ({
                 >
                   <ZoomOut className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
                 </button>
-                <span aria-live="polite" className="text-[11px] font-mono px-1.5 sm:px-2 text-white/90 min-w-10 sm:min-w-12 text-center tabular-nums">
+                <span aria-live="polite" className="text-xs font-mono px-1.5 sm:px-2 text-white/90 min-w-10 sm:min-w-12 text-center tabular-nums">
                   {Math.round(zoomLevel * 100)}%
                 </span>
                 <button
@@ -773,7 +756,7 @@ export const ProjectDetailModal: React.FC<ProjectDetailModalProps> = ({
               <p className="text-xs sm:text-sm font-medium text-white/95">
                 {activeMedia?.caption}
               </p>
-              <div className="text-[11px] font-mono text-white/60 flex items-center gap-2">
+              <div className="text-xs font-mono text-white/60 flex items-center gap-2">
                 <span>{project.location}</span>
                 <span>·</span>
                 <span className="text-brand-copper-light font-bold">GARAM 8K MASTER ARCHIVE</span>
@@ -816,5 +799,15 @@ export const ProjectDetailModal: React.FC<ProjectDetailModalProps> = ({
         </div>
       )}
     </div>
+    {isStoryOpen && (
+      // Hermano de la ficha (no hijo): así no hereda su aria-hidden. El fundido va en este
+      // envoltorio, que no se remonta cuando el Suspense resuelve.
+      <div className="fixed inset-0 z-[80] animate-fade-in motion-reduce:animate-none print:hidden">
+        <Suspense fallback={<div className="fixed inset-0 z-[80] bg-black" />}>
+          <LazyProjectStory project={project} onClose={closeStory} />
+        </Suspense>
+      </div>
+    )}
+    </>
   );
 };
