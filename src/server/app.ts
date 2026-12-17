@@ -1,8 +1,8 @@
 import express from 'express';
 import crypto from 'node:crypto';
 import { GoogleGenAI } from '@google/genai';
-import rateLimit, { ipKeyGenerator } from 'express-rate-limit';
 import { count, desc, gte, sql } from 'drizzle-orm';
+import { env, type RateLimit } from 'cloudflare:workers';
 import { db } from './db/index.js';
 import { funnelCounts, leadExportColumns, leads } from './db/schema.js';
 import { chatSchema, funnelEventSchema, leadSchema } from '../shared/apiContracts.js';
@@ -32,50 +32,43 @@ app.use((_req, res, next) => {
 const getClientIp = (req: express.Request) =>
   (req.header('cf-connecting-ip') || req.ip)?.replace(/^::ffff:/, '') || null;
 
-// Rate Limiting Middlewares
-// Cada limitador se crea en su primera solicitud: en Cloudflare Workers no se pueden
-// iniciar temporizadores (los usa el almacén en memoria) fuera de un handler. Por eso se
-// desactiva el aviso creationStack de express-rate-limit.
-// Clave por visitante: sin ella, req.ip vacío hacía que todos compartieran un único contador.
-const lazyRateLimit = (options: Parameters<typeof rateLimit>[0]): express.RequestHandler => {
-  let limiter: express.RequestHandler | undefined;
-  return (req, res, next) => {
-    limiter ??= rateLimit({
-      keyGenerator: (request) => ipKeyGenerator(getClientIp(request) ?? 'sin-ip'),
-      validate: { creationStack: false },
-      ...options,
-    });
-    return limiter(req, res, next);
+// Límites por visitante con el Rate Limiting nativo de Cloudflare (bindings RL_* en
+// cloudflare.config.ts). El contador vive en la red de Cloudflare y no en la memoria de cada
+// instancia del Worker, que se reparten las visitas. La cuenta es por ubicación de Cloudflare
+// y aproximada: sirve para frenar abusos, no como cuota exacta.
+type RateLimitBinding = 'RL_ASESOR' | 'RL_COTIZACION' | 'RL_ADMIN' | 'RL_EMBUDO';
+
+const MENSAJE_LIMITE = 'Demasiadas solicitudes seguidas. Espere un minuto e inténtelo de nuevo.';
+
+const nativeRateLimit = (binding: RateLimitBinding, message = MENSAJE_LIMITE): express.RequestHandler =>
+  async (req, res, next) => {
+    const limiter: RateLimit | undefined = env[binding];
+    // Sin binding (otro entorno) o si el servicio falla, se deja pasar: el límite protege,
+    // pero no debe tumbar el formulario de contacto.
+    if (!limiter) return next();
+    try {
+      const { success } = await limiter.limit({ key: getClientIp(req) ?? 'sin-ip' });
+      if (success) return next();
+      res.setHeader('Retry-After', '60');
+      return res.status(429).json({ error: message });
+    } catch (error) {
+      console.error(`Rate limit ${binding} no disponible:`, error);
+      return next();
+    }
   };
-};
 
-const aiConsultantLimiter = lazyRateLimit({
-  windowMs: 10 * 60 * 1000, // 10 minutes
-  max: 25, // limit each IP to 25 requests per windowMs
-  standardHeaders: true,
-  legacyHeaders: false,
-  message: {
-    error: 'Ha superado el límite de consultas al asesor en este lapso. Por favor, espere unos minutos para continuar.',
-  },
-});
+const aiConsultantLimiter = nativeRateLimit(
+  'RL_ASESOR',
+  'Ha superado el límite de consultas al asesor en este lapso. Por favor, espere unos minutos para continuar.',
+);
 
-const estimateLimiter = lazyRateLimit({
-  windowMs: 15 * 60 * 1000, // 15 minutes
-  max: 10, // limit each IP to 10 estimate requests
-  standardHeaders: true,
-  legacyHeaders: false,
-  message: {
-    error: 'Ha enviado múltiples solicitudes de cotización recientemente. Un gerente se comunicará pronto.',
-  },
-});
+const estimateLimiter = nativeRateLimit(
+  'RL_COTIZACION',
+  'Ha enviado múltiples solicitudes de cotización recientemente. Un gerente se comunicará pronto.',
+);
 
 // Intentos con clave de administración por IP; limita la búsqueda de la clave por fuerza bruta.
-const adminLimiter = lazyRateLimit({
-  windowMs: 15 * 60 * 1000,
-  max: 20,
-  standardHeaders: true,
-  legacyHeaders: false,
-});
+const adminLimiter = nativeRateLimit('RL_ADMIN');
 
 // Compara resúmenes SHA-256 de igual largo con timingSafeEqual: el tiempo de respuesta
 // no revela cuántos caracteres de la clave enviada coinciden.
@@ -262,12 +255,7 @@ app.post('/api/estimate', estimateLimiter, async (req, res) => {
 });
 
 // Embudo de contacto: el navegador suma 1 al evento (sin datos personales ni IP guardada).
-const funnelLimiter = lazyRateLimit({
-  windowMs: 10 * 60 * 1000,
-  max: 120,
-  standardHeaders: true,
-  legacyHeaders: false,
-});
+const funnelLimiter = nativeRateLimit('RL_EMBUDO');
 
 app.post('/api/eventos', funnelLimiter, async (req, res) => {
   const parsed = funnelEventSchema.safeParse(req.body);
