@@ -1,7 +1,7 @@
 import express from 'express';
 import crypto from 'node:crypto';
 import { GoogleGenAI } from '@google/genai';
-import rateLimit from 'express-rate-limit';
+import rateLimit, { ipKeyGenerator } from 'express-rate-limit';
 import { count, desc, gte, sql } from 'drizzle-orm';
 import { db } from './db/index.js';
 import { funnelCounts, leadExportColumns, leads } from './db/schema.js';
@@ -26,13 +26,25 @@ app.use((_req, res, next) => {
 });
 
 
+// IP del visitante. En Workers, Express no la conoce (req.ip llega vacío): Cloudflare la
+// entrega en CF-Connecting-IP, que fija él mismo y el visitante no puede falsear.
+// req.ip queda como respaldo para servidores Node detrás de otro proxy.
+const getClientIp = (req: express.Request) =>
+  (req.header('cf-connecting-ip') || req.ip)?.replace(/^::ffff:/, '') || null;
+
 // Rate Limiting Middlewares
 // Cada limitador se crea en su primera solicitud: en Cloudflare Workers no se pueden
-// iniciar temporizadores (los usa el almacén en memoria) fuera de un handler.
+// iniciar temporizadores (los usa el almacén en memoria) fuera de un handler. Por eso se
+// desactiva el aviso creationStack de express-rate-limit.
+// Clave por visitante: sin ella, req.ip vacío hacía que todos compartieran un único contador.
 const lazyRateLimit = (options: Parameters<typeof rateLimit>[0]): express.RequestHandler => {
   let limiter: express.RequestHandler | undefined;
   return (req, res, next) => {
-    limiter ??= rateLimit(options);
+    limiter ??= rateLimit({
+      keyGenerator: (request) => ipKeyGenerator(getClientIp(request) ?? 'sin-ip'),
+      validate: { creationStack: false },
+      ...options,
+    });
     return limiter(req, res, next);
   };
 };
@@ -78,8 +90,6 @@ const requireAdmin = (req: express.Request, res: express.Response, next: express
   if (!isAdminKey(req.header('x-admin-key'))) return res.status(401).json({ error: 'No autorizado' });
   next();
 };
-
-const getClientIp = (req: express.Request) => req.ip?.replace(/^::ffff:/, '') ?? null;
 
 // Health & Observability Check Endpoint for Cloud Run / Container Probes
 app.get('/api/health', async (_req, res) => {
