@@ -52,7 +52,7 @@ const Poster: React.FC<PosterProps> = ({ src, alt, onActivate, autoFocus = false
         decoding="async"
         className="absolute inset-0 h-full w-full object-cover object-center"
       />
-      <span className="pointer-events-none absolute left-2.5 top-2.5 rounded-[2px] bg-[#0d1527] px-2 py-1 font-mono text-[11px] uppercase tracking-[0.14em] text-[#f7f4ee] sm:left-3.5 sm:top-3.5">
+      <span className="pointer-events-none absolute left-2.5 top-2.5 rounded-[2px] bg-[#0d1527] px-2 py-1 font-mono text-xs uppercase tracking-[0.1em] text-[#f7f4ee] sm:left-3.5 sm:top-3.5">
         Antes
       </span>
       <div className="absolute inset-x-0 bottom-0 flex justify-center p-4 sm:p-5">

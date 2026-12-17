@@ -116,7 +116,7 @@ export const OfflineIndicator: React.FC<OfflineIndicatorProps> = ({
                 <BookOpen className="w-3.5 h-3.5 text-[#f0be8a] shrink-0" />
                 <span>Biblioteca de lectura offline</span>
               </h3>
-              <p className="text-[11px] text-[#9eb0ce] mt-0.5 tabular-nums truncate">
+              <p className="text-xs text-[#9eb0ce] mt-0.5 tabular-nums truncate">
                 {availableCount > 0
                   ? `${availableCount} ${availableCount === 1 ? 'obra disponible' : 'obras disponibles'} · ${formatCacheSize(snapshot.totalBytes)} en IndexedDB`
                   : 'Caché local IndexedDB'}
@@ -162,7 +162,7 @@ export const OfflineIndicator: React.FC<OfflineIndicatorProps> = ({
                       <div className="font-editorial editorial-title-list text-[17px] text-[#f7f4ee] group-hover:text-[#f0be8a] transition-colors truncate">
                         {project.title}
                       </div>
-                      <div className="text-[11px] text-[#9eb0ce] flex items-center gap-1.5 truncate tabular-nums">
+                      <div className="text-xs text-[#9eb0ce] flex items-center gap-1.5 truncate tabular-nums">
                         <span>{visited ? 'Visitada' : 'Portada guardada'}</span>
                         <span aria-hidden="true">·</span>
                         <span>
@@ -179,7 +179,7 @@ export const OfflineIndicator: React.FC<OfflineIndicatorProps> = ({
           </div>
 
           {snapshot.totalCachedImages > 0 && (
-            <div className="px-4 py-2.5 border-t border-[#24385c] bg-[#101b30] flex items-center justify-between gap-2 text-[11px] text-[#9eb0ce]">
+            <div className="px-4 py-2.5 border-t border-[#24385c] bg-[#101b30] flex items-center justify-between gap-2 text-xs text-[#9eb0ce]">
               <span className="truncate">Lectura inmediata sin red activa</span>
               <button
                 type="button"
@@ -207,7 +207,7 @@ export const OfflineIndicator: React.FC<OfflineIndicatorProps> = ({
             <div className="font-semibold text-[#f7f4ee] truncate">
               Lectura offline
             </div>
-            <div className="text-[11px] text-[#9eb0ce] truncate tabular-nums">
+            <div className="text-xs text-[#9eb0ce] truncate tabular-nums">
               {visitedCount > 0
                 ? `${visitedCount} ${visitedCount === 1 ? 'obra visitada' : 'obras visitadas'} · ${snapshot.totalCachedImages} fotos`
                 : availableCount > 0

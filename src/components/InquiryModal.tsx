@@ -329,7 +329,7 @@ export const InquiryModal: React.FC<InquiryModalProps> = ({
         {/* Header */}
         <div className="bg-brand-paper p-5 sm:p-8 flex items-start justify-between border-b border-brand-stone shrink-0">
           <div className="space-y-1.5">
-            <div className="flex items-center gap-2 text-[11px] font-bold tracking-wider uppercase text-brand-muted font-mono">
+            <div className="flex items-center gap-2 text-xs font-bold tracking-wider uppercase text-brand-muted font-mono">
               <ShieldCheck className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
               <span>GARAM CONSTRUCTORES · CANAL CONFIDENCIAL VIP</span>
             </div>
@@ -372,7 +372,7 @@ export const InquiryModal: React.FC<InquiryModalProps> = ({
                 </div>
 
                 <div className="space-y-2">
-                  <div className="text-[11px] font-semibold uppercase tracking-widest text-emerald-700 dark:text-emerald-400">
+                  <div className="text-xs font-semibold uppercase tracking-widest text-emerald-700 dark:text-emerald-400">
                     Solicitud confirmada
                   </div>
                   <h3 className="font-editorial text-3xl font-normal tracking-tight text-brand-ink">
@@ -393,7 +393,7 @@ export const InquiryModal: React.FC<InquiryModalProps> = ({
                     <button
                       type="button"
                       onClick={handleCopyRef}
-                      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border border-brand-stone bg-white text-[11px] font-sans font-semibold text-brand-ink hover:border-brand-ink/40 transition-colors cursor-pointer"
+                      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border border-brand-stone bg-white text-xs font-sans font-semibold text-brand-ink hover:border-brand-ink/40 transition-colors cursor-pointer"
                     >
                       {copiedRef ? (
                         <>
@@ -409,7 +409,7 @@ export const InquiryModal: React.FC<InquiryModalProps> = ({
                     </button>
                   </div>
 
-                  <dl className="grid grid-cols-2 gap-x-4 gap-y-1.5 text-[11px]">
+                  <dl className="grid grid-cols-2 gap-x-4 gap-y-1.5 text-xs">
                     <div>
                       <dt className="text-brand-muted">Tipología</dt>
                       <dd className="font-semibold text-brand-ink">{formData.projectType}</dd>
@@ -491,7 +491,7 @@ export const InquiryModal: React.FC<InquiryModalProps> = ({
                 >
                   {/* Selector de Rol del Cliente */}
                   <div className="space-y-2">
-                    <label className="font-bold text-brand-ink uppercase tracking-wider text-[11px] flex items-center gap-1.5">
+                    <label className="font-bold text-brand-ink uppercase tracking-wider text-xs flex items-center gap-1.5">
                       <Building className="w-3.5 h-3.5 text-brand-ink" />
                       <span>Perfil de quien consulta:</span>
                     </label>
@@ -607,7 +607,7 @@ export const InquiryModal: React.FC<InquiryModalProps> = ({
                         <p
                           id="inquiry-area-error"
                           role="alert"
-                          className="text-[11px] text-red-600 dark:text-red-400 font-medium"
+                          className="text-xs text-red-600 dark:text-red-400 font-medium"
                         >
                           {fieldErrors.area}
                         </p>
@@ -648,7 +648,7 @@ export const InquiryModal: React.FC<InquiryModalProps> = ({
                         <p
                           id="inquiry-timeline-error"
                           role="alert"
-                          className="text-[11px] text-red-600 dark:text-red-400 font-medium"
+                          className="text-xs text-red-600 dark:text-red-400 font-medium"
                         >
                           {fieldErrors.timeline}
                         </p>
@@ -688,7 +688,7 @@ export const InquiryModal: React.FC<InquiryModalProps> = ({
                         <p
                           id="inquiry-name-error"
                           role="alert"
-                          className="text-[11px] text-red-600 dark:text-red-400 font-medium"
+                          className="text-xs text-red-600 dark:text-red-400 font-medium"
                         >
                           {fieldErrors.name}
                         </p>
@@ -725,7 +725,7 @@ export const InquiryModal: React.FC<InquiryModalProps> = ({
                         <p
                           id="inquiry-phone-error"
                           role="alert"
-                          className="text-[11px] text-red-600 dark:text-red-400 font-medium"
+                          className="text-xs text-red-600 dark:text-red-400 font-medium"
                         >
                           {fieldErrors.phone}
                         </p>
@@ -762,7 +762,7 @@ export const InquiryModal: React.FC<InquiryModalProps> = ({
                         <p
                           id="inquiry-email-error"
                           role="alert"
-                          className="text-[11px] text-red-600 dark:text-red-400 font-medium"
+                          className="text-xs text-red-600 dark:text-red-400 font-medium"
                         >
                           {fieldErrors.email}
                         </p>
@@ -800,7 +800,7 @@ export const InquiryModal: React.FC<InquiryModalProps> = ({
                       <p
                         id="inquiry-comments-error"
                         role="alert"
-                        className="text-[11px] text-red-600 dark:text-red-400 font-medium"
+                        className="text-xs text-red-600 dark:text-red-400 font-medium"
                       >
                         {fieldErrors.comments}
                       </p>
@@ -808,7 +808,7 @@ export const InquiryModal: React.FC<InquiryModalProps> = ({
                   </div>
 
                   <div className="space-y-1">
-                    <label className="flex items-start gap-3 text-[11px] leading-relaxed text-brand-muted cursor-pointer">
+                    <label className="flex items-start gap-3 text-xs leading-relaxed text-brand-muted cursor-pointer">
                       <input
                         ref={consentInputRef}
                         type="checkbox"
@@ -844,7 +844,7 @@ export const InquiryModal: React.FC<InquiryModalProps> = ({
                       <p
                         id="inquiry-consent-error"
                         role="alert"
-                        className="text-[11px] text-red-600 dark:text-red-400 font-medium pl-7"
+                        className="text-xs text-red-600 dark:text-red-400 font-medium pl-7"
                       >
                         {fieldErrors.consent}
                       </p>

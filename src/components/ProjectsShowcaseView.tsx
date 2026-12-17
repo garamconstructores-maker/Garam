@@ -176,14 +176,14 @@ export const ProjectsShowcaseView: React.FC<ProjectsShowcaseViewProps> = ({
                   <div className="flex items-center justify-between gap-2">
                     <div>
                       {videoCount > 0 && (
-                        <span className="inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-[#0d1527]/72 px-3 py-1 font-mono text-[11px] font-medium uppercase tracking-[0.08em] text-white backdrop-blur-md">
+                        <span className="inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-[#0d1527]/72 px-3 py-1 font-mono text-xs font-medium uppercase tracking-[0.08em] text-white backdrop-blur-md">
                           <Play aria-hidden="true" className="h-3 w-3 fill-[#d6b28d] text-[#d6b28d]" />
                           {videoCount > 1 ? `${videoCount} Videos` : 'Video'}
                         </span>
                       )}
                     </div>
                     <div className="flex items-center gap-2">
-                      <span className="rounded bg-[#0d1527]/70 px-2.5 py-1 font-mono text-[10px] uppercase tracking-[0.12em] text-white/85 backdrop-blur-md">
+                      <span className="rounded bg-[#0d1527]/70 px-2.5 py-1 font-mono text-xs uppercase tracking-[0.1em] text-white/85 backdrop-blur-md">
                         {project.status}
                       </span>
                       <span className="rounded bg-[#0d1527]/78 px-2.5 py-1 font-mono text-xs text-[#d6b28d] backdrop-blur-md">
@@ -194,7 +194,7 @@ export const ProjectsShowcaseView: React.FC<ProjectsShowcaseViewProps> = ({
 
                   <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
                     <div className="min-w-0 max-w-xl space-y-1.5">
-                      <div className="flex flex-wrap items-center gap-2 font-mono text-[11px] uppercase tracking-[0.14em] text-[#d6b28d]">
+                      <div className="flex flex-wrap items-center gap-2 font-mono text-[13px] uppercase tracking-[0.1em] text-[#d6b28d]">
                         <span>{project.category}</span>
                         <span aria-hidden="true" className="text-white/40">·</span>
                         <span className="inline-flex items-center gap-1 font-sans normal-case tracking-normal text-white/85">
@@ -237,7 +237,7 @@ export const ProjectsShowcaseView: React.FC<ProjectsShowcaseViewProps> = ({
                     </span>
                   </div>
                   <div className="flex shrink-0 items-center gap-2">
-                    <span className="font-mono text-[10px] uppercase tracking-[0.12em] text-white/70 lg:hidden">
+                    <span className="font-mono text-xs uppercase tracking-[0.06em] text-white/80 lg:hidden">
                       {project.category}
                     </span>
                     <ArrowUpRight className="h-4 w-4 text-white/60 transition-colors group-hover:text-[#d6b28d]" />
@@ -302,7 +302,7 @@ export const ProjectsShowcaseView: React.FC<ProjectsShowcaseViewProps> = ({
                     />
                   </span>
                   <span
-                    className={`font-mono text-[10px] tabular-nums tracking-[0.12em] transition-colors ${
+                    className={`font-mono text-xs tabular-nums tracking-[0.1em] transition-colors ${
                       isCurrent ? 'font-semibold text-brand-ink' : 'text-brand-muted/65 group-hover:text-brand-ink'
                     }`}
                   >

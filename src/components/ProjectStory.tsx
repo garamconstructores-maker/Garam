@@ -439,7 +439,7 @@ export const ProjectStory: React.FC<ProjectStoryProps> = ({ project, onClose }) 
         </nav>
 
         <div className="mt-1 flex min-h-11 items-center justify-between gap-3">
-          <p className="font-mono text-[11px] leading-none tracking-[0.06em] text-white">
+          <p className="font-mono text-xs leading-none tracking-[0.06em] text-white">
             {current.chapter} · {pad(active + 1)} / {pad(total)}
           </p>
           {hasVideo && (

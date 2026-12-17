@@ -203,7 +203,7 @@ export const ServicesSection: React.FC<ServicesSectionProps> = ({ onSelectServic
                             on ? 'lg:scale-100' : 'lg:scale-110'
                           }`}
                         />
-                        <figcaption className="absolute bottom-3 left-3 rounded-full bg-black/45 px-3 py-1 font-mono text-[11px] uppercase tracking-[0.16em] text-white backdrop-blur-sm">
+                        <figcaption className="absolute bottom-3 left-3 rounded-full bg-black/45 px-3 py-1 font-mono text-xs uppercase tracking-[0.1em] text-white backdrop-blur-sm">
                           Obra: {p.obra}
                         </figcaption>
                       </div>

@@ -140,7 +140,7 @@ export const AiConsultantDrawer: React.FC<AiConsultantDrawerProps> = ({
               <Sparkles className="w-4 h-4" />
             </div>
             <div>
-              <div className="text-[10px] font-semibold tracking-wider text-brand-muted uppercase">
+              <div className="text-xs font-semibold tracking-wider text-brand-muted uppercase">
                 GARAM ASESOR TÉCNICO
               </div>
               <h2 id="consultant-drawer-title" className="font-editorial text-xl font-normal text-brand-ink">
@@ -188,7 +188,7 @@ export const AiConsultantDrawer: React.FC<AiConsultantDrawerProps> = ({
                   {msg.text}
                 </div>
                 <div
-                  className={`text-[9px] text-right pt-1 ${
+                  className={`text-xs text-right pt-1 ${
                     msg.role === 'user' ? 'opacity-75' : 'text-brand-muted'
                   }`}
                 >
@@ -218,7 +218,7 @@ export const AiConsultantDrawer: React.FC<AiConsultantDrawerProps> = ({
 
         {/* Quick Prompts */}
         <div className="p-3 bg-brand-paper border-t border-brand-stone shrink-0">
-          <div className="text-[10px] font-semibold text-brand-muted uppercase mb-2">
+          <div className="text-xs font-semibold text-brand-muted uppercase mb-2">
             Consultas rápidas:
           </div>
           <div className="flex flex-wrap gap-1.5">
@@ -227,7 +227,7 @@ export const AiConsultantDrawer: React.FC<AiConsultantDrawerProps> = ({
                 key={i}
                 type="button"
                 onClick={() => handleSendMessage(qp)}
-                className="px-3 py-1 bg-white hover:bg-brand-ink hover:text-white border border-brand-stone rounded-md text-[11px] text-brand-ink transition-all text-left cursor-pointer"
+                className="px-3 py-1 bg-white hover:bg-brand-ink hover:text-white border border-brand-stone rounded-md text-xs text-brand-ink transition-all text-left cursor-pointer"
               >
                 {qp}
               </button>
@@ -263,7 +263,7 @@ export const AiConsultantDrawer: React.FC<AiConsultantDrawerProps> = ({
             </button>
           </form>
 
-          <div className="flex items-center justify-between text-[10px] text-brand-muted pt-1 px-1">
+          <div className="flex items-center justify-between text-xs text-brand-muted pt-1 px-1">
             <span>GARAM Consultor Técnico</span>
             <button
               type="button"

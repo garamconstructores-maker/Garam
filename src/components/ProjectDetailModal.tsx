@@ -260,11 +260,11 @@ export const ProjectDetailModal: React.FC<ProjectDetailModalProps> = ({
         {/* Translucent iOS Liquid Glass Top Bar */}
         <div className="shrink-0 z-20 flex items-center justify-between gap-3 px-4 sm:px-6 py-2.5 border-b border-black/[0.07] dark:border-white/12 bg-white/35 dark:bg-white/[0.04]">
           <div className="flex items-center gap-2.5 min-w-0">
-            <span className="font-mono text-[11px] tracking-[0.14em] text-brand-copper font-semibold tabular-nums shrink-0">
+            <span className="font-mono text-xs tracking-[0.1em] text-brand-copper font-semibold tabular-nums shrink-0">
               {projectNum} / {totalProjectsStr}
             </span>
             <span aria-hidden="true" className="h-3 w-px bg-brand-stone shrink-0" />
-            <span className="font-mono text-[11px] uppercase tracking-[0.14em] text-brand-ink truncate">
+            <span className="font-mono text-xs uppercase tracking-[0.1em] text-brand-ink truncate">
               {project.category}
             </span>
             <span aria-hidden="true" className="hidden sm:inline text-brand-muted/50">·</span>
@@ -302,7 +302,7 @@ export const ProjectDetailModal: React.FC<ProjectDetailModalProps> = ({
               onClick={openStory}
               aria-label={`Ver el recorrido de ${project.title}`}
               title="Recorrido guiado de la obra"
-              className="inline-flex h-8 items-center gap-1.5 rounded-full bg-brand-ink px-3 text-[11px] font-semibold text-white hover:bg-brand-copper dark:bg-brand-copper dark:text-[#0d1527] dark:hover:bg-brand-copper-light transition-colors cursor-pointer"
+              className="inline-flex h-8 items-center gap-1.5 rounded-full bg-brand-ink px-3 text-xs font-semibold text-white hover:bg-brand-copper dark:bg-brand-copper dark:text-[#0d1527] dark:hover:bg-brand-copper-light transition-colors cursor-pointer"
             >
               <Film className="w-3.5 h-3.5" />
               <span>Recorrido</span>
@@ -314,7 +314,7 @@ export const ProjectDetailModal: React.FC<ProjectDetailModalProps> = ({
               aria-live="polite"
               aria-label="Copiar enlace de esta obra"
               title={linkCopied ? 'Enlace copiado' : 'Compartir enlace'}
-              className="inline-flex h-8 items-center gap-1.5 rounded-full border border-brand-stone px-3 text-[11px] font-medium text-brand-ink hover:border-brand-copper hover:text-brand-copper transition-colors cursor-pointer"
+              className="inline-flex h-8 items-center gap-1.5 rounded-full border border-brand-stone px-3 text-xs font-medium text-brand-ink hover:border-brand-copper hover:text-brand-copper transition-colors cursor-pointer"
             >
               {linkCopied ? (
                 <>
@@ -409,7 +409,7 @@ export const ProjectDetailModal: React.FC<ProjectDetailModalProps> = ({
 
                       {/* Minimal Top-Corner Controls */}
                       <div className="absolute top-3 inset-x-3 flex items-center justify-between pointer-events-none">
-                        <span className="px-2.5 py-1 bg-black/55 backdrop-blur-md rounded-md text-white text-[11px] font-mono tabular-nums pointer-events-auto">
+                        <span className="px-2.5 py-1 bg-black/55 backdrop-blur-md rounded-md text-white text-xs font-mono tabular-nums pointer-events-auto">
                           {String(activeMediaIdx + 1).padStart(2, '0')} / {String(visibleGallery.length).padStart(2, '0')}
                         </span>
 
@@ -420,7 +420,7 @@ export const ProjectDetailModal: React.FC<ProjectDetailModalProps> = ({
                             e.stopPropagation();
                             setIsLightboxOpen(true);
                           }}
-                          className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-black/55 hover:bg-black/80 backdrop-blur-md rounded-md text-white text-[11px] font-mono transition-colors cursor-pointer pointer-events-auto"
+                          className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-black/55 hover:bg-black/80 backdrop-blur-md rounded-md text-white text-xs font-mono transition-colors cursor-pointer pointer-events-auto"
                         >
                           <Maximize2 className="w-3 h-3" />
                           <span className="hidden sm:inline">8K</span>
@@ -458,7 +458,7 @@ export const ProjectDetailModal: React.FC<ProjectDetailModalProps> = ({
                   )}
 
                   {/* Subtle Caption */}
-                  <p className="text-[11px] text-brand-muted truncate px-0.5">
+                  <p className="text-xs text-brand-muted truncate px-0.5">
                     {activeMedia.caption}
                   </p>
                 </div>
@@ -496,7 +496,7 @@ export const ProjectDetailModal: React.FC<ProjectDetailModalProps> = ({
                           imgClassName="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
                         />
                         {media.type === 'video' && (
-                          <span className="absolute bottom-1 right-1 inline-flex items-center rounded bg-black/75 px-1 py-0.5 text-[9px] text-white">
+                          <span className="absolute bottom-1 right-1 inline-flex items-center rounded bg-black/75 px-1 py-0.5 text-xs text-white">
                             <Play className="w-2.5 h-2.5 fill-current" />
                           </span>
                         )}
@@ -518,7 +518,7 @@ export const ProjectDetailModal: React.FC<ProjectDetailModalProps> = ({
                   >
                     {project.title}
                   </h1>
-                  <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] font-mono text-brand-muted">
+                  <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-mono text-brand-muted">
                     <span className="inline-flex items-center gap-1 text-brand-ink font-medium">
                       <MapPin className="w-3 h-3 text-brand-copper shrink-0" />
                       {project.location}
@@ -535,7 +535,7 @@ export const ProjectDetailModal: React.FC<ProjectDetailModalProps> = ({
 
                 {/* Direct Executive Summary (Zero unnecessary tabs) */}
                 <div className="space-y-3.5 border-t border-black/[0.08] dark:border-white/12 pt-4">
-                  <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.16em] text-brand-copper">
+                  <p className="font-mono text-xs font-semibold uppercase tracking-[0.1em] text-brand-copper">
                     Resumen de la obra
                   </p>
                   <ul className="space-y-2 text-xs text-brand-ink/85">
@@ -549,11 +549,11 @@ export const ProjectDetailModal: React.FC<ProjectDetailModalProps> = ({
 
                   {project.engineeringChallenge && (
                     <div className="rounded-xl border border-white/60 dark:border-white/12 bg-white/50 dark:bg-white/[0.06] backdrop-blur-md p-3 space-y-1">
-                      <div className="flex items-center gap-1.5 font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-brand-copper">
+                      <div className="flex items-center gap-1.5 font-mono text-xs font-semibold uppercase tracking-[0.1em] text-brand-copper">
                         <HardHat className="w-3 h-3" />
                         <span>Solución Estructural</span>
                       </div>
-                      <p className="text-[11px] text-brand-muted leading-relaxed">
+                      <p className="text-xs text-brand-muted leading-relaxed">
                         {project.engineeringChallenge}
                       </p>
                     </div>
@@ -587,7 +587,7 @@ export const ProjectDetailModal: React.FC<ProjectDetailModalProps> = ({
                     <button
                       type="button"
                       onClick={goToPrevProject}
-                      className="inline-flex items-center gap-1 text-[11px] font-medium text-brand-muted hover:text-brand-ink transition-colors cursor-pointer"
+                      className="inline-flex items-center gap-1 text-xs font-medium text-brand-muted hover:text-brand-ink transition-colors cursor-pointer"
                     >
                       <ChevronLeft className="w-3.5 h-3.5" />
                       <span>Anterior</span>
@@ -595,7 +595,7 @@ export const ProjectDetailModal: React.FC<ProjectDetailModalProps> = ({
                     <button
                       type="button"
                       onClick={goToNextProject}
-                      className="inline-flex items-center gap-1 text-[11px] font-medium text-brand-ink hover:text-brand-copper transition-colors cursor-pointer min-w-0"
+                      className="inline-flex items-center gap-1 text-xs font-medium text-brand-ink hover:text-brand-copper transition-colors cursor-pointer min-w-0"
                     >
                       <span className="truncate max-w-[175px]">Siguiente: {nextProject.title}</span>
                       <ChevronRight className="w-3.5 h-3.5 text-brand-copper shrink-0" />
@@ -628,7 +628,7 @@ export const ProjectDetailModal: React.FC<ProjectDetailModalProps> = ({
             className="flex items-center justify-between gap-2 sm:gap-4 p-2.5 sm:p-3 bg-white/10 backdrop-blur-md rounded-xl border border-white/15 text-white z-20 shrink-0"
           >
             <div className="flex items-center gap-2 sm:gap-3 min-w-0">
-              <span id="lightbox-modal-title" className="text-[11px] sm:text-xs font-semibold tracking-wider text-brand-copper-light flex items-center gap-1.5 uppercase whitespace-nowrap">
+              <span id="lightbox-modal-title" className="text-xs sm:text-xs font-semibold tracking-wider text-brand-copper-light flex items-center gap-1.5 uppercase whitespace-nowrap">
                 <Layers className="w-3.5 h-3.5 shrink-0" />
                 <span className="sm:hidden">Visor 8K</span>
                 <span className="hidden sm:inline">Visor de Alta Resolución</span>
@@ -638,7 +638,7 @@ export const ProjectDetailModal: React.FC<ProjectDetailModalProps> = ({
                 {project.title} · Vista {activeMediaIdx + 1}/{visibleGallery.length}
               </span>
               {activeMedia?.resolution && (
-                <span className="text-brand-copper-light text-[11px] font-mono tabular-nums hidden md:inline whitespace-nowrap">
+                <span className="text-brand-copper-light text-xs font-mono tabular-nums hidden md:inline whitespace-nowrap">
                   ({activeMedia.resolution})
                 </span>
               )}
@@ -656,7 +656,7 @@ export const ProjectDetailModal: React.FC<ProjectDetailModalProps> = ({
                 >
                   <ZoomOut className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
                 </button>
-                <span aria-live="polite" className="text-[11px] font-mono px-1.5 sm:px-2 text-white/90 min-w-10 sm:min-w-12 text-center tabular-nums">
+                <span aria-live="polite" className="text-xs font-mono px-1.5 sm:px-2 text-white/90 min-w-10 sm:min-w-12 text-center tabular-nums">
                   {Math.round(zoomLevel * 100)}%
                 </span>
                 <button
@@ -756,7 +756,7 @@ export const ProjectDetailModal: React.FC<ProjectDetailModalProps> = ({
               <p className="text-xs sm:text-sm font-medium text-white/95">
                 {activeMedia?.caption}
               </p>
-              <div className="text-[11px] font-mono text-white/60 flex items-center gap-2">
+              <div className="text-xs font-mono text-white/60 flex items-center gap-2">
                 <span>{project.location}</span>
                 <span>·</span>
                 <span className="text-brand-copper-light font-bold">GARAM 8K MASTER ARCHIVE</span>

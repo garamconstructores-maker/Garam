@@ -64,7 +64,7 @@ export const VipConciergeWidget: React.FC<VipConciergeWidgetProps> = ({
           {/* Header */}
           <div className="flex items-start justify-between pb-3 border-b border-brand-stone">
             <div>
-              <div className="text-[11px] font-semibold uppercase tracking-wider text-brand-copper">
+              <div className="text-xs font-semibold uppercase tracking-wider text-brand-copper">
                 Atención Ejecutiva · Caracas
               </div>
               <h3 id="vip-concierge-heading" className="font-editorial text-xl font-normal text-brand-ink mt-1">
@@ -104,7 +104,7 @@ export const VipConciergeWidget: React.FC<VipConciergeWidgetProps> = ({
                   <div className="text-xs font-semibold text-brand-ink">
                     WhatsApp Directo
                   </div>
-                  <div className="text-[11px] text-brand-muted">
+                  <div className="text-xs text-brand-muted">
                     Comunicación con Ingeniero Residente
                   </div>
                 </div>
@@ -129,7 +129,7 @@ export const VipConciergeWidget: React.FC<VipConciergeWidgetProps> = ({
                   <div className="text-xs font-semibold text-brand-ink">
                     Solicitar estudio de factibilidad
                   </div>
-                  <div className="text-[11px] text-brand-muted">
+                  <div className="text-xs text-brand-muted">
                     Coordinación directa con Dirección de Obra
                   </div>
                 </div>
@@ -154,7 +154,7 @@ export const VipConciergeWidget: React.FC<VipConciergeWidgetProps> = ({
                   <div className="text-xs font-semibold text-brand-ink">
                     Consultor Técnico de Portafolio
                   </div>
-                  <div className="text-[11px] text-brand-muted">
+                  <div className="text-xs text-brand-muted">
                     Especificaciones, metrajes y memorias de obra
                   </div>
                 </div>
@@ -165,7 +165,7 @@ export const VipConciergeWidget: React.FC<VipConciergeWidgetProps> = ({
           </div>
 
           {/* Trust Footer */}
-          <div className="pt-2.5 border-t border-brand-stone flex items-center justify-between text-[10px] text-brand-muted">
+          <div className="pt-2.5 border-t border-brand-stone flex items-center justify-between text-xs text-brand-muted">
             <div className="flex items-center gap-1.5">
               <ShieldCheck className="w-3.5 h-3.5 text-brand-copper" />
               <span>Confidencialidad Garantizada</span>

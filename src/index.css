@@ -292,6 +292,14 @@ html.dark .garam-glass-button--primary:hover {
   background: linear-gradient(135deg, rgba(37, 34, 90, 0.66) 0%, rgba(13, 21, 39, 0.48) 100%);
 }
 
+/* Vidrio para bloques de texto sobre foto (tarjetas de disciplinas): velo navy denso.
+   Peor caso, blanco puro detrás del velo más tenue (0.66): texto blanco 6.6:1, blanco/80 4.9:1. */
+.liquid-glass--panel,
+.liquid-glass--panel:hover {
+  border-color: rgba(255, 255, 255, 0.18);
+  background: linear-gradient(135deg, rgba(13, 21, 39, 0.74) 0%, rgba(13, 21, 39, 0.66) 100%);
+}
+
 /* Encabezado sobre la imagen del hero: velo navy en toda la altura, texto blanco, acento
    cobre claro y foco blanco con halo navy.
    Peor caso, fondo claro #e8e4dc bajo el velo más tenue (0.60): blanco 5.6:1 y #f0be8a 3.3:1

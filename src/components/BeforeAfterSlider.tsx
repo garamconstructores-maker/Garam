@@ -188,10 +188,10 @@ export const BeforeAfterSlider: React.FC<BeforeAfterSliderProps> = ({
         </div>
 
         {/* Rótulos fijos con fondo sólido (contraste AA sobre cualquier foto) */}
-        <span className="pointer-events-none absolute left-2.5 top-2.5 z-10 max-w-[44%] truncate rounded-[2px] bg-[#0d1527] px-2 py-1 font-mono text-[11px] uppercase tracking-[0.14em] text-[#f7f4ee] sm:left-3.5 sm:top-3.5">
+        <span className="pointer-events-none absolute left-2.5 top-2.5 z-10 max-w-[44%] truncate rounded-[2px] bg-[#0d1527] px-2 py-1 font-mono text-xs uppercase tracking-[0.1em] text-[#f7f4ee] sm:left-3.5 sm:top-3.5">
           {beforeLabel}
         </span>
-        <span className="pointer-events-none absolute right-2.5 top-2.5 z-10 max-w-[44%] truncate rounded-[2px] bg-[#f7f4ee] px-2 py-1 font-mono text-[11px] uppercase tracking-[0.14em] text-[#0d1527] sm:right-3.5 sm:top-3.5">
+        <span className="pointer-events-none absolute right-2.5 top-2.5 z-10 max-w-[44%] truncate rounded-[2px] bg-[#f7f4ee] px-2 py-1 font-mono text-xs uppercase tracking-[0.1em] text-[#0d1527] sm:right-3.5 sm:top-3.5">
           {afterLabel}
         </span>
 

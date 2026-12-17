@@ -264,13 +264,13 @@ export const DisciplinesDeck: React.FC<DisciplinesDeckProps> = ({ onSelectServic
               />
 
               {media && (
-                <span className="liquid-glass absolute left-4 top-4 rounded-full px-3 py-1 text-[11px] font-medium text-white/90">
+                <span className="liquid-glass liquid-glass--panel absolute left-4 top-4 rounded-full px-3 py-1 text-xs font-medium text-white">
                   Obra: {media.obra}
                 </span>
               )}
 
               {/* Panel de vidrio: título siempre visible; alcance y consulta al desplegar */}
-              <div className="liquid-glass relative m-3 rounded-2xl p-5">
+              <div className="liquid-glass liquid-glass--panel relative m-3 rounded-2xl p-5">
                 <h4 className="m-0">
                   <button
                     type="button"
@@ -280,7 +280,7 @@ export const DisciplinesDeck: React.FC<DisciplinesDeckProps> = ({ onSelectServic
                     className="flex w-full items-start justify-between gap-4 rounded-lg text-left cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--brand-band-accent)]"
                   >
                     <span>
-                      <span className="block font-mono text-[11px] tracking-[0.18em] text-[var(--brand-band-accent)]">
+                      <span className="block font-mono text-xs tracking-[0.1em] text-[var(--brand-band-accent)]">
                         {service.number}
                       </span>
                       <span className="mt-1 block font-editorial text-2xl font-normal leading-tight sm:text-[1.7rem]">
@@ -312,7 +312,7 @@ export const DisciplinesDeck: React.FC<DisciplinesDeckProps> = ({ onSelectServic
                       {service.scopeItems.map((item) => (
                         <li
                           key={item}
-                          className="rounded-full bg-white/12 px-2.5 py-1 text-[11px] leading-snug text-white/90"
+                          className="rounded-full bg-white/12 px-2.5 py-1 text-xs leading-snug text-white/90"
                         >
                           {item}
                         </li>
