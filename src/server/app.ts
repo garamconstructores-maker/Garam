@@ -73,13 +73,26 @@ const adminLimiter = nativeRateLimit('RL_ADMIN');
 // Compara resúmenes SHA-256 de igual largo con timingSafeEqual: el tiempo de respuesta
 // no revela cuántos caracteres de la clave enviada coinciden.
 const sha256 = (value: string) => crypto.createHash('sha256').update(value).digest();
-const adminKey = process.env.ADMIN_API_KEY;
-const adminKeyDigest = adminKey ? sha256(adminKey) : null;
-const isAdminKey = (candidate: string | undefined) =>
-  Boolean(adminKeyDigest && candidate && crypto.timingSafeEqual(sha256(candidate), adminKeyDigest));
+
+// Secretos del Worker (cloudflare.config.ts). En producción llegan por env de
+// cloudflare:workers y process.env queda vacío; process.env es solo respaldo para Node.
+const getSecret = (name: 'ADMIN_API_KEY' | 'GEMINI_API_KEY') => env[name] || process.env[name] || '';
+
+let adminKeyDigest: Buffer | null | undefined;
+const getAdminKeyDigest = () => {
+  if (adminKeyDigest === undefined) {
+    const adminKey = getSecret('ADMIN_API_KEY');
+    adminKeyDigest = adminKey ? sha256(adminKey) : null;
+  }
+  return adminKeyDigest;
+};
+const isAdminKey = (candidate: string | undefined) => {
+  const digest = getAdminKeyDigest();
+  return Boolean(digest && candidate && crypto.timingSafeEqual(sha256(candidate), digest));
+};
 
 const requireAdmin = (req: express.Request, res: express.Response, next: express.NextFunction) => {
-  if (!adminKeyDigest) return res.status(503).json({ error: 'La administración no está configurada' });
+  if (!getAdminKeyDigest()) return res.status(503).json({ error: 'La administración no está configurada' });
   if (!isAdminKey(req.header('x-admin-key'))) return res.status(401).json({ error: 'No autorizado' });
   next();
 };
@@ -95,7 +108,7 @@ app.get('/api/health', async (_req, res) => {
       uptimeSeconds: Math.floor(process.uptime()),
       service: 'GARAM Constructores API',
       version: '2026.1.0',
-      geminiConfigured: Boolean(process.env.GEMINI_API_KEY),
+      geminiConfigured: Boolean(getSecret('GEMINI_API_KEY')),
       databaseConfigured: true,
       metrics: { memoryRssMb: Math.round(mem.rss / (1024 * 1024)), memoryHeapUsedMb: Math.round(mem.heapUsed / (1024 * 1024)), persistedLeadsCount: leadsCount },
     });
@@ -152,7 +165,7 @@ app.post('/api/chat/consultant', aiConsultantLimiter, async (req, res) => {
     }
     const { message, conversationHistory } = parsed.data;
 
-    const apiKey = process.env.GEMINI_API_KEY;
+    const apiKey = getSecret('GEMINI_API_KEY');
     if (!apiKey) {
       return res.status(503).json({
         error: 'El servicio de asesoría técnica se encuentra temporalmente en mantenimiento.',
