@@ -1,8 +1,13 @@
 // Public site configuration, read from VITE_* environment variables at build time.
-// The fallback number is a placeholder: set VITE_WHATSAPP_NUMBER in .env before deploying.
-const PLACEHOLDER_WHATSAPP_NUMBER = '584141234567';
+// Los números de ejemplo solo sirven en desarrollo: vite.config.ts detiene el build de
+// producción si faltan VITE_WHATSAPP_NUMBER o VITE_CONTACT_PHONE, o si traen estos valores.
+export const PLACEHOLDER_WHATSAPP_NUMBER = '584141234567';
+export const PLACEHOLDER_CONTACT_PHONE = '+58 (212) 999-8800';
 
 export const WHATSAPP_NUMBER = (import.meta.env.VITE_WHATSAPP_NUMBER || PLACEHOLDER_WHATSAPP_NUMBER).replace(/\D/g, '');
+
+/** Teléfono fijo tal como se muestra en el pie (el enlace tel: se deriva de él). */
+export const CONTACT_PHONE = (import.meta.env.VITE_CONTACT_PHONE || PLACEHOLDER_CONTACT_PHONE).trim();
 
 export const buildWhatsAppUrl = (encodedText: string) => `https://wa.me/${WHATSAPP_NUMBER}?text=${encodedText}`;
 

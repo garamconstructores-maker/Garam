@@ -2,7 +2,7 @@ import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import { defineConfig } from 'vite';
+import { defineConfig, loadEnv } from 'vite';
 
 import { cloudflare } from "@cloudflare/vite-plugin";
 
@@ -10,7 +10,32 @@ const rootDir = typeof import.meta.dirname !== 'undefined'
   ? import.meta.dirname 
   : path.dirname(fileURLToPath(import.meta.url));
 
-export default defineConfig(() => {
+// Valores de ejemplo de src/config.ts: nunca deben llegar a producción.
+const PLACEHOLDERS: Record<string, string> = {
+  VITE_WHATSAPP_NUMBER: '584141234567',
+  VITE_CONTACT_PHONE: '+58 (212) 999-8800',
+};
+
+/** Detiene el build de producción si falta un dato de contacto o trae el valor de ejemplo. */
+function assertContactEnv(mode: string) {
+  const env = { ...loadEnv(mode, rootDir, 'VITE_'), ...process.env };
+  const digits = (value = '') => value.replace(/\D/g, '');
+  const problems = Object.entries(PLACEHOLDERS).flatMap(([key, placeholder]) => {
+    const value = env[key]?.trim();
+    if (!value) return [`${key} no está definida`];
+    if (digits(value) === digits(placeholder)) return [`${key} tiene el número de ejemplo (${placeholder})`];
+    return [];
+  });
+  if (problems.length) {
+    throw new Error(
+      `Datos de contacto sin configurar:\n- ${problems.join('\n- ')}\n` +
+        'Defínelos en .env.production (son públicos) antes de construir para producción.'
+    );
+  }
+}
+
+export default defineConfig(({ command, mode }) => {
+  if (command === 'build' && mode === 'production') assertContactEnv(mode);
   return {
     // El build SSR del prerenderizado (scripts/prerender.mjs) no usa el plugin de Cloudflare.
     plugins: [react(), tailwindcss(), ...(process.env.GARAM_PRERENDER

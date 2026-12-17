@@ -20,7 +20,9 @@ const CELL = 'min-w-0 border-b border-r border-[var(--brand-band-line)] p-5 sm:p
 const VALUE = 'mt-3 text-sm leading-relaxed text-[var(--brand-band-ink)] sm:text-base';
 const TEXT_LINK = `underline decoration-[var(--brand-band-line)] underline-offset-4 transition-colors hover:text-[var(--brand-band-accent)] hover:decoration-[var(--brand-band-accent)] motion-reduce:transition-none ${FOCUS}`;
 
-const { address, phone, email, mapEmbedUrl } = COMPANY_INFO.contactInfo;
+const { address, phone, email, instagram, mapEmbedUrl } = COMPANY_INFO.contactInfo;
+/** "https://www.instagram.com/garamconstructores/" → "@garamconstructores" */
+const instagramHandle = `@${instagram.replace(/\/+$/, '').split('/').pop()}`;
 /** Panorámica de Casa Blanca Galipán: no se repite en otras secciones de la portada. */
 const CLOSING_PHOTO = '/obras/casa-blanca-galipan/cbg-01-panoramica-terrazas.webp';
 const mapsSearchUrl =`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address)}`;
@@ -165,8 +167,20 @@ export const Footer: React.FC<FooterProps> = ({ onOpenInquiry }) => {
           </div>
 
           <div className={CELL}>
-            <dt className={LABEL}>Edición</dt>
-            <dd className={`${VALUE} font-mono tabular-nums`}>{COMPANY_INFO.year}</dd>
+            <dt className={LABEL}>Instagram</dt>
+            <dd className={VALUE}>
+              <a
+                href={instagram}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={`inline-block min-h-11 py-2.5 ${TEXT_LINK}`}
+              >
+                {/* El nombre no se parte; si no cabe junto a la flecha, la flecha baja de línea. */}
+                <span className="whitespace-nowrap">{instagramHandle}</span>
+                <span className="sr-only"> (se abre en una pestaña nueva)</span>{' '}
+                <ArrowUpRight aria-hidden="true" className="inline size-4 align-[-2px]" />
+              </a>
+            </dd>
           </div>
 
           <div className={CELL}>

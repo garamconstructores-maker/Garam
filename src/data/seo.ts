@@ -32,6 +32,7 @@ export function buildJsonLd() {
         image: `${SITE_URL}/og-image.jpg`,
         description: COMPANY_INFO.profileText,
         address: { '@type': 'PostalAddress', addressLocality: 'Caracas', addressCountry: 'VE' },
+        sameAs: [COMPANY_INFO.contactInfo.instagram],
         areaServed,
         knowsAbout: SERVICES.map((s) => sentenceCase(s.title)),
         hasOfferCatalog: {
