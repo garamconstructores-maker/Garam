@@ -23,6 +23,16 @@ export function buildJsonLd() {
     '@context': 'https://schema.org',
     '@graph': [
       {
+        // Nombre del sitio que Google muestra sobre el título del resultado (si falta, usa el dominio).
+        '@type': 'WebSite',
+        '@id': `${SITE_URL}/#website`,
+        name: SITE_NAME,
+        alternateName: ['GARAM', 'Garam Constructores'],
+        url: `${SITE_URL}/`,
+        inLanguage: 'es',
+        publisher: { '@id': `${SITE_URL}/#organization` },
+      },
+      {
         '@type': 'GeneralContractor',
         '@id': `${SITE_URL}/#organization`,
         name: SITE_NAME,
