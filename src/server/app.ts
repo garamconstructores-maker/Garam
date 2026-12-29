@@ -6,6 +6,9 @@ import { env, type RateLimit } from 'cloudflare:workers';
 import { db } from './db/index.js';
 import { funnelCounts, leadExportColumns, leads } from './db/schema.js';
 import { chatSchema, funnelEventSchema, leadSchema } from '../shared/apiContracts.js';
+import { buildAdvisorPrompt } from './advisorPrompt.js';
+import { toCsv } from './csv.js';
+import { notifyLead } from './leadNotification.js';
 import { COMPANY_INFO, PROJECTS, SERVICES, VALUE_PILLARS, SLIDES_DATA } from '../data/portfolioData.js';
 
 const app = express();
@@ -124,17 +127,9 @@ app.get('/api/leads/export', adminLimiter, requireAdmin, async (req, res) => {
     const rows = await db.select().from(leads).orderBy(desc(leads.createdAt));
 
     if (format === 'csv') {
-      const csvRows = [leadExportColumns.join(',')];
-      for (const lead of rows) {
-        const row = leadExportColumns.map((column) => {
-          const value = lead[column] instanceof Date ? lead[column].toISOString() : lead[column] ?? '';
-          return `"${String(value).replace(/"/g, '""')}"`;
-        });
-        csvRows.push(row.join(','));
-      }
       res.setHeader('Content-Type', 'text/csv; charset=utf-8');
       res.setHeader('Content-Disposition', `attachment; filename="leads-garam-${new Date().toISOString().slice(0, 10)}.csv"`);
-      return res.status(200).send(csvRows.join('\n'));
+      return res.status(200).send(toCsv(leadExportColumns, rows));
     }
 
     return res.json({ count: rows.length, leads: rows });
@@ -156,6 +151,8 @@ app.get('/api/portfolio/data', (req, res) => {
 });
 
 
+const ADVISOR_PROMPT = buildAdvisorPrompt(COMPANY_INFO, SERVICES, PROJECTS);
+
 // Gemini AI Architectural Advisor Endpoint (Hardened with Rate Limiting & Error Sanitization)
 app.post('/api/chat/consultant', aiConsultantLimiter, async (req, res) => {
   try {
@@ -175,46 +172,18 @@ app.post('/api/chat/consultant', aiConsultantLimiter, async (req, res) => {
     // @google/genai 3 usa v1 por defecto; v1beta mantiene el comportamiento y los modelos de la versión 2.
     const ai = new GoogleGenAI({ apiKey, apiVersion: 'v1beta' });
 
-    const systemInstruction = `
-Eres el Asesor Técnico y Arquitectónico de GARAM Constructores (Portafolio 2026).
-Respondes en español con un tono profesional, refinado, técnico y amable, representando la excelencia de la empresa.
-
-INFORMACIÓN CORPORATIVA DE GARAM CONSTRUCTORES:
-- Empresa: GARAM Constructores (Promoción, Gerencia y Construcción)
-- Lema: "Construimos los espacios donde habita la excelencia." / "Construir con sentido. Construir con GARAM."
-- Perfil: Especializados en desarrollo inmobiliario, gerencia integral de proyectos, ingeniería estructural, remodelaciones boutique, urbanismo de alta montaña y construcción médica especializada.
-- Áreas de servicio: Promoción, Gerencia de Proyecto, Construcción, Remodelaciones, Urbanismo y Construcción Especializada.
-- Cobertura geográfica principal: Caracas (Altamira, La Castellana, El Rosal, La Candelaria, Chacao) y Galipán (Edo. La Guaira).
-
-PORTAFOLIO DE OBRAS DESTACADAS (11 OBRAS):
-1. Casa 33 (Altamira, Caracas - 1.321 m²): Residencia ejecutada. Destaca por su volumetría gris, escalera helicoidal exterior en acero naranja, solárium en teca y piscina.
-2. Casa AM (Caracas - Parcela 2.476,44 m²): En ejecución. Concreto obra limpia, formas curvas, voladizos pronunciados en armonía con la vegetación.
-3. Casa Blanca Galipán (Galipán, La Guaira - Parcela 11.300 m²): En ejecución. Urbanismo de montaña, 6 terrazas conformadas para cabañas ecológicas boutique, muros geotécnicos.
-4. Tienda + Restaurante (Altamira, Caracas - 1.250 m²): En ejecución. Edificación vertical de 3 niveles con arcos en mosaico cobalto, estructura metálica y escalera helicoidal en acero.
-5. FENDI (La Castellana, Caracas - Parcela 793,29 m²): Ejecutado. Reforma integral de edificio para 3 residencias tipo penthouse con vistas francas al Ávila.
-6. Residencias Caroní (Altamira, Caracas - 8 residencias): En ejecución. Obra residencial insignia con profundos voladizos de concreto y jardines colgantes biofílicos.
-7. Quinta San Francisco (Altamira, Caracas - 1.914,59 m²): Por ejecutar 2026. Vivienda unifamiliar con área social en doble altura integrada al jardín y piscina.
-8. Torre El Rosal — Piso 10 (El Rosal, Caracas - 500 m²): Ejecutado. Habilitación corporativa con techos acústicos cóncavos, panelería en roble y sala de juntas de alta gama.
-9. Torre El Rosal — Piso 6 (El Rosal, Caracas - 500 m²): En ejecución. Oficinas estilo industrial moderno con forjados vistos y acabados ejecutivos.
-10. Urgencias 9·11 La Candelaria (Caracas - 453,38 m², 4 niveles): Ejecutado. Centro médico especializado con recepción curva en resina epóxica e instalaciones sanitarias normadas.
-11. Urgencias 9·11 Torre Europa (El Rosal, Chacao, Caracas - 437,15 m², 2 niveles): Ejecutado. Unidad de atención inmediata en la Av. Francisco de Miranda con doble altura.
-
-Proporciona respuestas claras, estructuradas y detalladas. Si el usuario consulta sobre costos, menciona que GARAM realiza valoraciones personalizadas según metraje, topografía y especificación de acabados, e invítalo a completar el formulario de "Solicitar Cotización".
-    `;
-
     const contents = [
-      { role: 'user', parts: [{ text: systemInstruction }] },
-      { role: 'model', parts: [{ text: 'Entendido. Estoy listo para asesorar a los clientes de GARAM Constructores.' }] },
-      ...(Array.isArray(conversationHistory) ? conversationHistory.slice(-10) : []).map((item: { role: string; text: string }) => ({
+      ...conversationHistory.map((item) => ({
         role: item.role === 'user' ? 'user' : 'model',
-        parts: [{ text: String(item.text || '') }],
+        parts: [{ text: item.text }],
       })),
       { role: 'user', parts: [{ text: message }] },
     ];
 
     const response = await ai.models.generateContent({
       model: 'gemini-3.8-flash',
-      contents: contents,
+      contents,
+      config: { systemInstruction: ADVISOR_PROMPT },
     });
 
     const replyText = response.text || 'Disculpe, no pude procesar su consulta en este momento. Por favor intente formularla nuevamente.';
@@ -229,7 +198,7 @@ Proporciona respuestas claras, estructuradas y detalladas. Si el usuario consult
   }
 });
 
-// Estimate Request Endpoint with strict validation and atomic Postgres persistence.
+// Solicitud de cotización: se valida, se guarda en D1 y se avisa por correo a GARAM.
 app.post('/api/estimate', estimateLimiter, async (req, res) => {
   const parsed = leadSchema.safeParse(req.body);
   if (!parsed.success) {
@@ -255,6 +224,8 @@ app.post('/api/estimate', estimateLimiter, async (req, res) => {
     });
 
     console.log(`[LEAD REGISTRADO] Referencia: ${referenceId}`);
+    // Nunca lanza: la solicitud ya está guardada aunque el correo falle.
+    await notifyLead({ referenceId, ...inquiry });
     return res.status(201).json({
       success: true,
       message: 'Solicitud registrada exitosamente. Un gerente de proyectos GARAM se comunicará en breve con su propuesta formal.',

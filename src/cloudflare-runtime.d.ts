@@ -11,9 +11,22 @@ declare module 'cloudflare:workers' {
     limit(options: { key: string }): Promise<{ success: boolean }>;
   }
 
+  /** Binding de Email Sending de Cloudflare (formato estructurado). */
+  export interface SendEmail {
+    send(message: {
+      from: { email: string; name: string };
+      to: string;
+      replyTo?: string;
+      subject: string;
+      text: string;
+      html: string;
+    }): Promise<{ messageId: string }>;
+  }
+
   // Bindings declarados en cloudflare.config.ts.
   export const env: {
     DB: Parameters<typeof import('drizzle-orm/d1').drizzle>[0];
+    EMAIL?: SendEmail;
     RL_ASESOR?: RateLimit;
     RL_COTIZACION?: RateLimit;
     RL_ADMIN?: RateLimit;

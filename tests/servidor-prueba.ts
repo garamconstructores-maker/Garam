@@ -18,6 +18,8 @@ export const TEST_ADMIN_KEY = 'clave-admin-de-prueba';
 
 export interface TestServer {
   baseUrl: string;
+  /** Todo lo que cf dev ha escrito en consola. */
+  log(): string;
   stop(): Promise<void>;
 }
 
@@ -94,6 +96,7 @@ ADMIN_API_KEY="${TEST_ADMIN_KEY}"
 
   return {
     baseUrl,
+    log: () => log,
     async stop() {
       killTree(child);
       await new Promise((r) => setTimeout(r, 500));
