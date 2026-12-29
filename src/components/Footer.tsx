@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { ArrowRight, ArrowUp, ArrowUpRight } from 'lucide-react';
 import { COMPANY_INFO } from '../data/portfolioData';
+import { PRIVACY_PATH } from '../data/routes';
 import { ChapterKicker } from './ChapterKicker';
 import { GaramLogo } from './GaramLogo';
 import { responsiveSrcSet } from '../utils/responsiveImage';
@@ -212,6 +213,9 @@ export const Footer: React.FC<FooterProps> = ({ onOpenInquiry }) => {
           <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
             <span className="tabular-nums">© {COMPANY_INFO.year} GARAM CONSTRUCTORES</span>
             <span>Caracas · Venezuela</span>
+            <a href={PRIVACY_PATH} className={`inline-flex min-h-11 items-center ${TEXT_LINK}`}>
+              Política de privacidad
+            </a>
           </div>
 
           <div className="flex flex-wrap items-center gap-x-6 gap-y-2">

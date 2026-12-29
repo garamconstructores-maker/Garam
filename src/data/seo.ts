@@ -2,7 +2,7 @@
 // etiquetas del <head> y JSON-LD (dentro de index.html), robots.txt, sitemap.xml y llms.txt.
 import type { Project } from '../types/portfolio';
 import { COMPANY_INFO, PROJECTS, SERVICES } from './portfolioData';
-import { projectPath } from './routes';
+import { PRIVACY_PATH, projectPath } from './routes';
 import { MEDIA_BASE_URL, resolveMediaUrl } from '../config';
 
 /** Dominio canónico (docs/decisiones/0003): los demás dominios redirigen aquí con 301. */
@@ -166,6 +166,28 @@ export const projectPages = () =>
     jsonLd: buildProjectJsonLd(p),
   }));
 
+export function privacyPage() {
+  const meta = {
+    title: `Política de privacidad | ${SITE_NAME}`,
+    description: 'Qué datos recoge el sitio de GARAM Constructores, para qué se usan, cuánto se conservan y cómo pedir que se borren.',
+  };
+  const url = pageUrl(PRIVACY_PATH);
+  return {
+    path: PRIVACY_PATH,
+    meta,
+    jsonLd: {
+      '@context': 'https://schema.org',
+      '@type': 'WebPage',
+      '@id': `${url}#pagina`,
+      url,
+      name: meta.title,
+      description: meta.description,
+      inLanguage: 'es',
+      isPartOf: { '@id': `${SITE_URL}/#website` },
+    },
+  };
+}
+
 export function buildRobotsTxt(): string {
   return ['User-agent: *', 'Allow: /', 'Disallow: /api/', '', `Sitemap: ${SITE_URL}/sitemap.xml`, ''].join('\n');
 }
@@ -176,6 +198,7 @@ export function buildSitemap(lastmod: string): string {
     '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
     `  <url><loc>${SITE_URL}/</loc><lastmod>${lastmod}</lastmod></url>`,
     ...PROJECTS.map((p) => `  <url><loc>${pageUrl(projectPath(p.id))}</loc><lastmod>${lastmod}</lastmod></url>`),
+    `  <url><loc>${pageUrl(PRIVACY_PATH)}</loc><lastmod>${lastmod}</lastmod></url>`,
     '</urlset>',
     '',
   ].join('\n');

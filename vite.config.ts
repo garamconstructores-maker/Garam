@@ -16,8 +16,8 @@ const PLACEHOLDERS: Record<string, string> = {
   VITE_CONTACT_PHONE: '+58 (212) 999-8800',
 };
 
-/** Detiene el build de producción si falta un dato de contacto o trae el valor de ejemplo. */
-function assertContactEnv(mode: string) {
+/** Detiene el build de producción si falta un dato público o trae el valor de ejemplo. */
+function assertPublicEnv(mode: string) {
   const env = { ...loadEnv(mode, rootDir, 'VITE_'), ...process.env };
   const digits = (value = '') => value.replace(/\D/g, '');
   const problems = Object.entries(PLACEHOLDERS).flatMap(([key, placeholder]) => {
@@ -26,16 +26,20 @@ function assertContactEnv(mode: string) {
     if (digits(value) === digits(placeholder)) return [`${key} tiene el número de ejemplo (${placeholder})`];
     return [];
   });
+  // Sin la clave de Turnstile, el servidor rechazaría todas las solicitudes.
+  const siteKey = env.VITE_TURNSTILE_SITE_KEY?.trim() ?? '';
+  if (!siteKey) problems.push('VITE_TURNSTILE_SITE_KEY no está definida');
+  else if (/^[123]x0{10,}/.test(siteKey)) problems.push('VITE_TURNSTILE_SITE_KEY es una clave de prueba');
   if (problems.length) {
     throw new Error(
-      `Datos de contacto sin configurar:\n- ${problems.join('\n- ')}\n` +
+      `Datos públicos sin configurar:\n- ${problems.join('\n- ')}\n` +
         'Defínelos en .env.production (son públicos) antes de construir para producción.'
     );
   }
 }
 
 export default defineConfig(({ command, mode }) => {
-  if (command === 'build' && mode === 'production') assertContactEnv(mode);
+  if (command === 'build' && mode === 'production') assertPublicEnv(mode);
   return {
     // El build SSR del prerenderizado (scripts/prerender.mjs) no usa el plugin de Cloudflare.
     plugins: [react(), tailwindcss(), ...(process.env.GARAM_PRERENDER

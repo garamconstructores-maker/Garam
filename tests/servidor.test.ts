@@ -1,8 +1,9 @@
 // Piezas del servidor que no necesitan levantar cf dev: CSV, correo de aviso e historial del chat.
-import { describe, test } from 'node:test';
+import { afterEach, describe, mock, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { csvCell, toCsv } from '../src/server/csv.ts';
 import { buildLeadEmail } from '../src/server/leadEmail.ts';
+import { isHuman } from '../src/server/turnstile.ts';
 import { chatSchema } from '../src/shared/apiContracts.ts';
 import { recentChatHistory } from '../src/shared/chatHistory.ts';
 
@@ -54,6 +55,38 @@ describe('Correo de aviso', () => {
     const mail = buildLeadEmail({ ...LEAD, email: '' });
     assert.ok(!('replyTo' in mail));
     assert.ok(mail.text.includes('contáctelo por teléfono'));
+  });
+});
+
+describe('Verificación antibots', () => {
+  const SECRET = 'clave-de-prueba';
+  const reply = (body: object) => mock.method(globalThis, 'fetch', async () => Response.json(body));
+  const VALID = { success: true, action: 'cotizacion', hostname: 'www.garamconstructores.com' };
+  afterEach(() => mock.restoreAll());
+
+  test('acepta una verificación válida de este formulario y dominio', async () => {
+    reply(VALID);
+    assert.equal(await isHuman(SECRET, 'token', '203.0.113.1'), true);
+  });
+
+  test('rechaza la ausencia de verificación sin consultar a Cloudflare', async () => {
+    const fetchMock = reply(VALID);
+    assert.equal(await isHuman(SECRET, undefined, null), false);
+    assert.equal(fetchMock.mock.callCount(), 0);
+  });
+
+  test('rechaza verificaciones fallidas, de otro dominio o de otra acción', async () => {
+    for (const change of [{ success: false }, { hostname: 'otro.example' }, { action: 'otra' }]) {
+      reply({ ...VALID, ...change });
+      assert.equal(await isHuman(SECRET, 'token', null), false, JSON.stringify(change));
+      mock.restoreAll();
+    }
+  });
+
+  test('no pierde solicitudes si Cloudflare no responde o falta la clave', async () => {
+    mock.method(globalThis, 'fetch', async () => { throw new Error('sin red'); });
+    assert.equal(await isHuman(SECRET, 'token', null), true);
+    assert.equal(await isHuman('', undefined, null), true);
   });
 });
 

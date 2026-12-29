@@ -9,6 +9,7 @@ import { chatSchema, funnelEventSchema, leadSchema } from '../shared/apiContract
 import { buildAdvisorPrompt } from './advisorPrompt.js';
 import { toCsv } from './csv.js';
 import { notifyLead } from './leadNotification.js';
+import { isHuman } from './turnstile.js';
 import { COMPANY_INFO, PROJECTS, SERVICES, VALUE_PILLARS, SLIDES_DATA } from '../data/portfolioData.js';
 
 const app = express();
@@ -79,7 +80,7 @@ const sha256 = (value: string) => crypto.createHash('sha256').update(value).dige
 
 // Secretos del Worker (cloudflare.config.ts). En producción llegan por env de
 // cloudflare:workers y process.env queda vacío; process.env es solo respaldo para Node.
-const getSecret = (name: 'ADMIN_API_KEY' | 'GEMINI_API_KEY') => env[name] || process.env[name] || '';
+const getSecret = (name: 'ADMIN_API_KEY' | 'GEMINI_API_KEY' | 'TURNSTILE_SECRET_KEY') => env[name] || process.env[name] || '';
 
 let adminKeyDigest: Buffer | null | undefined;
 const getAdminKeyDigest = () => {
@@ -203,6 +204,10 @@ app.post('/api/estimate', estimateLimiter, async (req, res) => {
   const parsed = leadSchema.safeParse(req.body);
   if (!parsed.success) {
     return res.status(400).json({ error: 'Los datos de la solicitud no son válidos; se requiere un canal de contacto válido.', fields: parsed.error.flatten().fieldErrors });
+  }
+
+  if (!(await isHuman(getSecret('TURNSTILE_SECRET_KEY'), parsed.data.turnstileToken, getClientIp(req)))) {
+    return res.status(403).json({ error: 'No pudimos comprobar que la solicitud la envía una persona. Inténtelo de nuevo o escríbanos por WhatsApp.' });
   }
 
   const referenceId = `GARAM-${crypto.randomUUID().slice(0, 8).toUpperCase()}`;

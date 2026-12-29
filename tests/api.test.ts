@@ -2,7 +2,8 @@ import { after, before, describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { recentChatHistory } from '../src/shared/chatHistory.ts';
 import { buildAdvisorPrompt } from '../src/server/advisorPrompt.ts';
-import { startTestServer, TEST_ADMIN_KEY, type TestServer } from './servidor-prueba.ts';
+import { LEAD_RETENTION_MONTHS } from '../src/shared/privacy.ts';
+import { openTestDatabase, startTestServer, TEST_ADMIN_KEY, type TestServer } from './servidor-prueba.ts';
 
 // Sin BASE_URL, las pruebas levantan su propio cf dev con una base D1 temporal.
 // Con BASE_URL (por ejemplo, la URL publicada) se prueban contra ese servidor.
@@ -107,6 +108,26 @@ describe('GARAM Constructores - API & Security Hardening Tests', () => {
     await new Promise((r) => setTimeout(r, 500));
     // En local, cf dev simula el envío y nuestro código deja constancia del resultado.
     assert.ok(server!.log().includes(`[AVISO ENVIADO] ${referenceId}`), server!.log().slice(-1_500));
+  });
+
+  test('el borrado diario elimina solo las solicitudes que superan el plazo', { skip: !!process.env.BASE_URL }, async () => {
+    const DAY = 86_400_000;
+    const limit = new Date();
+    limit.setUTCMonth(limit.getUTCMonth() - LEAD_RETENTION_MONTHS);
+    const database = openTestDatabase(server!.stateDir);
+    const insert = database.prepare(
+      "INSERT INTO leads (id, reference_id, created_at, name, service, area, location, timeline, consent_at) VALUES (?1, ?1, ?2, 'Prueba', 'Residencial', '1 m2', 'Caracas', 'Sin indicar', ?2)",
+    );
+    insert.run('CADUCADA', limit.getTime() - DAY);
+    insert.run('VIGENTE', limit.getTime() + DAY);
+    database.close();
+
+    const cron = await fetch(`${BASE_URL}/cdn-cgi/local/scheduled`);
+    assert.equal((await cron.text()).trim(), 'ok');
+    const { leads } = await (await fetch(`${BASE_URL}/api/leads/export?format=json`, { headers: { 'x-admin-key': ADMIN_KEY } })).json();
+    const references = leads.map((lead: any) => lead.referenceId);
+    assert.ok(references.includes('VIGENTE'));
+    assert.ok(!references.includes('CADUCADA'));
   });
 
   test('el asesor acepta una conversación larga ya recortada', { skip: !!process.env.BASE_URL }, async () => {
