@@ -57,6 +57,7 @@ export default function App({ initialProjectId = null }: AppProps) {
   const [isInquiryOpen, setIsInquiryOpen] = useState<boolean>(false);
   const [inquiryOrigin, setInquiryOrigin] = useState<string>('sitio');
   const [selectedServiceForInquiry, setSelectedServiceForInquiry] = useState<string | undefined>(undefined);
+  const [inquirySubject, setInquirySubject] = useState<string | undefined>();
   const [isAiConsultantOpen, setIsAiConsultantOpen] = useState<boolean>(false);
   const { isDark, toggleTheme } = useTheme();
   // Los widgets lazy (aviso sin conexión y concierge) solo se montan en el cliente:
@@ -146,10 +147,11 @@ export default function App({ initialProjectId = null }: AppProps) {
   }, [hasAnyModalOpen]);
 
   const openInquiry = useCallback(
-    (origin: string, service?: string) => {
+    (origin: string, service?: string, subject = service) => {
       dismissAllModals();
       setInquiryOrigin(origin);
       setSelectedServiceForInquiry(service);
+      setInquirySubject(subject);
       setIsInquiryOpen(true);
     },
     [dismissAllModals]
@@ -215,7 +217,7 @@ export default function App({ initialProjectId = null }: AppProps) {
         <ProjectDetailModal
           project={selectedProject}
           onSelectProject={handleOpenProject}
-          onRequestSimilar={(project) => openInquiry(`ficha:${project.id}`, project.category)}
+          onRequestSimilar={(project) => openInquiry(`ficha:${project.id}`, project.category, project.title)}
           onClose={handleCloseProject}
         />
       )}
@@ -228,6 +230,7 @@ export default function App({ initialProjectId = null }: AppProps) {
             onClose={() => setIsInquiryOpen(false)}
             preselectedService={selectedServiceForInquiry}
             origin={inquiryOrigin}
+            subject={inquirySubject}
           />
         </Suspense>
       )}

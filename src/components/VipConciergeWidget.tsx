@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { MessageCircle, PhoneCall, Compass, X, ChevronRight, ShieldCheck } from 'lucide-react';
 import { buildWhatsAppUrl } from '../config';
+import { whatsAppMessage } from '../utils/whatsappMessage';
 
 interface VipConciergeWidgetProps {
   onOpenInquiry: () => void;
@@ -46,11 +47,7 @@ export const VipConciergeWidget: React.FC<VipConciergeWidgetProps> = ({
     };
   }, [isOpen]);
 
-  // Pre-configured WhatsApp message for high-net-worth clients
-  const defaultWhatsAppText = encodeURIComponent(
-    'Hola GARAM Constructores. Me comunico desde su portal web oficial. Deseo consultar especificaciones y disponibilidad para un proyecto de construcción / desarrollo arquitectónico.'
-  );
-  const whatsAppUrl = buildWhatsAppUrl(defaultWhatsAppText);
+  const whatsAppUrl = buildWhatsAppUrl(encodeURIComponent(whatsAppMessage({ origin: 'concierge' })));
 
   return (
     <aside ref={containerRef} aria-label="Canal de Atención Directa" className="fixed bottom-4 right-4 z-40 select-none sm:bottom-6 sm:right-6">
