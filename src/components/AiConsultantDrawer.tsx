@@ -2,6 +2,7 @@ import React, { useState, useRef, useEffect } from 'react';
 import { Sparkles, X, Send, Bot, User } from 'lucide-react';
 import { useAccessibleDialog } from '../hooks/useAccessibleDialog';
 import { PROJECTS } from '../data/portfolioData';
+import { recentChatHistory } from '../shared/chatHistory';
 
 interface AiConsultantDrawerProps {
   isOpen: boolean;
@@ -73,10 +74,7 @@ export const AiConsultantDrawer: React.FC<AiConsultantDrawerProps> = ({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           message: query,
-          conversationHistory: newMessages.slice(1, -1).map((m) => ({
-            role: m.role,
-            text: m.text,
-          })),
+          conversationHistory: recentChatHistory(newMessages.slice(1, -1)),
         }),
       });
 

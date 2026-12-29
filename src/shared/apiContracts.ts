@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { CHAT_HISTORY_MAX_CHARS, CHAT_HISTORY_MAX_MESSAGES } from './chatHistory.ts';
 
 const PHONE_PATTERN = /^[+\d\s().-]{7,32}$/;
 
@@ -89,10 +90,10 @@ export const chatSchema = z.object({
     .array(
       z.object({
         role: z.enum(['user', 'assistant']),
-        text: z.string().max(2000),
+        text: z.string().max(CHAT_HISTORY_MAX_CHARS),
       })
     )
-    .max(20)
+    .max(CHAT_HISTORY_MAX_MESSAGES)
     .default([]),
 });
 

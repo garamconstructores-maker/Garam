@@ -10,7 +10,7 @@ El sitio presenta las obras de la empresa, permite solicitar una cotización y r
 - **Portafolio de 13 obras** en tres vistas (Galería, Índice y Mapa), con filtros por tipología, "Con video" y búsqueda.
 - **Servicios:** las tres fases del método fijas al hacer scroll, con la foto de su obra, y un mazo con las demás disciplinas.
 - **Ficha de obra** con galería por etapas (diseño, proceso de obra, recorrido), recorrido tipo historia por capítulos y visor a alta resolución.
-- **Solicitud de cotización:** guarda el prospecto y entrega una referencia `GARAM-XXXXXXXX`.
+- **Solicitud de cotización:** guarda el prospecto, entrega una referencia `GARAM-XXXXXXXX` y avisa por correo a `contacto@garam.com.co` (binding `EMAIL`). Esa dirección debe figurar como destino verificado en Email Routing de Cloudflare; si no, la solicitud se guarda pero el aviso se rechaza y queda en los logs como `[AVISO NO ENVIADO]`.
 - **Asesor con IA** (Google Gemini) sobre la empresa y sus obras.
 - **Botón flotante de WhatsApp.**
 - **Exportación de prospectos** (CSV o JSON) para administración, protegida por clave.

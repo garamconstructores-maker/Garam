@@ -1,5 +1,7 @@
 import { after, before, describe, test } from 'node:test';
 import assert from 'node:assert/strict';
+import { recentChatHistory } from '../src/shared/chatHistory.ts';
+import { buildAdvisorPrompt } from '../src/server/advisorPrompt.ts';
 import { startTestServer, TEST_ADMIN_KEY, type TestServer } from './servidor-prueba.ts';
 
 // Sin BASE_URL, las pruebas levantan su propio cf dev con una base D1 temporal.
@@ -92,6 +94,36 @@ describe('GARAM Constructores - API & Security Hardening Tests', () => {
     const data = await res.json();
     assert.equal(data.success, true);
     assert.ok(data.referenceId.startsWith('GARAM-'));
+  });
+
+  test('cada solicitud envía un aviso por correo', { skip: !!process.env.BASE_URL }, async () => {
+    const res = await fetch(`${BASE_URL}/api/estimate`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name: 'Prueba Aviso', phone: '+584120001144', service: 'Residencial', area: '200 m²', location: 'Caracas', timeline: 'Por definir', consent: true }),
+    });
+    assert.equal(res.status, 201);
+    const { referenceId } = await res.json();
+    await new Promise((r) => setTimeout(r, 500));
+    // En local, cf dev simula el envío y nuestro código deja constancia del resultado.
+    assert.ok(server!.log().includes(`[AVISO ENVIADO] ${referenceId}`), server!.log().slice(-1_500));
+  });
+
+  test('el asesor acepta una conversación larga ya recortada', { skip: !!process.env.BASE_URL }, async () => {
+    const messages = Array.from({ length: 30 }, (_, i) => ({ role: i % 2 ? ('assistant' as const) : ('user' as const), text: 'x'.repeat(6_000) }));
+    const res = await fetch(`${BASE_URL}/api/chat/consultant`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ message: 'Hola', conversationHistory: recentChatHistory(messages) }),
+    });
+    // Sin clave de Gemini en las pruebas: 503 significa que la validación aceptó el mensaje.
+    assert.equal(res.status, 503);
+  });
+
+  test('las instrucciones del asesor incluyen todas las obras publicadas', async () => {
+    const data = await (await fetch(`${BASE_URL}/api/portfolio/data`)).json();
+    const prompt = buildAdvisorPrompt(data.companyInfo, data.services, data.projects);
+    for (const p of data.projects) assert.ok(prompt.includes(p.title), `falta ${p.title}`);
   });
 
   test('GET /api/leads/export must reject unauthenticated access', async () => {
