@@ -22,12 +22,15 @@ import { useAccessibleDialog } from '../hooks/useAccessibleDialog';
 import { useTurnstile } from '../hooks/useTurnstile';
 import { PRIVACY_PATH } from '../data/routes';
 import { track } from '../utils/track';
+import { whatsAppMessage } from '../utils/whatsappMessage';
 
 interface InquiryModalProps {
   isOpen: boolean;
   onClose: () => void;
   preselectedService?: string;
   origin?: string;
+  /** Proyecto o servicio desde el que se pidió; se nombra en el mensaje de WhatsApp. */
+  subject?: string;
 }
 
 type FieldErrorKey =
@@ -48,6 +51,8 @@ const ROLES = [
   'Director de Operaciones / Corporativo',
 ];
 
+const DEFAULT_AREA = '500 - 1.500 m²';
+
 const LOCATIONS = [
   'Altamira / La Castellana / Country Club',
   'Valle Arriba / Las Mercedes / El Rosal',
@@ -61,16 +66,18 @@ export const InquiryModal: React.FC<InquiryModalProps> = ({
   onClose,
   preselectedService,
   origin = 'sitio',
+  subject,
 }) => {
   const [clientRole, setClientRole] = useState(ROLES[0]);
+  const initialProjectType = (preselectedService as ProjectCategory) || 'Residencial';
   const [formData, setFormData] = useState<InquiryFormData>({
     name: '',
     email: '',
     phone: '',
     company: '',
-    projectType: (preselectedService as ProjectCategory) || 'Residencial',
+    projectType: initialProjectType,
     location: LOCATIONS[0],
-    estimatedArea: '500 - 1.500 m²',
+    estimatedArea: DEFAULT_AREA,
     targetTimeline: '',
     budgetRange: 'Por definir en propuesta técnica',
     comments: preselectedService
@@ -240,6 +247,12 @@ export const InquiryModal: React.FC<InquiryModalProps> = ({
 
     try {
       const turnstileToken = turnstile.enabled ? await turnstile.getToken() : undefined;
+      if (turnstileToken === '' && turnstile.needsInteraction.current) {
+        // No es un fallo: falta que la persona marque la casilla. Se conserva la verificación en curso.
+        setSubmitError('Falta un paso: marque la casilla «Verifique que es un ser humano» y pulse de nuevo «Enviar solicitud».');
+        turnstile.containerRef.current?.scrollIntoView({ block: 'center' });
+        return;
+      }
       if (turnstileToken === '') {
         throw new Error('No pudimos completar la verificación de seguridad. Inténtelo de nuevo o escríbanos por WhatsApp.');
       }
@@ -289,9 +302,17 @@ export const InquiryModal: React.FC<InquiryModalProps> = ({
     }
   };
 
-  // Pre-configured direct WhatsApp message
+  // Los valores que el formulario trae puestos no se incluyen: la persona no los ha elegido.
   const whatsAppDirectMessage = encodeURIComponent(
-    `Buenas tardes. Me comunico con GARAM Constructores desde su portal web oficial. Solicito agendar una reunión técnica de factibilidad para un proyecto ${formData.projectType} en ${formData.location} (${formData.estimatedArea}).`
+    whatsAppMessage({
+      origin,
+      subject,
+      reference: successRef,
+      name: formData.name,
+      projectType: formData.projectType === initialProjectType ? undefined : formData.projectType,
+      location: formData.location === LOCATIONS[0] ? undefined : formData.location,
+      area: formData.estimatedArea === DEFAULT_AREA ? undefined : formData.estimatedArea,
+    })
   );
   const whatsAppDirectUrl = buildWhatsAppUrl(whatsAppDirectMessage);
 
@@ -315,7 +336,7 @@ export const InquiryModal: React.FC<InquiryModalProps> = ({
         aria-busy={submitting}
         tabIndex={-1}
         onClick={(e) => e.stopPropagation()}
-        className="relative w-full max-w-2xl bg-white rounded-2xl overflow-hidden my-auto cursor-default shadow-2xl border border-brand-stone max-h-[92vh] flex flex-col focus:outline-none"
+        className="relative w-full max-w-2xl bg-white rounded-2xl overflow-clip my-auto cursor-default shadow-2xl border border-brand-stone max-h-[92vh] flex flex-col focus:outline-none"
       >
         {/* Top indeterminate progress indicator while submitting */}
         {submitting && (
@@ -470,16 +491,6 @@ export const InquiryModal: React.FC<InquiryModalProps> = ({
                 exit={{ opacity: 0 }}
                 className="space-y-5 text-xs font-sans"
               >
-                {submitError && (
-                  <div
-                    role="alert"
-                    className="p-3.5 rounded-xl bg-red-50 dark:bg-red-950/50 border border-red-200 dark:border-red-800/60 text-red-700 dark:text-red-300 text-xs flex items-start gap-2.5"
-                  >
-                    <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
-                    <span>{submitError}</span>
-                  </div>
-                )}
-
                 {submitting && (
                   <div
                     role="status"
@@ -873,20 +884,20 @@ export const InquiryModal: React.FC<InquiryModalProps> = ({
                 {/* Verificación antibots: vacía salvo que Cloudflare pida intervenir */}
                 <div ref={turnstile.containerRef} className="empty:hidden" />
 
-                {/* Bottom Actions */}
-                <div className="pt-4 flex flex-col sm:flex-row items-center justify-between gap-4 border-t border-brand-stone">
-                  <a
-                    href={whatsAppDirectUrl}
-                    onClick={() => track('whatsapp_click', origin)}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="text-xs text-emerald-700 hover:text-emerald-800 dark:text-emerald-400 dark:hover:text-emerald-300 font-semibold flex items-center gap-1.5"
+                {/* Junto al botón: arriba del formulario no se vería al pulsar Enviar */}
+                {submitError && (
+                  <div
+                    role="alert"
+                    className="p-3.5 rounded-xl bg-red-50 dark:bg-red-950/50 border border-red-200 dark:border-red-800/60 text-red-700 dark:text-red-300 text-xs flex items-start gap-2.5"
                   >
-                    <MessageCircle className="w-3.5 h-3.5" />
-                    <span>O contactar directamente vía WhatsApp VIP</span>
-                  </a>
+                    <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+                    <span>{submitError}</span>
+                  </div>
+                )}
 
-                  <div className="flex items-center gap-3 w-full sm:w-auto justify-end">
+                {/* Bottom Actions */}
+                <div className="pt-4 space-y-4 border-t border-brand-stone">
+                  <div className="flex items-center gap-3 w-full justify-end">
                     <button
                       type="button"
                       disabled={submitting}
@@ -914,6 +925,21 @@ export const InquiryModal: React.FC<InquiryModalProps> = ({
                       )}
                     </button>
                   </div>
+
+                  {/* Alternativa aparte y con menos peso: junto a Enviar se confundía con el envío */}
+                  <p className="text-center text-xs text-brand-muted">
+                    ¿Prefiere no usar el formulario?{' '}
+                    <a
+                      href={whatsAppDirectUrl}
+                      onClick={() => track('whatsapp_click', origin)}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 font-semibold text-emerald-700 underline underline-offset-2 hover:text-emerald-800 dark:text-emerald-400 dark:hover:text-emerald-300"
+                    >
+                      <MessageCircle aria-hidden="true" className="w-3.5 h-3.5" />
+                      Escríbanos por WhatsApp
+                    </a>
+                  </p>
                 </div>
               </motion.form>
             )}

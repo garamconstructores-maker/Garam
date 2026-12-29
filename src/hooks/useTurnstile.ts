@@ -44,6 +44,8 @@ export function useTurnstile(action: string) {
   const widgetId = useRef<string | null>(null);
   const token = useRef('');
   const waiting = useRef<((token: string) => void) | null>(null);
+  // Cloudflare ha mostrado la casilla y espera a que la persona la marque.
+  const needsInteraction = useRef(false);
 
   useEffect(() => {
     if (!TURNSTILE_SITE_KEY) return;
@@ -57,7 +59,17 @@ export function useTurnstile(action: string) {
           language: 'es',
           appearance: 'interaction-only',
           theme: document.documentElement.classList.contains('dark') ? 'dark' : 'light',
+          'before-interactive-callback': () => {
+            needsInteraction.current = true;
+            waiting.current?.('');
+          },
+          'error-callback': (code: string) => {
+            console.error(`Turnstile: error ${code}`);
+            needsInteraction.current = false;
+            return true;
+          },
           callback: (value: string) => {
+            needsInteraction.current = false;
             token.current = value;
             waiting.current?.(value);
           },
@@ -72,14 +84,15 @@ export function useTurnstile(action: string) {
       if (widgetId.current) window.turnstile?.remove(widgetId.current);
       widgetId.current = null;
       token.current = '';
+      needsInteraction.current = false;
     };
   }, [action]);
 
-  /** Espera la verificación; devuelve '' si no llega a tiempo. */
+  /** Espera la verificación; devuelve '' si no llega a tiempo o si hay que marcar la casilla. */
   const getToken = useCallback(
     () =>
       new Promise<string>((resolve) => {
-        if (token.current) return resolve(token.current);
+        if (token.current || needsInteraction.current) return resolve(token.current);
         const timer = window.setTimeout(() => finish(''), TOKEN_TIMEOUT_MS);
         const finish = (value: string) => {
           window.clearTimeout(timer);
@@ -94,8 +107,9 @@ export function useTurnstile(action: string) {
   /** Cada verificación sirve para un solo envío: tras un error hay que pedir otra. */
   const reset = useCallback(() => {
     token.current = '';
+    needsInteraction.current = false;
     if (widgetId.current) window.turnstile?.reset(widgetId.current);
   }, []);
 
-  return { enabled: Boolean(TURNSTILE_SITE_KEY), containerRef, getToken, reset };
+  return { enabled: Boolean(TURNSTILE_SITE_KEY), containerRef, needsInteraction, getToken, reset };
 }
