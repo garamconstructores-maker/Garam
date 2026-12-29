@@ -33,5 +33,6 @@ declare module 'cloudflare:workers' {
     RL_EMBUDO?: RateLimit;
     GEMINI_API_KEY?: string;
     ADMIN_API_KEY?: string;
+    TURNSTILE_SECRET_KEY?: string;
   };
 }

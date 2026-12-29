@@ -1,6 +1,7 @@
 import { createRoot, hydrateRoot } from 'react-dom/client';
 import App from './App.tsx';
-import { projectIdFromPath } from './data/routes';
+import { isPrivacyPath, projectIdFromPath } from './data/routes';
+import { PrivacyPage } from './pages/PrivacyPage';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import './index.css';
 import { startCurtains } from './utils/curtain';
@@ -8,7 +9,11 @@ import { startCurtains } from './utils/curtain';
 const container = document.getElementById('root')!;
 const app = (
   <ErrorBoundary>
-    <App initialProjectId={projectIdFromPath(window.location.pathname)} />
+    {isPrivacyPath(window.location.pathname) ? (
+      <PrivacyPage />
+    ) : (
+      <App initialProjectId={projectIdFromPath(window.location.pathname)} />
+    )}
   </ErrorBoundary>
 );
 

@@ -3,10 +3,11 @@
 import { renderToString } from 'react-dom/server';
 import App from './App.tsx';
 import { ErrorBoundary } from './components/ErrorBoundary';
+import { PrivacyPage } from './pages/PrivacyPage';
 import { PROJECTS, SERVICES } from './data/portfolioData';
 import { mediaPaths, validateContent } from './data/schema';
 
-export { buildHeadTags, buildJsonLd, buildLlmsTxt, buildRobotsTxt, buildSitemap, projectPages } from './data/seo';
+export { buildHeadTags, buildJsonLd, buildLlmsTxt, buildRobotsTxt, buildSitemap, privacyPage, projectPages } from './data/seo';
 
 /** HTML de la portada o, con projectId, de la página de esa obra (ficha abierta). */
 export function render(projectId?: string): string {
@@ -16,6 +17,14 @@ export function render(projectId?: string): string {
     </ErrorBoundary>
   );
 }
+
+/** HTML de la política de privacidad (/privacidad/). */
+export const renderPrivacy = (): string =>
+  renderToString(
+    <ErrorBoundary>
+      <PrivacyPage />
+    </ErrorBoundary>
+  );
 
 export const contentErrors = (): string[] => validateContent(PROJECTS, SERVICES);
 export const contentMedia = () => mediaPaths(PROJECTS);

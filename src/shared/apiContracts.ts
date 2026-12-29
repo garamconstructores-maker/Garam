@@ -62,6 +62,8 @@ export const leadSchema = z
       .refine((val) => val === true, {
         message: 'Debes autorizar el contacto de GARAM para procesar la solicitud.',
       }),
+    // Verificación antibots de Cloudflare; el servidor la comprueba (src/server/turnstile.ts).
+    turnstileToken: z.string().max(2048).optional(),
   })
   .refine((value) => Boolean(value.email || value.phone), {
     message: 'Indica al menos un correo electrónico o un teléfono de contacto.',

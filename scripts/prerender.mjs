@@ -78,18 +78,35 @@ const renderPage = (html, { path: pagePath, image, jsonLd, appHtml: body }) =>
 
 fs.writeFileSync(indexPath, renderPage(template, { path: '/', jsonLd: ssr.buildJsonLd(), appHtml }));
 
+const writePage = (pagePath, html) => {
+  const outDir = path.join(ASSETS, ...pagePath.split('/').filter(Boolean));
+  fs.mkdirSync(outDir, { recursive: true });
+  fs.writeFileSync(path.join(outDir, 'index.html'), html);
+};
+
 // Una página por obra (/proyectos/<id>/index.html), con su ficha abierta en el HTML.
 const pages = ssr.projectPages();
 for (const page of pages) {
   const pageHtml = ssr.render(page.id);
   if (!pageHtml.includes(page.meta.title.split(' · ')[0])) fail(`La página de ${page.id} no contiene el nombre de la obra`);
-  const outDir = path.join(ASSETS, ...page.path.split('/').filter(Boolean));
-  fs.mkdirSync(outDir, { recursive: true });
-  fs.writeFileSync(
-    path.join(outDir, 'index.html'),
+  writePage(
+    page.path,
     renderPage(withMeta(template, page.meta), { path: page.path, image: page.image, jsonLd: page.jsonLd, appHtml: pageHtml }),
   );
 }
+
+// Política de privacidad: solo texto, así que no precarga la foto de la portada.
+const privacy = ssr.privacyPage();
+const privacyHtml = ssr.renderPrivacy();
+if (!privacyHtml.includes('<h1')) fail('La página de privacidad no contiene <h1>');
+writePage(
+  privacy.path,
+  renderPage(withMeta(template, privacy.meta).replace(/\s*<link rel="preload" as="image"[^>]*>/, ''), {
+    path: privacy.path,
+    jsonLd: privacy.jsonLd,
+    appHtml: privacyHtml,
+  }),
+);
 
 // 3. Archivos para buscadores e IA.
 const today = new Date().toISOString().slice(0, 10);
@@ -100,5 +117,5 @@ fs.writeFileSync(path.join(ASSETS, 'llms.txt'), ssr.buildLlmsTxt());
 fs.rmSync(SSR_DIR, { recursive: true, force: true });
 console.log(
   `Prerenderizado: ${path.relative(ROOT, indexPath)} (${Math.round(appHtml.length / 1024)} KB de HTML), ` +
-    `${pages.length} páginas de obra, ${images.length} imágenes verificadas, robots.txt, sitemap.xml y llms.txt`,
+    `${pages.length} páginas de obra, privacidad, ${images.length} imágenes verificadas, robots.txt, sitemap.xml y llms.txt`,
 );

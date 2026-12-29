@@ -45,6 +45,8 @@ npm run dev             # http://localhost:5173
 |---|---|---|
 | `GEMINI_API_KEY` | Para el asesor IA | Sin ella, el chat responde que está en mantenimiento. |
 | `ADMIN_API_KEY` | Para administración | Clave de la cabecera `x-admin-key`. Sin ella, los endpoints de administración responden 503. |
+| `TURNSTILE_SECRET_KEY` | Antes de publicar | Clave secreta de Turnstile. Sin ella, el formulario funciona sin protección contra bots y queda un aviso en los logs. |
+| `VITE_TURNSTILE_SITE_KEY` | Antes de publicar | Clave pública de Turnstile (`.env.production`). En desarrollo se usa la de prueba de Cloudflare. |
 | `VITE_WHATSAPP_NUMBER` | Antes de publicar | Número comercial de WhatsApp, solo dígitos y con código de país. |
 | `PORT` | No | Puerto del servidor. Por defecto, 3000. |
 
@@ -124,6 +126,11 @@ Los originales y los videos comprimidos no se suben a git. Los videos se sirven 
 - Se generan desde `src/data/seo.ts`, y no se editan a mano: el canonical, `og:url` y las imágenes para redes de `index.html`, el JSON-LD, `robots.txt`, `sitemap.xml` y `llms.txt`. El dominio está en `SITE_URL`.
 - Cada obra tiene su página, `/proyectos/<id>/`, generada en el build con la ficha abierta, su título, descripción, canonical, imagen para redes y JSON-LD (`WebPage` y migas de pan). Al abrir una ficha en el sitio, la URL cambia a la de la obra y Atrás la cierra. Las rutas están en `src/data/routes.ts`.
 - `public/_headers` marca con `X-Robots-Tag: noindex` las URL de `workers.dev`, para que solo se indexe `www.garamconstructores.com`.
+
+## Privacidad
+
+- La política está en `/privacidad/` (`src/pages/PrivacyPage.tsx`). Actualízala si cambia lo que se guarda o a qué proveedor se envía.
+- Un cron diario borra de D1 las solicitudes con más de 24 meses (`src/server/retention.ts`). El plazo se cambia en `src/shared/privacy.ts` y la política lo toma de ahí. Los avisos que ya están en el buzón de correo se borran a mano.
 
 ## Clave de administración
 

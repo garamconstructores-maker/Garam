@@ -1,4 +1,4 @@
-import { bindings, defineConfig } from "cf/config";
+import { bindings, defineConfig, triggers } from "cf/config";
 
 export default defineConfig({
   worker: {
@@ -19,9 +19,13 @@ export default defineConfig({
       notFoundHandling: "single-page-application",
       runWorkerFirst: ["/api/*"],
     },
+    // Borrado diario de solicitudes antiguas (src/server/retention.ts), a las 06:17 UTC.
+    triggers: [triggers.scheduled({ schedule: "17 6 * * *" })],
     env: {
       GEMINI_API_KEY: bindings.secret(),
       ADMIN_API_KEY: bindings.secret(),
+      // Verificación antibots del formulario (src/server/turnstile.ts).
+      TURNSTILE_SECRET_KEY: bindings.secret(),
       // Base D1 de prospectos; migraciones en migrations/.
       DB: bindings.d1({ id: "b453f836-8bd6-4031-a2e1-57be9db6e27b", name: "garam-leads" }),
       // Aviso de cada solicitud (src/server/leadEmail.ts). El binding solo puede escribir de

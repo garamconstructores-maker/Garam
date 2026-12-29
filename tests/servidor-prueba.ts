@@ -5,6 +5,7 @@ import fs from 'node:fs';
 import net from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
+import { DatabaseSync } from 'node:sqlite';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
 const D1_ID = 'b453f836-8bd6-4031-a2e1-57be9db6e27b';
@@ -18,12 +19,25 @@ export const TEST_ADMIN_KEY = 'clave-admin-de-prueba';
 
 export interface TestServer {
   baseUrl: string;
+  /** Carpeta con la base D1 temporal. */
+  stateDir: string;
   /** Todo lo que cf dev ha escrito en consola. */
   log(): string;
   stop(): Promise<void>;
 }
 
 const npx = process.platform === 'win32' ? 'npx.cmd' : 'npx';
+
+/** Abre la base D1 temporal para sembrar datos que la API no permite crear (p. ej. fechas pasadas). */
+export function openTestDatabase(stateDir: string): DatabaseSync {
+  const files = fs.readdirSync(stateDir, { recursive: true, encoding: 'utf8' }).filter((file) => file.endsWith('.sqlite'));
+  for (const file of files) {
+    const database = new DatabaseSync(path.join(stateDir, file));
+    if (database.prepare("SELECT 1 FROM sqlite_master WHERE name = 'leads'").get()) return database;
+    database.close();
+  }
+  throw new Error(`No hay tabla leads en ${stateDir}`);
+}
 
 const freePort = () =>
   new Promise<number>((resolve, reject) => {
@@ -96,6 +110,7 @@ ADMIN_API_KEY="${TEST_ADMIN_KEY}"
 
   return {
     baseUrl,
+    stateDir,
     log: () => log,
     async stop() {
       killTree(child);

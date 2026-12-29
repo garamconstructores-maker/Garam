@@ -16,8 +16,11 @@ import {
 } from 'lucide-react';
 import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
 import { leadSchema } from '../shared/apiContracts';
+import { TURNSTILE_ACTION } from '../shared/turnstile';
 import { buildWhatsAppUrl } from '../config';
 import { useAccessibleDialog } from '../hooks/useAccessibleDialog';
+import { useTurnstile } from '../hooks/useTurnstile';
+import { PRIVACY_PATH } from '../data/routes';
 import { track } from '../utils/track';
 
 interface InquiryModalProps {
@@ -68,7 +71,7 @@ export const InquiryModal: React.FC<InquiryModalProps> = ({
     projectType: (preselectedService as ProjectCategory) || 'Residencial',
     location: LOCATIONS[0],
     estimatedArea: '500 - 1.500 m²',
-    targetTimeline: '2026 - 2027',
+    targetTimeline: '',
     budgetRange: 'Por definir en propuesta técnica',
     comments: preselectedService
       ? `Requerimiento orientado al área de: ${preselectedService}.`
@@ -95,6 +98,7 @@ export const InquiryModal: React.FC<InquiryModalProps> = ({
   const shouldReduceMotion = useReducedMotion();
 
   useAccessibleDialog(isOpen, dialogRef, onClose);
+  const turnstile = useTurnstile(TURNSTILE_ACTION);
 
   useEffect(() => {
     if (isOpen) track('formulario_iniciado', origin);
@@ -112,7 +116,8 @@ export const InquiryModal: React.FC<InquiryModalProps> = ({
     service: nextFormData.projectType,
     area: nextFormData.estimatedArea,
     location: nextFormData.location,
-    timeline: nextFormData.targetTimeline,
+    // Opcional para el visitante: el equipo ve que no lo indicó.
+    timeline: nextFormData.targetTimeline.trim() || 'Sin indicar',
     comments: [
       nextFormData.company,
       clientRole,
@@ -234,10 +239,14 @@ export const InquiryModal: React.FC<InquiryModalProps> = ({
     setSubmitting(true);
 
     try {
+      const turnstileToken = turnstile.enabled ? await turnstile.getToken() : undefined;
+      if (turnstileToken === '') {
+        throw new Error('No pudimos completar la verificación de seguridad. Inténtelo de nuevo o escríbanos por WhatsApp.');
+      }
       const response = await fetch('/api/estimate', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload),
+        body: JSON.stringify({ ...payload, turnstileToken }),
       });
 
       const data = await response.json();
@@ -258,6 +267,7 @@ export const InquiryModal: React.FC<InquiryModalProps> = ({
       track('solicitud_enviada', origin);
     } catch (err) {
       console.error('Error submitting inquiry:', err);
+      turnstile.reset();
       setSubmitError(
         err instanceof Error
           ? err.message
@@ -620,7 +630,7 @@ export const InquiryModal: React.FC<InquiryModalProps> = ({
                         className="font-semibold text-brand-ink text-xs flex items-center gap-1"
                       >
                         <Calendar className="w-3 h-3 text-brand-ink" />
-                        <span>Cronograma / Inicio Estimado *</span>
+                        <span>Cronograma / Inicio Estimado (opcional)</span>
                       </label>
                       <input
                         id="inquiry-timeline"
@@ -639,7 +649,7 @@ export const InquiryModal: React.FC<InquiryModalProps> = ({
                         aria-describedby={
                           fieldErrors.timeline ? 'inquiry-timeline-error' : undefined
                         }
-                        placeholder="Ej. Inmediato / Q3 2026 / Factibilidad 2027"
+                        placeholder="Ej. Inmediato / En 6 meses / Sin fecha"
                         className={`${inputBaseClass} ${getInputStateClass(
                           fieldErrors.timeline
                         )}`}
@@ -833,11 +843,19 @@ export const InquiryModal: React.FC<InquiryModalProps> = ({
                         aria-describedby={
                           fieldErrors.consent ? 'inquiry-consent-error' : undefined
                         }
-                        aria-label="Acepto el contacto de GARAM sobre esta solicitud"
                         className="mt-0.5 size-4 accent-brand-ink cursor-pointer"
                       />
                       <span>
-                        Acepto que GARAM use estos datos para contactarme sobre esta solicitud de factibilidad.
+                        Acepto que GARAM use estos datos para contactarme sobre esta solicitud, según la{' '}
+                        <a
+                          href={PRIVACY_PATH}
+                          target="_blank"
+                          rel="noopener"
+                          className="font-semibold text-brand-ink underline underline-offset-2"
+                        >
+                          política de privacidad<span className="sr-only"> (se abre en una pestaña nueva)</span>
+                        </a>
+                        .
                       </span>
                     </label>
                     {fieldErrors.consent && (
@@ -851,6 +869,9 @@ export const InquiryModal: React.FC<InquiryModalProps> = ({
                     )}
                   </div>
                 </fieldset>
+
+                {/* Verificación antibots: vacía salvo que Cloudflare pida intervenir */}
+                <div ref={turnstile.containerRef} className="empty:hidden" />
 
                 {/* Bottom Actions */}
                 <div className="pt-4 flex flex-col sm:flex-row items-center justify-between gap-4 border-t border-brand-stone">

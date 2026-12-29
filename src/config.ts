@@ -11,6 +11,10 @@ export const CONTACT_PHONE = (import.meta.env.VITE_CONTACT_PHONE || PLACEHOLDER_
 
 export const buildWhatsAppUrl = (encodedText: string) => `https://wa.me/${WHATSAPP_NUMBER}?text=${encodedText}`;
 
+// Clave pública de Turnstile (verificación antibots del formulario). En desarrollo se usa la de
+// prueba de Cloudflare, que siempre acepta; vite.config.ts la exige en el build de producción.
+export const TURNSTILE_SITE_KEY = import.meta.env.VITE_TURNSTILE_SITE_KEY || (import.meta.env.DEV ? '1x00000000000000000000AA' : '');
+
 // Optional external media CDN origin (e.g. https://media.garamconstructores.com on Cloudflare R2).
 // In local dev without VITE_MEDIA_BASE_URL, relative /obras/... paths load from public/.
 export const MEDIA_BASE_URL = (import.meta.env.VITE_MEDIA_BASE_URL || '').replace(/\/+$/, '');
