@@ -1,7 +1,7 @@
 import React, { useEffect, useRef } from 'react';
 import { clamp, damp, lerp, nearViewport, prefersReducedMotion, sectionProgress, segment, smooth, startLoop } from '../../utils/scroll';
 import { HOUSE_CENTER, drawHouse } from './casaDibujada';
-import { FRAMES, Frame, MOBILE_QUERY, nearestFrame, prefersSaveData } from './frames';
+import { FRAMES, MOBILE_QUERY, openFootage } from './frames';
 
 interface ClosingFlightProps {
   onOpenInquiry: () => void;
@@ -9,6 +9,7 @@ interface ClosingFlightProps {
   paused?: boolean;
 }
 
+/** Fotogramas sueltos de respaldo del despegue. */
 const DESKTOP_FRAMES = 30;
 const MOBILE_FRAMES = 15;
 /** Fin del despegue y comienzo de la vista del terreno. */
@@ -39,43 +40,23 @@ export const ClosingFlight: React.FC<ClosingFlightProps> = ({ onOpenInquiry, pau
     const reduced = prefersReducedMotion();
     const mobile = window.matchMedia(MOBILE_QUERY).matches;
     const dir = `${FRAMES}/${mobile ? 'm' : 'd'}`;
-    const frames: Frame[] = Array.from({ length: mobile ? MOBILE_FRAMES : DESKTOP_FRAMES }, () => null);
     let land: ImageBitmap | null = null;
     let disposed = false;
     let started = false;
     let dirty = true;
+    const takeoff = openFootage({ name: 'g', stills: mobile ? MOBILE_FRAMES : DESKTOP_FRAMES, mobile, onImage: () => { dirty = true; } });
 
-    const fetchImage = (src: string) => {
-      const img = new Image();
-      img.decoding = 'async';
-      img.src = src;
-      return { img, ready: img.decode().then(() => { dirty = true; }, () => {}) };
-    };
     // La foto grande se prepara fuera del hilo principal para que no dé un tirón al aparecer.
     const loadLand = async () => {
-      const { img, ready } = fetchImage(`${dir}/terreno.webp`);
-      await ready;
+      const img = new Image();
+      img.src = `${dir}/terreno.webp`;
+      await img.decode().catch(() => {});
       const bitmap = await createImageBitmap(img).catch(() => null);
       if (disposed) return bitmap?.close();
       land = bitmap;
       if (land) context.drawImage(land, 0, 0, 1, 1);
       dirty = true;
     };
-    const load = async () => {
-      void loadLand();
-      for (const step of prefersSaveData() ? [8] : [8, 4, 2, 1]) {
-        const batch: Promise<void>[] = [];
-        for (let i = 0; i < frames.length; i += step) {
-          if (frames[i]) continue;
-          const { img, ready } = fetchImage(`${dir}/g_${String(i + 1).padStart(3, '0')}.webp`);
-          frames[i] = img;
-          batch.push(ready);
-        }
-        await Promise.all(batch);
-        if (disposed) return;
-      }
-    };
-
     const resize = () => {
       const ratio = Math.min(window.devicePixelRatio, 2);
       canvas.width = Math.round(canvas.clientWidth * ratio);
@@ -100,13 +81,15 @@ export const ClosingFlight: React.FC<ClosingFlightProps> = ({ onOpenInquiry, pau
 
       const reveal = smooth(segment(p, CUT - 0.04, CUT + 0.05));
       if (reveal < 1) {
-        const img = nearestFrame(frames, Math.round(segment(p, 0, CUT + 0.02) * (frames.length - 1)));
-        if (img) {
-          const scale = Math.max(width / img.naturalWidth, height / img.naturalHeight) * lerp(1.1, 1.02, segment(p, 0, CUT));
-          const w = img.naturalWidth * scale;
-          const h = img.naturalHeight * scale;
-          context.drawImage(img, (width - w) / 2, (height - h) / 2, w, h);
+        const picture = takeoff.at(segment(p, 0, CUT + 0.02));
+        if (picture) {
+          const scale = Math.max(width / picture.width, height / picture.height) * lerp(1.1, 1.02, segment(p, 0, CUT));
+          const w = picture.width * scale;
+          const h = picture.height * scale;
+          context.drawImage(picture.image, (width - w) / 2, (height - h) / 2, w, h);
         }
+      } else {
+        takeoff.rest();
       }
 
       if (reveal > 0 && land) {
@@ -139,7 +122,8 @@ export const ClosingFlight: React.FC<ClosingFlightProps> = ({ onOpenInquiry, pau
       if (!started) {
         if (!nearViewport(section, window.innerHeight * 2.5)) return;
         started = true;
-        void load();
+        takeoff.load();
+        void loadLand();
       }
       if (!nearViewport(section)) return;
       // Al pasar a los datos de contacto, el título se retira antes de llegar al logotipo.
@@ -154,6 +138,7 @@ export const ClosingFlight: React.FC<ClosingFlightProps> = ({ onOpenInquiry, pau
 
     return () => {
       disposed = true;
+      takeoff.close();
       land?.close();
       stop();
       window.removeEventListener('resize', resize);

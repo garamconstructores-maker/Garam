@@ -3,7 +3,7 @@ import { PROJECTS } from '../../data/portfolioData';
 import { projectPath } from '../../data/routes';
 import { Project } from '../../types/portfolio';
 import { clamp, damp, isPlainClick, lerp, nearViewport, prefersReducedMotion, scrollToProgress, sectionProgress, segment, smooth, startLoop } from '../../utils/scroll';
-import { FRAMES, Frame, MOBILE_QUERY, nearestFrame, prefersSaveData } from './frames';
+import { FRAMES, MOBILE_QUERY, openFootage, Picture } from './frames';
 
 interface FlightHeroProps {
   onOpenInquiry: () => void;
@@ -15,7 +15,7 @@ interface FlightHeroProps {
 
 const FENDI = PROJECTS.find((p) => p.id === 'fendi');
 
-/** Tomas del vuelo: fotogramas (escritorio y móvil), tramo del recorrido y ancho del fundido de entrada. */
+/** Tomas del vuelo: fotogramas sueltos de respaldo (escritorio y móvil), tramo del recorrido y ancho del fundido de entrada. */
 const TAKES = [
   { name: 'a', desktop: 46, mobile: 23, from: 0, to: 0.29, fade: 0.018 },
   { name: 'antes', desktop: 1, mobile: 1, from: 0.29, to: 0.52, fade: 0.018 },
@@ -23,20 +23,10 @@ const TAKES = [
   { name: 'd', desktop: 46, mobile: 23, from: 0.79, to: 1, fade: 0.018 },
 ];
 
-/** Señales de que alguien va a recorrer la portada: hasta entonces solo se baja un avance de la primera toma. */
-const INTENT_EVENTS = ['pointermove', 'wheel', 'touchstart', 'keydown'] as const;
-/** Una toma baja completa cuando el recorrido está a esta distancia de su comienzo. */
-const DETAIL_AHEAD = 0.34;
+/** Una toma se descarga cuando el recorrido está a esta distancia de su comienzo. */
+const LOAD_AHEAD = 0.34;
 
 const CHAPTERS = ['Caracas', 'Antes', 'FENDI', 'Penthouse'];
-
-const frameUrls = (mobile: boolean) =>
-  TAKES.map((take) => {
-    const count = mobile ? take.mobile : take.desktop;
-    const dir = `${FRAMES}/${mobile ? 'm' : 'd'}`;
-    if (count === 1) return [`${dir}/${take.name}.webp`];
-    return Array.from({ length: count }, (_, i) => `${dir}/${take.name}_${String(i + 1).padStart(3, '0')}.webp`);
-  });
 
 /**
  * Portada: un vuelo de dron que avanza con el desplazamiento. Llega a FENDI cuando era estructura,
@@ -62,55 +52,25 @@ export const FlightHero: React.FC<FlightHeroProps> = ({ onOpenInquiry, onSelectP
     if (!section || !canvas || !context) return;
 
     const reduced = prefersReducedMotion();
-    const saveData = prefersSaveData();
     const mobile = window.matchMedia(MOBILE_QUERY).matches;
-    const urls = frameUrls(mobile);
-    const images: Frame[][] = urls.map((list) => list.map(() => null));
-    let disposed = false;
     let dirty = true;
-
-    /** Descarga una toma de menos a más detalle: primero un fotograma de cada ocho. */
-    const loadTake = async (take: number, steps: number[]) => {
-      for (const step of steps) {
-        const batch: Promise<void>[] = [];
-        for (let i = 0; i < urls[take].length; i += step) {
-          if (images[take][i] || disposed) continue;
-          const img = new Image();
-          img.decoding = 'async';
-          img.src = urls[take][i];
-          images[take][i] = img;
-          batch.push(img.decode().then(() => { dirty = true; }, () => {}));
-        }
-        await Promise.all(batch);
-        if (disposed) return;
-      }
+    const footage = TAKES.map(({ name, desktop, mobile: small }) =>
+      openFootage({ name, stills: mobile ? small : desktop, mobile, onImage: () => { dirty = true; } }),
+    );
+    // La primera toma baja en cuanto termina de cargar la página, para que el vuelo sea continuo desde
+    // el primer gesto. Las demás, cuando alguien empieza a recorrerlo.
+    let pageLoaded = document.readyState === 'complete';
+    const onLoad = () => {
+      pageLoaded = true;
     };
-    // Al entrar, un avance de la primera toma (en móvil pesan un tercio: uno de cada dos). Con el
-    // primer gesto se afina esa toma, luego llega un avance de las demás, y cada una se completa
-    // cuando el recorrido se acerca a ella.
-    let started = false;
-    let intent = false;
-    let previews: 'pending' | 'loading' | 'ready' = 'pending';
-    const detailed = new Set<number>();
-    const loadPreviews = async () => {
-      previews = 'loading';
-      await loadTake(0, saveData ? [8] : [4, 2]);
-      for (const take of [1, 2, 3]) await loadTake(take, [8]);
-      previews = 'ready';
-    };
+    window.addEventListener('load', onLoad, { once: true });
     const loadAhead = (progress: number) => {
-      if (previews === 'pending') void loadPreviews();
-      if (previews !== 'ready' || saveData) return;
-      TAKES.forEach(({ from, to }, take) => {
-        if (detailed.has(take) || progress < from - DETAIL_AHEAD || progress > to) return;
-        detailed.add(take);
-        void loadTake(take, [4, 2, 1]);
+      if (pageLoaded || progress > 0) footage[0].load();
+      if (progress <= 0) return;
+      TAKES.forEach(({ from }, take) => {
+        if (progress >= from - LOAD_AHEAD) footage[take].load();
       });
     };
-    const onIntent = () => {
-      intent = true;
-    };
-    INTENT_EVENTS.forEach((name) => window.addEventListener(name, onIntent, { passive: true, once: true }));
 
     const resize = () => {
       const ratio = Math.min(window.devicePixelRatio, 2);
@@ -121,25 +81,27 @@ export const FlightHero: React.FC<FlightHeroProps> = ({ onOpenInquiry, onSelectP
     resize();
     window.addEventListener('resize', resize);
 
-    const paint = (img: Frame, alpha: number, zoom: number) => {
-      if (!img) return;
-      const scale = Math.max(canvas.width / img.naturalWidth, canvas.height / img.naturalHeight) * zoom;
-      const w = img.naturalWidth * scale;
-      const h = img.naturalHeight * scale;
+    const paint = (picture: Picture | null, alpha: number, zoom: number) => {
+      if (!picture) return;
+      const scale = Math.max(canvas.width / picture.width, canvas.height / picture.height) * zoom;
+      const w = picture.width * scale;
+      const h = picture.height * scale;
       context.globalAlpha = alpha;
-      context.drawImage(img, (canvas.width - w) / 2, (canvas.height - h) / 2, w, h);
+      context.drawImage(picture.image, (canvas.width - w) / 2, (canvas.height - h) / 2, w, h);
     };
 
     const draw = (p: number) => {
       TAKES.forEach(({ from, to, fade }, k) => {
-        const frames = images[k];
         const local = segment(p, from - (k ? fade : 0), to);
         const alpha = k ? smooth(segment(p, from - fade, from + fade)) : 1;
-        // "antes" y el primer fotograma de FENDI comparten encuadre: el edificio se termina sin mover la cámara.
-        const zoom = k === 1 ? 1.08 : k === 2 ? lerp(1.08, 1.02, segment(local, 0.2, 0.8)) : 1.02;
+        // "antes" es una foto: la cámara se acerca despacio para que el vuelo no se detenga, y llega al
+        // encuadre exacto del primer fotograma de FENDI. Así el edificio se termina sin que se mueva nada más.
+        const zoom = k === 1 ? lerp(1, 1.08, segment(p, from - fade, to - (TAKES[2].fade))) : k === 2 ? lerp(1.08, 1.02, segment(local, 0.2, 0.8)) : 1.02;
         const advance = k === 2 ? segment(local, 0.3, 1) : local;
         if (alpha > 0 && p < to + (TAKES[k + 1]?.fade ?? 0.01)) {
-          paint(nearestFrame(frames, Math.round(advance * (frames.length - 1))), alpha, zoom);
+          paint(footage[k].at(advance), alpha, zoom);
+        } else {
+          footage[k].rest();
         }
 
         const progress = segment(p, from, to);
@@ -162,12 +124,11 @@ export const FlightHero: React.FC<FlightHeroProps> = ({ onOpenInquiry, onSelectP
     let p = sectionProgress(section);
     const stop = startLoop((dt) => {
       if (pausedRef.current) return;
-      if (!started) {
-        started = true;
-        void loadTake(0, saveData ? [8] : mobile ? [8, 4, 2] : [8, 4]);
+      if (!nearViewport(section)) {
+        footage.forEach((take) => take.rest());
+        return;
       }
-      if (!nearViewport(section)) return;
-      if (intent || window.scrollY > 0) loadAhead(sectionProgress(section));
+      loadAhead(sectionProgress(section));
       const next = damp(p, sectionProgress(section), dt, 7, reduced);
       if (next === p && !dirty) return;
       p = clamp(next);
@@ -176,10 +137,10 @@ export const FlightHero: React.FC<FlightHeroProps> = ({ onOpenInquiry, onSelectP
     });
 
     return () => {
-      disposed = true;
       stop();
+      footage.forEach((take) => take.close());
       window.removeEventListener('resize', resize);
-      INTENT_EVENTS.forEach((name) => window.removeEventListener(name, onIntent));
+      window.removeEventListener('load', onLoad);
     };
   }, []);
 
