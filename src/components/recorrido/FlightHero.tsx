@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { PROJECTS } from '../../data/portfolioData';
 import { projectPath } from '../../data/routes';
 import { Project } from '../../types/portfolio';
@@ -23,6 +23,11 @@ const TAKES = [
   { name: 'd', desktop: 46, mobile: 23, from: 0.79, to: 1, fade: 0.018 },
 ];
 
+/** Señales de que alguien va a recorrer la portada: hasta entonces solo se baja un avance de la primera toma. */
+const INTENT_EVENTS = ['pointermove', 'wheel', 'touchstart', 'keydown'] as const;
+/** Una toma baja completa cuando el recorrido está a esta distancia de su comienzo. */
+const DETAIL_AHEAD = 0.34;
+
 const CHAPTERS = ['Caracas', 'Antes', 'FENDI', 'Penthouse'];
 
 const frameUrls = (mobile: boolean) =>
@@ -44,6 +49,11 @@ export const FlightHero: React.FC<FlightHeroProps> = ({ onOpenInquiry, onSelectP
   const chapterRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const pausedRef = useRef(paused);
   pausedRef.current = paused;
+  // En la página de una obra la ficha tapa la portada: su foto se pide al cerrar la ficha.
+  const [showCover, setShowCover] = useState(!paused);
+  useEffect(() => {
+    if (!paused) setShowCover(true);
+  }, [paused]);
 
   useEffect(() => {
     const section = sectionRef.current;
@@ -53,7 +63,8 @@ export const FlightHero: React.FC<FlightHeroProps> = ({ onOpenInquiry, onSelectP
 
     const reduced = prefersReducedMotion();
     const saveData = prefersSaveData();
-    const urls = frameUrls(window.matchMedia(MOBILE_QUERY).matches);
+    const mobile = window.matchMedia(MOBILE_QUERY).matches;
+    const urls = frameUrls(mobile);
     const images: Frame[][] = urls.map((list) => list.map(() => null));
     let disposed = false;
     let dirty = true;
@@ -74,16 +85,32 @@ export const FlightHero: React.FC<FlightHeroProps> = ({ onOpenInquiry, onSelectP
         if (disposed) return;
       }
     };
-    // Al entrar, solo la primera toma; el resto baja con el primer desplazamiento.
+    // Al entrar, un avance de la primera toma (en móvil pesan un tercio: uno de cada dos). Con el
+    // primer gesto se afina esa toma, luego llega un avance de las demás, y cada una se completa
+    // cuando el recorrido se acerca a ella.
     let started = false;
-    let restStarted = false;
-    const loadRest = async () => {
-      if (restStarted) return;
-      restStarted = true;
+    let intent = false;
+    let previews: 'pending' | 'loading' | 'ready' = 'pending';
+    const detailed = new Set<number>();
+    const loadPreviews = async () => {
+      previews = 'loading';
+      await loadTake(0, saveData ? [8] : [4, 2]);
       for (const take of [1, 2, 3]) await loadTake(take, [8]);
-      if (saveData) return;
-      for (const take of [2, 3]) await loadTake(take, [4, 2, 1]);
+      previews = 'ready';
     };
+    const loadAhead = (progress: number) => {
+      if (previews === 'pending') void loadPreviews();
+      if (previews !== 'ready' || saveData) return;
+      TAKES.forEach(({ from, to }, take) => {
+        if (detailed.has(take) || progress < from - DETAIL_AHEAD || progress > to) return;
+        detailed.add(take);
+        void loadTake(take, [4, 2, 1]);
+      });
+    };
+    const onIntent = () => {
+      intent = true;
+    };
+    INTENT_EVENTS.forEach((name) => window.addEventListener(name, onIntent, { passive: true, once: true }));
 
     const resize = () => {
       const ratio = Math.min(window.devicePixelRatio, 2);
@@ -137,10 +164,10 @@ export const FlightHero: React.FC<FlightHeroProps> = ({ onOpenInquiry, onSelectP
       if (pausedRef.current) return;
       if (!started) {
         started = true;
-        void loadTake(0, saveData ? [8] : [8, 4, 2, 1]);
+        void loadTake(0, saveData ? [8] : mobile ? [8, 4, 2] : [8, 4]);
       }
-      if (window.scrollY > 0) void loadRest();
       if (!nearViewport(section)) return;
+      if (intent || window.scrollY > 0) loadAhead(sectionProgress(section));
       const next = damp(p, sectionProgress(section), dt, 7, reduced);
       if (next === p && !dirty) return;
       p = clamp(next);
@@ -152,6 +179,7 @@ export const FlightHero: React.FC<FlightHeroProps> = ({ onOpenInquiry, onSelectP
       disposed = true;
       stop();
       window.removeEventListener('resize', resize);
+      INTENT_EVENTS.forEach((name) => window.removeEventListener(name, onIntent));
     };
   }, []);
 
@@ -169,10 +197,12 @@ export const FlightHero: React.FC<FlightHeroProps> = ({ onOpenInquiry, onSelectP
   return (
     <section ref={sectionRef} id="inicio" data-tone="dark" aria-label="Vuelo sobre Caracas hasta FENDI" className="rec-flight">
       <div className="rec-stage rec-stage--veil">
-        <picture>
-          <source media={MOBILE_QUERY} srcSet={`${FRAMES}/m/a_001.webp`} />
-          <img src={`${FRAMES}/d/a_001.webp`} alt="" fetchPriority="high" decoding="async" className="rec-cover" />
-        </picture>
+        {showCover && (
+          <picture>
+            <source media={MOBILE_QUERY} srcSet={`${FRAMES}/m/a_001.webp`} />
+            <img src={`${FRAMES}/d/a_001.webp`} alt="" fetchPriority="high" decoding="async" className="rec-cover" />
+          </picture>
+        )}
         <canvas ref={canvasRef} aria-hidden="true" className="rec-cover" />
 
         <div {...textProps(0)}>

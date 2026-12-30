@@ -10,6 +10,7 @@ import { handleImageError } from '../utils/imageFallback';
 import { isRenderMedia } from '../utils/mediaKind';
 import { BlurUpImage } from './BlurUpImage';
 import { ResponsivePicture } from './ResponsivePicture';
+import { variantUrl } from '../utils/responsiveImage';
 
 const LazyBeforeAfterSlider = lazy(() =>
   import('./BeforeAfterSlider').then((module) => ({ default: module.BeforeAfterSlider }))
@@ -384,7 +385,7 @@ export const ProjectDetailModal: React.FC<ProjectDetailModalProps> = ({
                           controls
                           playsInline
                           preload="metadata"
-                          poster={activeMedia.url}
+                          poster={variantUrl(activeMedia.url, 1280)}
                           className="w-full h-full object-contain"
                         >
                           <source src={resolveMediaUrl(activeMedia.videoUrl)} type="video/mp4" />

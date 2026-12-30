@@ -38,9 +38,9 @@ if (ssr.mediaBaseUrl) {
 
 // 2. HTML prerenderizado, etiquetas de SEO y JSON-LD.
 const indexPath = path.join(ASSETS, 'index.html');
-const template = fs.readFileSync(indexPath, 'utf8');
+const rawTemplate = fs.readFileSync(indexPath, 'utf8');
 for (const placeholder of [ROOT_PLACEHOLDER, SEO_HEAD_PLACEHOLDER]) {
-  if (!template.includes(placeholder)) fail(`No se encontró ${placeholder} en ${indexPath}`);
+  if (!rawTemplate.includes(placeholder)) fail(`No se encontró ${placeholder} en ${indexPath}`);
 }
 
 const appHtml = ssr.render();
@@ -69,11 +69,21 @@ const fontPreload = (family, style) => {
 };
 const fontPreloads = fontPreload('host-grotesk', 'normal');
 
+// Los estilos van dentro del HTML: el primer pintado no espera a una segunda descarga (en un
+// teléfono con mala conexión, medio segundo). El archivo se conserva para el resto de cargas.
+const withInlineStyles = (html) =>
+  html.replace(/<link rel="stylesheet"[^>]*href="(\/assets\/[^"]+\.css)"[^>]*>/g, (_, href) => {
+    const css = fs.readFileSync(path.join(ASSETS, href), 'utf8');
+    if (css.includes('</style')) fail(`${href} no se puede incluir en el HTML`);
+    return `<style>${css}</style>`;
+  });
+
 const renderPage = (html, { path: pagePath, image, jsonLd, appHtml: body }) =>
   html
     .replace(SEO_HEAD_PLACEHOLDER, `${ssr.buildHeadTags(pagePath, image)}\n    ${jsonLdScript(jsonLd)}${fontPreloads}`)
     .replace(ROOT_PLACEHOLDER, `<div id="root">${body}</div>`);
 
+const template = withInlineStyles(rawTemplate);
 fs.writeFileSync(indexPath, renderPage(template, { path: '/', jsonLd: ssr.buildJsonLd(), appHtml }));
 
 const writePage = (pagePath, html) => {
@@ -107,6 +117,16 @@ writePage(
     jsonLd: privacy.jsonLd,
     appHtml: privacyHtml,
   }),
+);
+
+// Error 404: fuera de los buscadores, sin dirección canónica ni datos estructurados.
+const notFoundHtml = ssr.renderNotFound();
+if (!notFoundHtml.includes('<h1')) fail('La página 404 no contiene <h1>');
+fs.writeFileSync(
+  path.join(ASSETS, '404.html'),
+  withoutFlightPreload(withMeta(template, ssr.NOT_FOUND_META))
+    .replace(SEO_HEAD_PLACEHOLDER, () => `<meta name="robots" content="noindex" />${fontPreloads}`)
+    .replace(ROOT_PLACEHOLDER, () => `<div id="root">${notFoundHtml}</div>`),
 );
 
 // 3. Archivos para buscadores e IA.

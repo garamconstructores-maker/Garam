@@ -9,7 +9,7 @@ import { MEDIA_BASE_URL, resolveMediaUrl } from '../config';
 export const SITE_URL = 'https://www.garamconstructores.com';
 const SITE_NAME = 'GARAM Constructores';
 /** Título de la portada; coincide con el <title> de index.html. */
-export const HOME_TITLE = 'GARAM Constructores | De la visión a la obra';
+export const HOME_TITLE = 'GARAM Constructores | Construcción y remodelación en Caracas';
 const pageUrl = (path: string) => `${SITE_URL}${path}`;
 
 // "GERENCIA DE PROYECTO" → "Gerencia de proyecto"
@@ -41,7 +41,14 @@ export function buildJsonLd() {
         logo: `${SITE_URL}/garam-logo.svg`,
         image: `${SITE_URL}/og-image.jpg`,
         description: COMPANY_INFO.profileText,
-        address: { '@type': 'PostalAddress', addressLocality: 'Caracas', addressCountry: 'VE' },
+        telephone: COMPANY_INFO.contactInfo.phone,
+        address: {
+          '@type': 'PostalAddress',
+          // La dirección pública termina en la ciudad y el país, que van en sus propios campos.
+          streetAddress: COMPANY_INFO.contactInfo.address.replace(/,\s*Caracas\b.*$/, ''),
+          addressLocality: 'Caracas',
+          addressCountry: 'VE',
+        },
         sameAs: [COMPANY_INFO.contactInfo.instagram],
         areaServed,
         knowsAbout: SERVICES.map((s) => sentenceCase(s.title)),
@@ -187,6 +194,12 @@ export function privacyPage() {
     },
   };
 }
+
+/** Página de error 404: la sirve Cloudflare con ese código para cualquier dirección que no exista. */
+export const NOT_FOUND_META = {
+  title: `Página no encontrada | ${SITE_NAME}`,
+  description: 'Esta dirección no existe en el sitio de GARAM Constructores.',
+};
 
 export function buildRobotsTxt(): string {
   return ['User-agent: *', 'Allow: /', 'Disallow: /api/', '', `Sitemap: ${SITE_URL}/sitemap.xml`, ''].join('\n');
