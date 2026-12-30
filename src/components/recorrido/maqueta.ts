@@ -301,6 +301,13 @@ const createBuilding = () => {
   return { group, pieces, crane, jib, lights, materials: M };
 };
 
+/** La foto ya descodificada: el navegador lo hace fuera del hilo de la página. */
+const loadPhoto = async (url: string) => {
+  const response = await fetch(url);
+  if (!response.ok) throw new Error(`${response.status} ${url}`);
+  return createImageBitmap(await response.blob());
+};
+
 /** Sala: anillo de fotografías con su reflejo en el suelo. */
 const createRoom = (images: string[], small: boolean, onTexture: (texture: T.Texture) => void) => {
   const group = new T.Group();
@@ -308,7 +315,6 @@ const createRoom = (images: string[], small: boolean, onTexture: (texture: T.Tex
   const step = (Math.PI * 2) / images.length;
   const arc = step * 0.86;
   const aspect = (ROOM_RADIUS * arc) / PANEL_HEIGHT;
-  const loader = new T.TextureLoader();
   const panels = images.map((url, i) => {
     const material = new T.MeshBasicMaterial({ side: T.BackSide, toneMapped: false, fog: false, color: 0x24385c });
     const panel = new T.Mesh(new T.CylinderGeometry(ROOM_RADIUS, ROOM_RADIUS, PANEL_HEIGHT, 32, 1, true, -arc / 2, arc), material);
@@ -320,18 +326,19 @@ const createRoom = (images: string[], small: boolean, onTexture: (texture: T.Tex
     reflection.scale.y = -1;
     reflection.position.y = -PANEL_HEIGHT - 0.12;
     group.add(panel, reflection);
-    loader.load(small ? variantUrl(url, 1280) : url, async (texture) => {
-      await (texture.image as HTMLImageElement).decode().catch(() => {});
-      // Recorte centrado (como object-fit: cover) y espejado, porque el panel se ve desde dentro.
-      const ratio = texture.image.width / texture.image.height;
-      texture.wrapS = T.RepeatWrapping;
-      if (ratio > aspect) {
-        texture.repeat.set(-aspect / ratio, 1);
-        texture.offset.set(0.5 + aspect / ratio / 2, 0);
-      } else {
-        texture.repeat.set(-1, ratio / aspect);
-        texture.offset.set(1, (1 - ratio / aspect) / 2);
-      }
+    void loadPhoto(small ? variantUrl(url, 1280) : url).then((photo) => {
+      const texture = new T.Texture(photo);
+      texture.needsUpdate = true;
+      texture.onUpdate = () => photo.close(); // Ya está en la gráfica: libera la copia.
+      // Recorte centrado (como object-fit: cover) y espejado, porque el panel se ve desde dentro. En
+      // vertical va del revés porque un ImageBitmap no se puede voltear al subirlo a la gráfica.
+      const ratio = photo.width / photo.height;
+      const width = Math.min(1, aspect / ratio);
+      const height = Math.min(1, ratio / aspect);
+      texture.flipY = false;
+      texture.wrapS = texture.wrapT = T.RepeatWrapping;
+      texture.repeat.set(-width, -height);
+      texture.offset.set((1 + width) / 2, (1 + height) / 2);
       texture.colorSpace = T.SRGBColorSpace;
       texture.anisotropy = 8;
       onTexture(texture);
@@ -340,10 +347,36 @@ const createRoom = (images: string[], small: boolean, onTexture: (texture: T.Tex
         m.color.set(0xffffff);
         m.needsUpdate = true;
       }
-    });
+    }).catch(() => {}); // Sin foto, el panel se queda en azul.
     return panel;
   });
   return { group, panels, step };
+};
+
+const nextFrame = () => new Promise((resolve) => { requestAnimationFrame(resolve); });
+
+/**
+ * Luz ambiente de la maqueta. Calcularla estrena varios programas de la tarjeta gráfica y, si se usan sin
+ * estar listos, la página se detiene hasta que lo estén (0,7 s medidos). Por eso hay un ensayo previo: los
+ * mismos pasos, pero cada dibujo solo encarga su programa, que se compila en segundo plano.
+ */
+const createEnvironment = async (renderer: T.WebGLRenderer) => {
+  const pmrem = new T.PMREMGenerator(renderer);
+  const room = new RoomEnvironment();
+  const { render } = renderer;
+  const programs: Promise<unknown>[] = [];
+  try {
+    renderer.render = (scene, camera) => { programs.push(renderer.compileAsync(scene, camera)); };
+    pmrem.fromScene(room, 0.04).dispose();
+  } finally {
+    renderer.render = render;
+  }
+  await Promise.all(programs);
+  await nextFrame();
+  const environment = pmrem.fromScene(room, 0.04);
+  pmrem.dispose();
+  room.dispose();
+  return environment;
 };
 
 export function createModelScene({ canvas, services, room, caption, phases, levels, images, onActive, onPick }: ModelSceneOptions): ModelScene {
@@ -362,10 +395,6 @@ export function createModelScene({ canvas, services, room, caption, phases, leve
   const fog = new T.Fog(0xffffff, 70, 150);
   scene.background = background;
   scene.fog = fog;
-  const pmrem = new T.PMREMGenerator(renderer);
-  const environment = pmrem.fromScene(new RoomEnvironment(), 0.04);
-  scene.environment = environment.texture;
-  pmrem.dispose();
 
   const sun = new T.DirectionalLight(0xfff3e2, 3);
   sun.castShadow = true;
@@ -554,7 +583,20 @@ export function createModelScene({ canvas, services, room, caption, phases, leve
     part.traverse((object) => { object.frustumCulled = true; });
   };
   let warm = false;
-  void renderer.compileAsync(scene, camera).finally(() => {
+  let environment: T.WebGLRenderTarget | undefined;
+  const prepare = async () => {
+    await nextFrame();
+    environment = await createEnvironment(renderer);
+    if (disposed) {
+      environment.dispose();
+      return;
+    }
+    scene.environment = environment.texture;
+    await nextFrame();
+    await renderer.compileAsync(scene, camera);
+  };
+  void prepare().catch(() => {}).finally(() => {
+    if (disposed) return;
     compiled = true;
     pending.push(() => warmUp(building.group), () => { warmUp(gallery.group); warm = true; });
   });
@@ -617,7 +659,7 @@ export function createModelScene({ canvas, services, room, caption, phases, leve
           material.dispose();
         }
       });
-      environment.dispose();
+      environment?.dispose();
       renderer.dispose();
     },
   };

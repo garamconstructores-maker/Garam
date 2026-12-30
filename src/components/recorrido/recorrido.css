@@ -305,31 +305,51 @@ main > [id],
 .rec-work:last-child {
   height: 165vh;
 }
+/* La foto se abre moviendo los bordes del marco. Lo de dentro mide siempre lo que la escena (cqw, cqh) y
+   va en su propia capa mientras tanto: recortar con clip-path repinta la foto en cada paso y detenía
+   la página casi un segundo en algunos equipos. */
+.rec-work .rec-stage {
+  container-type: size;
+}
 .rec-work a {
   position: absolute;
-  inset: 0;
+  inset: var(--y, 0px) var(--x, 0px);
   display: block;
-  clip-path: inset(var(--y, 0%) var(--x, 0%) round var(--r, 0px));
+  overflow: hidden;
+  border-radius: var(--r, 0px);
 }
 .rec-work a:focus-visible {
   outline-offset: -8px;
 }
+.rec-work .rec-cover,
+.rec-work a::after {
+  inset: auto;
+  top: 50%;
+  left: 50%;
+  width: 100cqw;
+  max-width: none;
+  height: 100cqh;
+  translate: -50% -50%;
+}
 .rec-work .rec-cover {
   transform: scale(var(--z, 1));
+}
+.rec-work.is-near .rec-cover,
+.rec-work.is-near a::after {
+  will-change: transform;
 }
 .rec-work a::after {
   content: '';
   position: absolute;
-  inset: 0;
   background: linear-gradient(to top, rgb(6 10 20 / 0.8), transparent 48%, transparent 82%, rgb(6 10 20 / 0.55));
 }
 .rec-caption {
   position: absolute;
   z-index: 2;
-  right: var(--rec-margin);
-  bottom: 40px;
-  left: var(--rec-margin);
+  bottom: calc(40px - var(--y, 0px));
+  left: calc(var(--rec-margin) - var(--x, 0px));
   display: flex;
+  width: calc(100cqw - 2 * var(--rec-margin));
   align-items: flex-end;
   justify-content: space-between;
   gap: 28px;
