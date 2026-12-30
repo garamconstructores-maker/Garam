@@ -67,13 +67,11 @@ const fontPreload = (family, style) => {
   if (!file) console.warn(`Aviso: no se encontró el woff2 latino ${style} de ${family} en assets/; no se precarga`);
   return file ? `\n    <link rel="preload" as="font" type="font/woff2" crossorigin href="/assets/${file}">` : '';
 };
-const baseFontPreloads = fontPreload('plus-jakarta-sans', 'normal') + fontPreload('cormorant-garamond', 'normal');
-// La cursiva solo en la portada: es la segunda línea del h1 del hero.
-const homeFontPreloads = baseFontPreloads + fontPreload('cormorant-garamond', 'italic');
+const fontPreloads = fontPreload('host-grotesk', 'normal');
 
 const renderPage = (html, { path: pagePath, image, jsonLd, appHtml: body }) =>
   html
-    .replace(SEO_HEAD_PLACEHOLDER, `${ssr.buildHeadTags(pagePath, image)}\n    ${jsonLdScript(jsonLd)}${pagePath === '/' ? homeFontPreloads : baseFontPreloads}`)
+    .replace(SEO_HEAD_PLACEHOLDER, `${ssr.buildHeadTags(pagePath, image)}\n    ${jsonLdScript(jsonLd)}${fontPreloads}`)
     .replace(ROOT_PLACEHOLDER, `<div id="root">${body}</div>`);
 
 fs.writeFileSync(indexPath, renderPage(template, { path: '/', jsonLd: ssr.buildJsonLd(), appHtml }));
@@ -84,6 +82,9 @@ const writePage = (pagePath, html) => {
   fs.writeFileSync(path.join(outDir, 'index.html'), html);
 };
 
+// Solo la portada enseña el vuelo al cargar: las demás páginas no precargan sus fotogramas.
+const withoutFlightPreload = (html) => html.replace(/\s*<link rel="preload" as="image"[^>]*>/g, '');
+
 // Una página por obra (/proyectos/<id>/index.html), con su ficha abierta en el HTML.
 const pages = ssr.projectPages();
 for (const page of pages) {
@@ -91,7 +92,7 @@ for (const page of pages) {
   if (!pageHtml.includes(page.meta.title.split(' · ')[0])) fail(`La página de ${page.id} no contiene el nombre de la obra`);
   writePage(
     page.path,
-    renderPage(withMeta(template, page.meta), { path: page.path, image: page.image, jsonLd: page.jsonLd, appHtml: pageHtml }),
+    renderPage(withoutFlightPreload(withMeta(template, page.meta)), { path: page.path, image: page.image, jsonLd: page.jsonLd, appHtml: pageHtml }),
   );
 }
 
@@ -101,7 +102,7 @@ const privacyHtml = ssr.renderPrivacy();
 if (!privacyHtml.includes('<h1')) fail('La página de privacidad no contiene <h1>');
 writePage(
   privacy.path,
-  renderPage(withMeta(template, privacy.meta).replace(/\s*<link rel="preload" as="image"[^>]*>/, ''), {
+  renderPage(withoutFlightPreload(withMeta(template, privacy.meta)), {
     path: privacy.path,
     jsonLd: privacy.jsonLd,
     appHtml: privacyHtml,

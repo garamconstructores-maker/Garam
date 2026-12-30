@@ -42,7 +42,7 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({
         title="Instalar Portafolio GARAM en tu dispositivo"
         className={
           variant === 'mobile'
-            ? 'garam-glass-button garam-glass-button--quiet flex size-10 items-center justify-center rounded-md text-white transition-all cursor-pointer shrink-0'
+            ? 'flex size-11 items-center justify-center rounded-full text-white transition-colors cursor-pointer shrink-0'
             : 'flex size-9 items-center justify-center rounded-md text-white/85 hover:text-white hover:bg-white/10 transition-colors cursor-pointer shrink-0'
         }
       >
@@ -65,10 +65,10 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({
           >
             <div className="flex items-start justify-between gap-4 border-b border-brand-stone pb-4">
               <div>
-                <div className="text-xs font-semibold uppercase tracking-widest text-brand-copper">
-                  ACCESO DIRECTO
+                <div className="text-sm font-semibold text-brand-copper">
+                  Acceso directo
                 </div>
-                <h3 id="pwa-install-guide-title" className="font-editorial text-2xl sm:text-3xl font-normal text-brand-ink mt-1">
+                <h3 id="pwa-install-guide-title" className="font-editorial text-2xl sm:text-3xl font-medium text-brand-ink mt-1">
                   Instalar en iPhone / iPad
                 </h3>
               </div>

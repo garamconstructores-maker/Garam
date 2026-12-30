@@ -5,9 +5,9 @@ export const ARCHITECTURAL_FALLBACK_SVG =
     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500" width="800" height="500">
       <defs>
         <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" stop-color="#1d1c2b" />
-          <stop offset="50%" stop-color="#312e5f" />
-          <stop offset="100%" stop-color="#0d1527" />
+          <stop offset="0%" stop-color="#060a14" />
+          <stop offset="50%" stop-color="#1a2b4a" />
+          <stop offset="100%" stop-color="#0a101e" />
         </linearGradient>
         <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
           <path d="M 40 0 L 0 0 0 40" fill="none" stroke="rgba(255,255,255,0.07)" stroke-width="1" />

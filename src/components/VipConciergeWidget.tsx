@@ -15,7 +15,7 @@ export const VipConciergeWidget: React.FC<VipConciergeWidgetProps> = ({
   onOpenAiConsultant,
 }) => {
   const [isOpen, setIsOpen] = useState(false);
-  // La portada y el pie ya tienen sus propios botones de contacto: ahí la barra y el botón flotante se retiran.
+  // En el recorrido a pantalla completa y en el pie se retiran: taparían los rótulos y ya hay contacto a la vista.
   const [showBar, setShowBar] = useState(false);
   const containerRef = useRef<HTMLElement | null>(null);
   const triggerButtonRef = useRef<HTMLButtonElement | null>(null);
@@ -28,9 +28,11 @@ export const VipConciergeWidget: React.FC<VipConciergeWidgetProps> = ({
   };
 
   useEffect(() => {
-    const zones = ['inicio', 'contacto']
-      .map((id) => document.getElementById(id))
-      .filter((el): el is HTMLElement => el !== null);
+    // En las escenas a pantalla completa taparía los textos. En el celular solo sale con los datos
+    // de contacto.
+    const scenes = ['#inicio', '#obras', '#proceso', '#sala', '#cierre'];
+    if (window.matchMedia('(max-width: 767px)').matches) scenes.push('#servicios');
+    const zones = document.querySelectorAll(scenes.join(','));
     if (zones.length === 0 || !('IntersectionObserver' in window)) {
       setShowBar(true);
       return;
@@ -87,7 +89,7 @@ export const VipConciergeWidget: React.FC<VipConciergeWidgetProps> = ({
         <button
           type="button"
           onClick={onOpenInquiry}
-          className="min-h-12 flex-1 cursor-pointer rounded-[2px] bg-brand-ink px-3 text-sm font-semibold text-brand-paper"
+          className="min-h-12 flex-1 cursor-pointer rounded-full bg-brand-ink px-3 text-sm font-semibold text-brand-paper"
         >
           Solicitar estudio
         </button>
@@ -96,7 +98,7 @@ export const VipConciergeWidget: React.FC<VipConciergeWidgetProps> = ({
           target="_blank"
           rel="noopener noreferrer"
           onClick={() => track('whatsapp_click', 'concierge')}
-          className="inline-flex min-h-12 items-center justify-center gap-2 rounded-[2px] border border-brand-ink px-4 text-sm font-semibold text-brand-ink"
+          className="inline-flex min-h-12 items-center justify-center gap-2 rounded-full border border-brand-ink px-4 text-sm font-semibold text-brand-ink"
         >
           <MessageCircle aria-hidden="true" className="size-4" />
           WhatsApp
@@ -107,7 +109,7 @@ export const VipConciergeWidget: React.FC<VipConciergeWidgetProps> = ({
           onClick={onOpenAiConsultant}
           aria-label="Abrir el consultor técnico de portafolio"
           title="Consultor técnico de portafolio"
-          className="inline-flex size-12 shrink-0 cursor-pointer items-center justify-center rounded-[2px] border border-brand-stone text-brand-ink"
+          className="inline-flex size-12 shrink-0 cursor-pointer items-center justify-center rounded-full border border-brand-stone text-brand-ink"
         >
           <Compass aria-hidden="true" className="size-5" />
         </button>
@@ -127,10 +129,10 @@ export const VipConciergeWidget: React.FC<VipConciergeWidgetProps> = ({
           {/* Header */}
           <div className="flex items-start justify-between pb-3 border-b border-brand-stone">
             <div>
-              <div className="text-xs font-semibold uppercase tracking-wider text-brand-copper">
+              <div className="text-sm font-semibold text-brand-copper">
                 Atención Ejecutiva · Caracas
               </div>
-              <h3 id="vip-concierge-heading" className="font-editorial text-xl font-normal text-brand-ink mt-1">
+              <h3 id="vip-concierge-heading" className="font-editorial text-xl font-medium text-brand-ink mt-1">
                 Gerencia de Proyectos GARAM
               </h3>
               <p className="text-xs text-brand-muted mt-0.5">
@@ -248,7 +250,7 @@ export const VipConciergeWidget: React.FC<VipConciergeWidgetProps> = ({
         ref={triggerButtonRef}
         type="button"
         onClick={() => setIsOpen((prev) => !prev)}
-        className="liquid-glass liquid-glass--dark group relative flex size-12 shrink-0 items-center justify-center rounded-full text-white transition-all duration-200 active:scale-95 cursor-pointer"
+        className="bg-[#0a101e] ring-1 ring-white/25 hover:bg-[#1a2b4a] group relative flex size-12 shrink-0 items-center justify-center rounded-full text-white transition-all duration-200 active:scale-95 cursor-pointer"
         aria-label={isOpen ? 'Cerrar atención directa' : 'Abrir atención directa'}
         aria-expanded={isOpen}
         aria-controls="vip-concierge-panel"

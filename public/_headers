@@ -13,6 +13,10 @@
 /assets/*
 	Cache-Control: public, max-age=31536000, immutable
 
+# Fotogramas del recorrido: si cambian, se publican en otra carpeta (v2).
+/recorrido/*
+	Cache-Control: public, max-age=31536000, immutable
+
 /manifest.webmanifest
 	Content-Type: application/manifest+json; charset=utf-8
 	Cache-Control: public, max-age=86400

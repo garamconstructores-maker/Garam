@@ -53,7 +53,7 @@ const FOCUS_RING =
   // '!' gana a la regla global de :focus-visible (fuera de capa) y evita el contorno cobre doble.
   'focus-visible:outline-none! focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-black';
 
-const ACTION_CLASS = `pointer-events-auto inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-[2px] bg-black/55 px-3 text-xs font-semibold text-white transition-colors hover:bg-white hover:text-black ${FOCUS_RING}`;
+const ACTION_CLASS = `pointer-events-auto inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full bg-black/55 px-3 text-xs font-semibold text-white transition-colors hover:bg-white hover:text-black ${FOCUS_RING}`;
 
 interface StoryLayerProps {
   media: ProjectMedia;
@@ -387,7 +387,7 @@ export const ProjectStory: React.FC<ProjectStoryProps> = ({ project, onClose, on
         onClick={onClose}
         aria-label="Cerrar el recorrido"
         title="Cerrar (Esc)"
-        className={`absolute right-3 top-3 inline-flex size-11 cursor-pointer items-center justify-center rounded-[2px] bg-black/55 text-white transition-colors hover:bg-white hover:text-black sm:right-5 sm:top-5 ${FOCUS_RING}`}
+        className={`absolute right-3 top-3 inline-flex size-11 cursor-pointer items-center justify-center rounded-full bg-black/55 text-white transition-colors hover:bg-white hover:text-black sm:right-5 sm:top-5 ${FOCUS_RING}`}
       >
         <X className="size-5" aria-hidden="true" />
       </button>
@@ -401,7 +401,7 @@ export const ProjectStory: React.FC<ProjectStoryProps> = ({ project, onClose, on
       {/* Barra de controles inferior */}
       <div className="pointer-events-none absolute inset-x-0 bottom-0 px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-6 sm:pb-5">
         <div className="mb-2 text-white sm:mb-0">
-          <h2 className="font-editorial text-3xl font-normal leading-none text-balance sm:text-5xl">{project.title}</h2>
+          <h2 className="font-editorial text-3xl font-medium leading-none text-balance sm:text-5xl">{project.title}</h2>
           <p className="mt-2 text-sm text-white/90">
             {project.location} · {project.status}
           </p>
@@ -451,7 +451,7 @@ export const ProjectStory: React.FC<ProjectStoryProps> = ({ project, onClose, on
         </nav>
 
         <div className="mt-1 flex min-h-11 flex-wrap items-center justify-between gap-x-3 gap-y-1">
-          <p className="font-mono text-xs leading-none tracking-[0.06em] text-white">
+          <p className="text-xs leading-none tracking-[0.06em] text-white">
             {isRenderMedia(project, current.media) && 'Render · '}
             {current.chapter} · {pad(active + 1)} / {pad(total)}
           </p>
@@ -472,7 +472,7 @@ export const ProjectStory: React.FC<ProjectStoryProps> = ({ project, onClose, on
                 onClick={togglePlay}
                 aria-label={playLabel}
                 title={playLabel}
-                className={`pointer-events-auto inline-flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-[2px] bg-black/55 text-white transition-colors hover:bg-white hover:text-black ${FOCUS_RING}`}
+                className={`pointer-events-auto inline-flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-full bg-black/55 text-white transition-colors hover:bg-white hover:text-black ${FOCUS_RING}`}
               >
                 {playing ? (
                   <Pause className="size-4" aria-hidden="true" />

@@ -1,9 +1,9 @@
 import React, { Suspense, lazy, useState, useEffect, useCallback } from 'react';
 import { Header } from './components/Header';
-import { HomepageHero } from './components/HomepageHero';
+import { FlightHero } from './components/recorrido/FlightHero';
+import { FeaturedWorks } from './components/recorrido/FeaturedWorks';
+import { ModelAndRoom } from './components/recorrido/ModelAndRoom';
 import { ServicesSection } from './components/ServicesSection';
-import { ProjectsCatalog } from './components/ProjectsCatalog';
-import { BeforeAfterSpread } from './components/BeforeAfterSpread';
 import { Footer } from './components/Footer';
 import { ProjectDetailModal } from './components/ProjectDetailModal';
 import { useTheme } from './hooks/useTheme';
@@ -162,7 +162,7 @@ export default function App({ initialProjectId = null }: AppProps) {
   };
 
   return (
-    <div className="min-h-screen overflow-x-clip bg-brand-paper text-brand-ink flex flex-col font-sans selection:bg-brand-copper selection:text-white transition-colors duration-300">
+    <div className="min-h-screen overflow-x-clip bg-brand-paper text-brand-ink flex flex-col font-sans transition-colors duration-300">
       {/* Offline Banner Notification */}
       {mounted && (
         <Suspense fallback={null}>
@@ -173,7 +173,7 @@ export default function App({ initialProjectId = null }: AppProps) {
       {/* Skip Navigation Link for Keyboard & Screen Reader Users */}
       <a
         href="#main-content"
-        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[60] focus:rounded-md focus:bg-brand-navy focus:px-4 focus:py-2.5 focus:text-xs focus:font-semibold focus:tracking-wide focus:text-white focus:shadow-lg focus:outline-none focus:ring-2 focus:ring-brand-copper-light"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[60] focus:rounded-md focus:bg-brand-ink focus:px-4 focus:py-2.5 focus:text-xs focus:font-semibold focus:tracking-wide focus:text-brand-paper focus:shadow-lg focus:outline-none focus:ring-2 focus:ring-brand-copper-light"
       >
         Saltar al contenido principal
       </a>
@@ -188,30 +188,22 @@ export default function App({ initialProjectId = null }: AppProps) {
 
       {/* Main Content Area */}
       <main id="main-content" tabIndex={-1} className="flex-1 focus:outline-none">
-        {/* Hero Section */}
-        <HomepageHero
-          onOpenPresentation={() => {
-            const obrasEl = document.getElementById('obras');
-            obrasEl?.scrollIntoView({ behavior: 'smooth' });
-          }}
+        {/* Recorrido: vuelo a FENDI, obras a pantalla completa, maqueta del proceso y sala */}
+        <FlightHero
           onOpenInquiry={() => openInquiry('hero')}
           onSelectProject={handleOpenProject}
           isPageHeading={!selectedProject}
+          paused={hasAnyModalOpen}
         />
+        <FeaturedWorks onSelectProject={handleOpenProject} paused={hasAnyModalOpen} />
+        <ModelAndRoom onSelectProject={handleOpenProject} paused={hasAnyModalOpen} />
 
-        {/* 01 · Obras: Índice, Galería y Mapa con filtros compartidos */}
-        <ProjectsCatalog onSelectProject={handleOpenProject} />
-
-        {/* Doble página antes/después de FENDI (banda navy) */}
-        <BeforeAfterSpread onSelectProject={handleOpenProject} />
-
-        {/* 02 · Método: banda navy sin fotos (fases y especialidades) */}
-        <ServicesSection onSelectServiceForInquiry={handleSelectServiceForInquiry} />
-
+        {/* Los seis servicios con su alcance */}
+        <ServicesSection onSelectServiceForInquiry={handleSelectServiceForInquiry} paused={hasAnyModalOpen} />
       </main>
 
       {/* Footer */}
-      <Footer onOpenInquiry={() => openInquiry('footer')} />
+      <Footer onOpenInquiry={() => openInquiry('footer')} paused={hasAnyModalOpen} isDark={isDark} onToggleTheme={toggleTheme} />
 
       {/* Project Detail Dossier Modal (eager for SSR /proyectos/<id>/ prerendering) */}
       {selectedProject && (

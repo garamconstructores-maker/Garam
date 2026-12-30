@@ -383,7 +383,7 @@ export const InquiryModal: React.FC<InquiryModalProps> = ({
           <div className="space-y-1.5">
             <h2
               id="inquiry-modal-title"
-              className="font-editorial text-[1.75rem] leading-tight font-normal tracking-tight text-brand-ink text-balance sm:text-4xl"
+              className="font-editorial text-[1.75rem] leading-tight font-medium tracking-tight text-brand-ink text-balance sm:text-4xl"
             >
               Solicitar estudio de factibilidad
             </h2>
@@ -420,7 +420,7 @@ export const InquiryModal: React.FC<InquiryModalProps> = ({
                 </div>
 
                 <div className="space-y-2">
-                  <div className="text-xs font-semibold uppercase tracking-widest text-emerald-700 dark:text-emerald-400">
+                  <div className="text-sm font-semibold text-emerald-700 dark:text-emerald-400">
                     Solicitud confirmada
                   </div>
                   <h3 className="font-editorial text-3xl font-normal tracking-tight text-brand-ink">
@@ -433,7 +433,7 @@ export const InquiryModal: React.FC<InquiryModalProps> = ({
                 </div>
 
                 <div className="max-w-md mx-auto rounded-2xl bg-brand-paper border border-brand-stone p-4 text-left space-y-3">
-                  <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-brand-stone text-xs font-mono">
+                  <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-brand-stone text-xs">
                     <div>
                       <span className="text-brand-muted">Expediente: </span>
                       <span className="font-bold text-brand-ink">{successRef}</span>
@@ -464,7 +464,7 @@ export const InquiryModal: React.FC<InquiryModalProps> = ({
                     </div>
                     <div>
                       <dt className="text-brand-muted">Superficie</dt>
-                      <dd className="font-semibold text-brand-ink font-mono tabular-nums">
+                      <dd className="font-semibold text-brand-ink tabular-nums">
                         {formData.estimatedArea.trim() || NOT_SPECIFIED}
                       </dd>
                     </div>
@@ -493,7 +493,7 @@ export const InquiryModal: React.FC<InquiryModalProps> = ({
                       setSuccessRef(null);
                       onClose();
                     }}
-                    className="w-full sm:w-auto px-6 py-3 rounded-md bg-brand-ink text-white text-xs font-semibold hover:bg-brand-ink/90 transition-all shadow-sm cursor-pointer"
+                    className="w-full sm:w-auto px-6 py-3 rounded-full bg-brand-ink text-brand-paper text-sm font-semibold hover:bg-brand-ink/90 transition-all shadow-sm cursor-pointer"
                   >
                     Volver al portafolio
                   </button>
@@ -942,7 +942,7 @@ export const InquiryModal: React.FC<InquiryModalProps> = ({
                     <button
                       type="submit"
                       disabled={submitting}
-                      className="flex-1 sm:flex-initial sm:min-w-[195px] min-h-12 px-5 sm:px-7 text-sm font-semibold rounded-md bg-brand-ink text-white hover:bg-brand-ink/90 transition-all flex items-center justify-center gap-2 shadow-sm disabled:opacity-80 disabled:cursor-wait cursor-pointer"
+                      className="flex-1 sm:flex-initial sm:min-w-[195px] min-h-12 px-5 sm:px-7 text-sm font-semibold rounded-full bg-brand-action text-brand-on-action hover:brightness-95 transition-all flex items-center justify-center gap-2 shadow-sm disabled:opacity-80 disabled:cursor-wait cursor-pointer"
                     >
                       {submitting ? (
                         <>

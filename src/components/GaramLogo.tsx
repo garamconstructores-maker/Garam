@@ -1,7 +1,7 @@
 import React from 'react';
 
 interface GaramLogoProps {
-  variant?: 'dark' | 'brand' | 'light' | 'white' | 'band';
+  variant?: 'dark' | 'brand' | 'light' | 'white' | 'band' | 'current';
   mark?: 'auto' | 'logo' | 'isotipo';
   showSubtitles?: boolean;
   size?: 'xs' | 'sm' | 'md' | 'lg' | 'xl' | 'xxl';
@@ -35,6 +35,8 @@ export const GaramLogo: React.FC<GaramLogoProps> = ({
   const fillColor =
     variant === 'light' || variant === 'white'
       ? '#ffffff'
+      : variant === 'current'
+        ? 'currentColor'
       : variant === 'brand'
         ? '#312e5f'
         : variant === 'band'

@@ -1,5 +1,5 @@
 import React, { Suspense, lazy, useEffect, useRef, useState } from 'react';
-import { MessageSquarePlus, Menu, X, ArrowUpRight, Sun, Moon } from 'lucide-react';
+import { Menu, X } from 'lucide-react';
 import { GaramLogo } from './GaramLogo';
 
 const LazyPWAInstallButton = lazy(() =>
@@ -15,37 +15,35 @@ interface HeaderProps {
 
 type ChapterKey = 'obras' | 'servicios' | 'contacto';
 
-// Capítulos de la edición: folio del encabezado y enlace de navegación.
-const CHAPTERS: ReadonlyArray<{ key: ChapterKey; label: string; folio: string }> = [
-  { key: 'obras', label: 'Obras', folio: '01 · Obras' },
-  { key: 'servicios', label: 'Servicios', folio: '02 · Servicios' },
-  { key: 'contacto', label: 'Contacto', folio: '03 · Contacto' },
+const CHAPTERS: ReadonlyArray<{ key: ChapterKey; label: string }> = [
+  { key: 'obras', label: 'Obras' },
+  { key: 'servicios', label: 'Servicios' },
+  { key: 'contacto', label: 'Contacto' },
 ];
 
-// Secciones observadas → capítulo. El antes/después pertenece a Obras.
-const SECTION_CHAPTERS: ReadonlyArray<readonly [string, ChapterKey]> = [
+/** Secciones en el orden de la página y el enlace del menú que les corresponde. */
+const SECTION_CHAPTERS: ReadonlyArray<readonly [string, ChapterKey | null]> = [
   ['obras', 'obras'],
-  ['antes-despues', 'obras'],
+  ['proceso', null],
+  ['sala', 'obras'],
   ['servicios', 'servicios'],
-  ['contacto', 'contacto'],
+  ['cierre', 'contacto'],
 ];
 
-const CTA_LABEL = 'Solicitar estudio de factibilidad';
+const CTA_LABEL = 'Solicitar estudio';
 
-export const Header: React.FC<HeaderProps> = ({
-  onOpenInquiry,
-  onDismissAll,
-  isDark = false,
-  onToggleTheme,
-}) => {
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const headerRef = useRef<HTMLElement | null>(null);
-  const menuButtonRef = useRef<HTMLButtonElement | null>(null);
-  // Mismo valor inicial en servidor y cliente; se corrige en useEffect.
-  const [overHero, setOverHero] = useState(true);
+/**
+ * Encabezado fijo. Cada sección declara con data-tone lo que hay detrás: "dark" y "light" van sin
+ * fondo sobre foto o maqueta; "brand" y "night" son barras sólidas donde pasa texto por debajo.
+ * "bays" es transparente en escritorio y sólida en móvil.
+ */
+export const Header: React.FC<HeaderProps> = ({ onOpenInquiry, onDismissAll, isDark = false, onToggleTheme }) => {
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [tone, setTone] = useState('dark');
   const [chapter, setChapter] = useState<ChapterKey | null>(null);
-  // Los botones de instalar son lazy: renderToString no resuelve lazy (error #419 al hidratar).
-  // Solo se montan en el cliente, tras hidratar, para que el HTML del servidor coincida.
+  const headerRef = useRef<HTMLElement>(null);
+  const menuButtonRef = useRef<HTMLButtonElement>(null);
+  // El botón de instalar es lazy: solo se monta tras hidratar (renderToString no resuelve lazy, error #419).
   const [mounted, setMounted] = useState(false);
   useEffect(() => setMounted(true), []);
 
@@ -53,248 +51,125 @@ export const Header: React.FC<HeaderProps> = ({
     let frame = 0;
     const update = () => {
       frame = 0;
-      const hero = document.getElementById('inicio');
-      const headerHeight = headerRef.current?.offsetHeight ?? 0;
-      // Margen de 32 px: al saltar a #obras (scroll-padding-top 5.5rem) el hero aún asoma
-      // unos píxeles bajo el header y no debe quedar en modo vidrio sobre el papel.
-      setOverHero(Boolean(hero) && hero!.getBoundingClientRect().bottom > headerHeight + 32);
-
-      // Capítulo actual: la sección más baja cuyo borde superior ya cruzó la línea de lectura.
-      const probe = headerHeight + window.innerHeight * 0.3;
+      const line = (headerRef.current?.offsetHeight ?? 72) / 2;
+      for (const el of document.querySelectorAll<HTMLElement>('[data-tone]')) {
+        if (el === headerRef.current) continue;
+        const { top, bottom } = el.getBoundingClientRect();
+        if (top <= line && bottom > line) setTone(el.dataset.tone ?? 'dark');
+      }
+      const probe = window.innerHeight * 0.4;
       let current: ChapterKey | null = null;
-      let currentTop = -Infinity;
-      let last: ChapterKey | null = null;
-      let lastTop = -Infinity;
       for (const [id, key] of SECTION_CHAPTERS) {
         const el = document.getElementById(id);
-        if (!el) continue;
-        const top = el.getBoundingClientRect().top;
-        if (top > lastTop) {
-          lastTop = top;
-          last = key;
-        }
-        if (top <= probe && top > currentTop) {
-          currentTop = top;
-          current = key;
-        }
+        if (el && el.getBoundingClientRect().top <= probe) current = key;
       }
-      // Al final de la página, el último capítulo (el pie es corto y quizá no cruce la línea).
-      const atBottom =
-        window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2;
-      if (atBottom && last) current = last;
       setChapter(current);
     };
-    const onScroll = () => {
+    const schedule = () => {
       if (!frame) frame = requestAnimationFrame(update);
     };
     update();
-    window.addEventListener('scroll', onScroll, { passive: true });
-    window.addEventListener('resize', onScroll);
+    window.addEventListener('scroll', schedule, { passive: true });
+    window.addEventListener('resize', schedule);
+    // La maqueta pasa de noche a día con retraso respecto al desplazamiento.
+    window.addEventListener('garam:tone', schedule);
     return () => {
-      if (frame) cancelAnimationFrame(frame);
-      window.removeEventListener('scroll', onScroll);
-      window.removeEventListener('resize', onScroll);
+      cancelAnimationFrame(frame);
+      window.removeEventListener('scroll', schedule);
+      window.removeEventListener('resize', schedule);
+      window.removeEventListener('garam:tone', schedule);
     };
   }, []);
 
   useEffect(() => {
-    if (!mobileMenuOpen) return;
-
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        event.preventDefault();
-        setMobileMenuOpen(false);
-        requestAnimationFrame(() => {
-          menuButtonRef.current?.focus();
-        });
-      }
+    if (!menuOpen) return;
+    document.body.style.overflow = 'hidden';
+    const close = () => setMenuOpen(false);
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return;
+      event.preventDefault();
+      close();
+      menuButtonRef.current?.focus();
     };
-
-    const handlePointerDown = (event: MouseEvent) => {
-      if (headerRef.current && !headerRef.current.contains(event.target as Node)) {
-        setMobileMenuOpen(false);
-      }
-    };
-
-    window.addEventListener('keydown', handleKeyDown);
-    document.addEventListener('mousedown', handlePointerDown);
+    const wide = window.matchMedia('(min-width: 1024px)');
+    window.addEventListener('keydown', onKeyDown);
+    wide.addEventListener('change', close);
     return () => {
-      window.removeEventListener('keydown', handleKeyDown);
-      document.removeEventListener('mousedown', handlePointerDown);
+      document.body.style.overflow = '';
+      window.removeEventListener('keydown', onKeyDown);
+      wide.removeEventListener('change', close);
     };
-  }, [mobileMenuOpen]);
+  }, [menuOpen]);
 
   const handleNavClick = () => {
-    setMobileMenuOpen(false);
+    setMenuOpen(false);
+    // El menú bloquea el desplazamiento: se libera antes de que el navegador salte al ancla.
+    if (menuOpen) document.body.style.overflow = '';
     onDismissAll?.();
   };
 
-  // Vidrio solo sobre el hero; con el menú abierto o fuera del hero, barra sólida de papel.
-  const clear = overHero && !mobileMenuOpen;
-  // El texto sigue al capítulo (también bajo el hero) para que no se vacíe mientras se desvanece.
-  const folio = chapter ? CHAPTERS.find((item) => item.key === chapter)?.folio ?? '' : '';
-  const showFolio = !overHero && Boolean(folio);
-  // Hasta montar se pinta como en el servidor (claro); luego el tema guardado. Evita el #418.
-  const dark = mounted && isDark;
-  const themeLabel = dark ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro';
+  const themeLabel = mounted && isDark ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro';
 
   return (
-    <header
-      ref={headerRef}
-      className={`garam-glass-header ${clear ? 'garam-glass-header--clear' : ''} sticky top-0 z-40 transition-colors duration-300 motion-reduce:transition-none print:hidden`}
-    >
-      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:h-20 sm:px-6 lg:px-8">
+    <header ref={headerRef} data-tone={menuOpen ? 'night' : tone} className="rec-header font-sans print:hidden">
+      <div className="rec-header-bar">
+        <a href="#inicio" onClick={handleNavClick} aria-label="GARAM Constructores, inicio" className="rec-header-logo flex min-h-11 shrink-0 items-center">
+          <GaramLogo variant="current" size="lg" className="[&_svg]:w-[120px]! sm:[&_svg]:w-[150px]!" />
+        </a>
 
-        {/* Zona 1: marca y folio del capítulo */}
-        <div className="flex min-w-0 shrink items-center gap-3">
-          <a
-            href="#inicio"
-            onClick={handleNavClick}
-            className="flex min-w-0 shrink items-center rounded-[2px] p-1 whitespace-nowrap"
-            aria-label="GARAM CONSTRUCTORES Inicio"
-          >
-            {/* 'dark' usa var(--brand-ink): tinta en claro y crema en oscuro. */}
-            <GaramLogo
-              variant={clear ? 'white' : 'dark'}
-              size="lg"
-              showSubtitles={true}
-              // '!' gana al ancho en línea que fija GaramLogo.
-              className="garam-header-logo [&_svg]:w-[126px]! sm:[&_svg]:w-[148px]! lg:[&_svg]:w-[140px]! xl:[&_svg]:w-[177px]!"
-            />
-          </a>
-
-          {/* Folio siempre presente desde xl con ancho fijo ('04 · Contacto'): solo cambia la
-              opacidad, así la navegación no se desplaza. En lg no cabe junto al CTA. */}
-          <span
-            aria-hidden="true"
-            className={`hidden shrink-0 items-center gap-3 transition-[opacity,visibility] duration-300 motion-reduce:transition-none xl:flex ${
-              showFolio ? 'visible opacity-100' : 'invisible opacity-0'
-            }`}
-          >
-            <span className="h-6 w-px bg-brand-stone" />
-            <span className="min-w-[8.75rem] font-mono text-xs uppercase tracking-[0.18em] whitespace-nowrap text-brand-muted">
-              {folio}
-            </span>
-          </span>
-        </div>
-
-        {/* Zona 2: navegación principal */}
-        <nav aria-label="Navegación principal" className="hidden items-center gap-4 text-[13px] font-medium tracking-wide lg:flex xl:gap-7">
-          {CHAPTERS.map((item) => (
-            <a
-              key={item.key}
-              href={`#${item.key}`}
-              onClick={handleNavClick}
-              aria-current={chapter === item.key ? 'location' : undefined}
-              className="garam-header-nav-link shrink-0 py-2 whitespace-nowrap"
-            >
-              {item.label}
+        <nav aria-label="Principal" className="ml-auto hidden items-center lg:flex">
+          {CHAPTERS.map(({ key, label }) => (
+            <a key={key} href={`#${key}`} onClick={handleNavClick} aria-current={chapter === key ? 'location' : undefined} className="rec-nav-link">
+              {label}
             </a>
           ))}
         </nav>
 
-        {/* Zona 3: herramientas y la única acción principal (escritorio) */}
-        <div className="hidden shrink-0 items-center gap-1.5 lg:flex xl:gap-2">
-          <span className="garam-header-pwa contents">
-            {mounted && (
-              <Suspense fallback={null}>
-                <LazyPWAInstallButton variant="header" />
-              </Suspense>
-            )}
-          </span>
-
-          {onToggleTheme && (
-            <button
-              type="button"
-              onClick={onToggleTheme}
-              aria-label={themeLabel}
-              title={themeLabel}
-              className="garam-header-icon-button flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-[2px] transition-colors motion-reduce:transition-none"
-            >
-              {dark ? <Sun className="h-4 w-4" aria-hidden="true" /> : <Moon className="h-4 w-4" aria-hidden="true" />}
-            </button>
+        <span className="rec-header-pwa hidden lg:contents">
+          {mounted && (
+            <Suspense fallback={null}>
+              <LazyPWAInstallButton variant="header" />
+            </Suspense>
           )}
+        </span>
 
-          <button
-            type="button"
-            onClick={onOpenInquiry}
-            className="garam-glass-button garam-glass-button--primary ml-1.5 flex h-10 shrink-0 cursor-pointer items-center gap-2 rounded-[2px] px-4 text-xs font-semibold tracking-wide whitespace-nowrap xl:px-5"
-          >
-            <MessageSquarePlus className="hidden h-3.5 w-3.5 xl:block" aria-hidden="true" />
-            <span>{CTA_LABEL}</span>
-          </button>
-        </div>
+        <button type="button" onClick={() => { setMenuOpen(false); onOpenInquiry(); }} className="rec-cta ml-auto text-[15px] max-[359px]:hidden max-lg:px-4 lg:ml-0">
+          {CTA_LABEL}
+        </button>
 
-        {/* Barra móvil: instalar, tema y menú */}
-        <div className="flex shrink-0 items-center gap-1.5 lg:hidden">
-          <span className="garam-header-pwa contents">
-            {mounted && (
-              <Suspense fallback={null}>
-                <LazyPWAInstallButton variant="mobile" />
-              </Suspense>
-            )}
-          </span>
-
-          {onToggleTheme && (
-            <button
-              type="button"
-              onClick={onToggleTheme}
-              aria-label={themeLabel}
-              title={themeLabel}
-              className="garam-glass-button garam-glass-button--quiet garam-header-icon-button flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-[2px]"
-            >
-              {dark ? <Sun className="h-4 w-4" aria-hidden="true" /> : <Moon className="h-4 w-4" aria-hidden="true" />}
-            </button>
-          )}
-
-          <button
-            ref={menuButtonRef}
-            type="button"
-            onClick={() => setMobileMenuOpen((open) => !open)}
-            className="garam-glass-button garam-glass-button--quiet flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-[2px] lg:hidden"
-            aria-label={mobileMenuOpen ? 'Cerrar menú' : 'Abrir menú'}
-            aria-expanded={mobileMenuOpen}
-            aria-controls="mobile-navigation"
-          >
-            {mobileMenuOpen ? <X className="h-4 w-4" aria-hidden="true" /> : <Menu className="h-4 w-4" aria-hidden="true" />}
-          </button>
-        </div>
-
+        <button
+          ref={menuButtonRef}
+          type="button"
+          onClick={() => setMenuOpen((open) => !open)}
+          aria-label={menuOpen ? 'Cerrar menú' : 'Abrir menú'}
+          aria-expanded={menuOpen}
+          aria-controls="menu-movil"
+          className="rec-icon-button -mr-2 cursor-pointer lg:hidden"
+        >
+          {menuOpen ? <X className="size-6" aria-hidden="true" /> : <Menu className="size-6" aria-hidden="true" />}
+        </button>
       </div>
 
-      {/* Menú móvil */}
-      {mobileMenuOpen && (
-        <div id="mobile-navigation" className="garam-glass-mobile-menu animate-fade-in px-4 py-5 font-sans motion-reduce:animate-none sm:px-6 lg:hidden">
-          <nav aria-label="Navegación móvil" className="flex flex-col text-sm font-semibold text-brand-ink">
-            {CHAPTERS.map((item, index) => (
-              <a
-                key={item.key}
-                href={`#${item.key}`}
-                onClick={handleNavClick}
-                aria-current={chapter === item.key ? 'location' : undefined}
-                className={`garam-header-menu-link flex min-h-11 items-center justify-between py-2 ${
-                  index < CHAPTERS.length - 1 ? 'border-b border-brand-stone' : ''
-                }`}
-              >
-                <span>{item.label}</span>
-                <ArrowUpRight className="h-4 w-4 text-brand-muted" aria-hidden="true" />
+      {menuOpen && (
+        <div id="menu-movil" className="rec-menu lg:hidden">
+          <nav aria-label="Menú">
+            {CHAPTERS.map(({ key, label }) => (
+              <a key={key} href={`#${key}`} onClick={handleNavClick} aria-current={chapter === key ? 'location' : undefined}>
+                {label}
               </a>
             ))}
           </nav>
-
-          {/* Única acción principal en el menú móvil */}
-          <div className="pt-4">
-            <button
-              type="button"
-              onClick={() => {
-                setMobileMenuOpen(false);
-                onOpenInquiry();
-              }}
-              className="garam-glass-button garam-glass-button--primary flex h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-[2px] text-xs font-semibold tracking-wide"
-            >
-              <MessageSquarePlus className="h-4 w-4" aria-hidden="true" />
-              <span>{CTA_LABEL}</span>
-            </button>
+          <div className="mt-auto flex items-center justify-between gap-4 pt-10">
+            {onToggleTheme && (
+              <button type="button" onClick={onToggleTheme} className="min-h-11 cursor-pointer underline decoration-white/50 underline-offset-4">
+                {themeLabel}
+              </button>
+            )}
+            <span className="rec-header-pwa contents">
+              <Suspense fallback={null}>
+                <LazyPWAInstallButton variant="mobile" />
+              </Suspense>
+            </span>
           </div>
         </div>
       )}
