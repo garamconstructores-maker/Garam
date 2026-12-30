@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { ArrowUpRight, ChevronLeft, ChevronRight, MapPin, Play } from 'lucide-react';
 import { PROJECTS } from '../data/portfolioData';
 import { Project } from '../types/portfolio';
+import { isRenderUrl } from '../utils/mediaKind';
 import { BlurUpImage } from './BlurUpImage';
 
 export interface ProjectsShowcaseViewProps {
@@ -26,7 +27,7 @@ const prefersReducedMotion = () =>
   window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
 const NAV_BUTTON =
-  'inline-flex size-10 cursor-pointer items-center justify-center rounded-full border border-brand-stone bg-transparent text-brand-ink transition-all duration-200 hover:border-brand-copper hover:bg-brand-ink hover:text-white active:scale-95 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-copper focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-30 motion-reduce:transition-none motion-reduce:active:scale-100 dark:hover:bg-brand-copper dark:hover:text-[#0d1527]';
+  'inline-flex size-11 cursor-pointer items-center justify-center rounded-full border border-brand-stone bg-transparent text-brand-ink transition-all duration-200 hover:border-brand-copper hover:bg-brand-ink hover:text-white active:scale-95 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-copper focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-30 motion-reduce:transition-none motion-reduce:active:scale-100 dark:hover:bg-brand-copper dark:hover:text-[#0d1527]';
 
 /**
  * Vista Galería (principal): acordeón horizontal de paneles fotográficos a sangre, con títulos
@@ -183,6 +184,9 @@ export const ProjectsShowcaseView: React.FC<ProjectsShowcaseViewProps> = ({
                       )}
                     </div>
                     <div className="flex items-center gap-2">
+                      {isRenderUrl(project.heroImage) && (
+                        <span className="rounded bg-white px-2.5 py-1 text-xs font-semibold text-[#0d1527]">Render</span>
+                      )}
                       <span className="rounded bg-[#0d1527]/70 px-2.5 py-1 font-mono text-xs uppercase tracking-[0.1em] text-white/85 backdrop-blur-md">
                         {project.status}
                       </span>
@@ -292,7 +296,7 @@ export const ProjectsShowcaseView: React.FC<ProjectsShowcaseViewProps> = ({
                   aria-current={isCurrent ? 'true' : undefined}
                   aria-label={`Ver obras ${pStart} a ${pEnd}`}
                   onClick={() => goToPage(p)}
-                  className="group relative flex cursor-pointer flex-col items-center gap-1.5 rounded px-1 py-1 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-copper"
+                  className="group relative flex cursor-pointer min-h-11 flex-col items-center justify-center gap-1.5 rounded px-1 py-1 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-copper"
                 >
                   <span className="relative block h-[3px] w-12 overflow-hidden rounded-full bg-brand-stone/80 sm:w-16">
                     <span
@@ -303,7 +307,7 @@ export const ProjectsShowcaseView: React.FC<ProjectsShowcaseViewProps> = ({
                   </span>
                   <span
                     className={`font-mono text-xs tabular-nums tracking-[0.1em] transition-colors ${
-                      isCurrent ? 'font-semibold text-brand-ink' : 'text-brand-muted/65 group-hover:text-brand-ink'
+                      isCurrent ? 'font-semibold text-brand-ink' : 'text-brand-muted group-hover:text-brand-ink'
                     }`}
                   >
                     {pad(pStart)}–{pad(pEnd)}

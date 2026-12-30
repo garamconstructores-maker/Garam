@@ -151,7 +151,7 @@ export const Footer: React.FC<FooterProps> = ({ onOpenInquiry }) => {
             <dd className={VALUE}>
               <a
                 href={`tel:${phone.replace(/[^\d+]/g, '')}`}
-                className={`inline-block py-1 font-mono tabular-nums ${TEXT_LINK}`}
+                className={`inline-flex min-h-11 items-center font-mono tabular-nums ${TEXT_LINK}`}
               >
                 {phone}
               </a>
@@ -161,7 +161,7 @@ export const Footer: React.FC<FooterProps> = ({ onOpenInquiry }) => {
           <div className={CELL}>
             <dt className={LABEL}>Correo</dt>
             <dd className={VALUE}>
-              <a href={`mailto:${email}`} className={`inline-block py-1 [overflow-wrap:anywhere] ${TEXT_LINK}`}>
+              <a href={`mailto:${email}`} className={`inline-flex min-h-11 items-center [overflow-wrap:anywhere] ${TEXT_LINK}`}>
                 {email}
               </a>
             </dd>

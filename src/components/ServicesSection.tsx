@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { ArrowUpRight } from 'lucide-react';
 import { SERVICES } from '../data/portfolioData';
 import { responsiveSrcSet } from '../utils/responsiveImage';
+import { isRenderUrl } from '../utils/mediaKind';
 import { ChapterKicker } from './ChapterKicker';
 import { DisciplinesDeck } from './DisciplinesDeck';
 
@@ -9,7 +10,7 @@ interface ServicesSectionProps {
   onSelectServiceForInquiry: (serviceTitle: string) => void;
 }
 
-/** Las tres fases del método con la foto de una obra real del portafolio. */
+/** Las tres fases del método con una imagen de una obra del portafolio (los renders se rotulan). */
 const PHASES: { id: string; image: string; obra: string }[] = [
   { id: 'promocion', image: '/obras/residencias-caroni/rc-02-perspectiva-terrazas.webp', obra: 'Residencias Caroní' },
   { id: 'gerencia', image: '/obras/torre-el-rosal-p10/p10-02-sala-juntas.webp', obra: 'Torre El Rosal · Piso 10' },
@@ -160,7 +161,7 @@ export const ServicesSection: React.FC<ServicesSectionProps> = ({ onSelectServic
                       <p className={`mt-3 max-w-md text-base leading-relaxed text-[var(--brand-band-muted)] ${line('lg:delay-150')}`}>
                         {s.description}
                       </p>
-                      <ul className="mt-6 max-w-md border-t border-[var(--brand-band-line)]">
+                      <ul className={`mt-6 max-w-md border-t border-[var(--brand-band-line)] ${line('lg:delay-200')}`}>
                         {s.scopeItems.map((item, j) => (
                           <li
                             key={item}
@@ -178,9 +179,9 @@ export const ServicesSection: React.FC<ServicesSectionProps> = ({ onSelectServic
                       <button
                         type="button"
                         onClick={() => onSelectServiceForInquiry(s.title)}
-                        className={`mt-5 inline-flex min-h-10 cursor-pointer items-center gap-2 self-start text-sm font-semibold text-[var(--brand-band-accent)] underline-offset-4 hover:underline ${line('lg:delay-700')}`}
+                        className={`mt-5 inline-flex min-h-11 cursor-pointer items-center gap-2 self-start text-sm font-semibold text-[var(--brand-band-accent)] underline-offset-4 hover:underline ${line('lg:delay-700')}`}
                       >
-                        Consultar {s.title.toLocaleLowerCase('es')}
+                        Solicitar estudio de factibilidad
                         <ArrowUpRight aria-hidden="true" className="size-4" />
                       </button>
                     </div>
@@ -204,7 +205,7 @@ export const ServicesSection: React.FC<ServicesSectionProps> = ({ onSelectServic
                           }`}
                         />
                         <figcaption className="absolute bottom-3 left-3 rounded-full bg-black/45 px-3 py-1 font-mono text-xs uppercase tracking-[0.1em] text-white backdrop-blur-sm">
-                          Obra: {p.obra}
+                          {isRenderUrl(p.image) ? 'Render' : 'Obra'}: {p.obra}
                         </figcaption>
                       </div>
                     </figure>

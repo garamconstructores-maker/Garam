@@ -80,10 +80,10 @@ export interface InquiryFormData {
   email: string;
   phone: string;
   company?: string;
-  projectType: ProjectCategory;
+  /** Vacío si la persona no lo indicó; igual que ubicación, superficie y plazo. */
+  projectType: ProjectCategory | '';
   location: string;
   estimatedArea: string;
   targetTimeline: string;
-  budgetRange: string;
   comments: string;
 }

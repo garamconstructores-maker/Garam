@@ -129,7 +129,7 @@ export const BeforeAfterSpread: React.FC<BeforeAfterSpreadProps> = ({ onSelectPr
   if (!fendi || !media?.beforeUrl || !media.afterUrl) return null;
 
   const captionId = 'antes-despues-pie';
-  const posterAlt = `Antes · ${fendi.title}: estructura en obra gris`;
+  const posterAlt = `Antes · ${fendi.title}: demolición y estructura expuesta`;
   const features = fendi.keyFeatures.slice(0, MAX_FEATURES);
   const facts: { label: string; value: string }[] = [
     { label: 'Obra', value: fendi.title },

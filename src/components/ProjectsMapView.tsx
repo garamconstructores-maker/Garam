@@ -98,7 +98,7 @@ export const ProjectsMapView: React.FC<ProjectsMapViewProps> = ({
                       onClick={() => onSelectProject(p)}
                       onMouseEnter={() => onPrefetchProject?.()}
                       onFocus={() => onPrefetchProject?.()}
-                      className="inline-flex min-h-8 shrink-0 cursor-pointer items-center gap-1 text-xs font-semibold text-brand-copper underline-offset-4 hover:underline"
+                      className="inline-flex min-h-11 shrink-0 cursor-pointer items-center gap-1 text-xs font-semibold text-brand-copper underline-offset-4 hover:underline"
                     >
                       Ver recorrido<span className="sr-only"> de {p.title}</span>
                       <ArrowUpRight aria-hidden="true" className="size-3.5" />
@@ -151,7 +151,7 @@ export const ProjectsMapView: React.FC<ProjectsMapViewProps> = ({
                 <button
                   type="button"
                   onClick={handleLoadMap}
-                  className="inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-full border border-brand-copper px-4 text-xs font-semibold text-brand-copper transition-colors hover:bg-brand-copper hover:text-brand-paper motion-reduce:transition-none"
+                  className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full border border-brand-copper px-4 text-xs font-semibold text-brand-copper transition-colors hover:bg-brand-copper hover:text-brand-paper motion-reduce:transition-none"
                 >
                   Cargar mapa interactivo (Google Maps)
                 </button>

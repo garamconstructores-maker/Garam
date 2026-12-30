@@ -195,6 +195,7 @@ export default function App({ initialProjectId = null }: AppProps) {
             obrasEl?.scrollIntoView({ behavior: 'smooth' });
           }}
           onOpenInquiry={() => openInquiry('hero')}
+          onSelectProject={handleOpenProject}
           isPageHeading={!selectedProject}
         />
 

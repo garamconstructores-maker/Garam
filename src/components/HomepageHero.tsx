@@ -1,21 +1,23 @@
-import React, { useEffect, useState } from 'react';
+import React from 'react';
 import { ArrowDown, ArrowUpRight } from 'lucide-react';
 import { PROJECTS } from '../data/portfolioData';
-import { resolveMediaUrl } from '../config';
+import { projectPath } from '../data/routes';
+import { Project } from '../types/portfolio';
 import { ResponsivePicture } from './ResponsivePicture';
 
 interface HomepageHeroProps {
   onOpenPresentation: () => void;
   onOpenInquiry: () => void;
+  onSelectProject: (project: Project) => void;
   isPageHeading?: boolean;
 }
 
-const HERO_POSTER = '/obras/quinta-san-francisco/qsf-02-atardecer-terraza.webp';
-const HERO_VIDEO_LOOP = '/obras/hero/garam-hero-loop.mp4';
-// Sin la variante -8k (1,8 MB): en pantallas 2x el navegador la elegía para el hero.
+/** La portada muestra siempre una obra terminada, nunca un render. */
+const HERO_PROJECT = PROJECTS.find((p) => p.id === 'casa-33');
+const HERO_POSTER = '/obras/casa-33/c33-01-escalera-espejo-agua.webp';
 // Debe coincidir con imagesrcset del <link rel="preload"> de index.html.
 const HERO_SRCSET =
-  '/obras/quinta-san-francisco/qsf-02-atardecer-terraza-640.webp 640w, /obras/quinta-san-francisco/qsf-02-atardecer-terraza-1280.webp 1280w, /obras/quinta-san-francisco/qsf-02-atardecer-terraza.webp 1920w';
+  '/obras/casa-33/c33-01-escalera-espejo-agua-640.webp 640w, /obras/casa-33/c33-01-escalera-espejo-agua-1280.webp 1280w, /obras/casa-33/c33-01-escalera-espejo-agua.webp 1781w';
 
 const HERO_STATS = [
   { value: String(PROJECTS.length), label: 'obras en portafolio' },
@@ -28,28 +30,17 @@ const HERO_STATS = [
 export const HomepageHero: React.FC<HomepageHeroProps> = ({
   onOpenPresentation,
   onOpenInquiry,
+  onSelectProject,
   isPageHeading = true,
 }) => {
   const HeadingTag = isPageHeading ? 'h1' : 'p';
-  const [enableDesktopVideo, setEnableDesktopVideo] = useState(false);
-  const [videoReady, setVideoReady] = useState(false);
-
-  useEffect(() => {
-    if (typeof window === 'undefined' || !window.matchMedia) return;
-    const isDesktop = window.matchMedia('(min-width: 1024px)').matches;
-    const noReducedMotion = window.matchMedia('(prefers-reduced-motion: no-preference)').matches;
-    if (isDesktop && noReducedMotion) {
-      setEnableDesktopVideo(true);
-    }
-  }, []);
-
   return (
     <section
       id="inicio"
       aria-labelledby="homepage-hero-title"
       className="relative isolate -mt-16 flex min-h-[100svh] flex-col justify-end overflow-hidden bg-[#0d1527] text-white sm:-mt-20"
     >
-      {/* Full-Bleed 4K Architectural Photography & Desktop Video Loop */}
+      {/* Full-Bleed 4K Architectural Photography */}
       <div className="absolute inset-0 z-0 overflow-hidden bg-[#0d1527]" aria-hidden="true">
         <ResponsivePicture
           src={HERO_POSTER}
@@ -62,37 +53,18 @@ export const HomepageHero: React.FC<HomepageHeroProps> = ({
           className="contents"
           imgClassName="absolute inset-0 size-full object-cover object-center"
         />
-        {enableDesktopVideo && (
-          <video
-            autoPlay
-            muted
-            loop
-            playsInline
-            preload="metadata"
-            poster={HERO_POSTER}
-            onCanPlay={() => setVideoReady(true)}
-            onError={() => setEnableDesktopVideo(false)}
-            className={`absolute inset-0 size-full object-cover object-center transition-opacity duration-1000 ${
-              videoReady ? 'opacity-100' : 'opacity-0'
-            }`}
-          >
-            <source src={resolveMediaUrl(HERO_VIDEO_LOOP)} type="video/mp4" />
-          </video>
-        )}
       </div>
 
       {/* Cinematic Bottom-Weighted Vignette — keeps upper architecture unobstructed */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 z-10 bg-gradient-to-t from-[#0d1527]/92 via-[#0d1527]/42 to-[#0d1527]/22"
+        className="pointer-events-none absolute inset-0 z-10 bg-gradient-to-t from-[#0d1527]/95 via-[#0d1527]/70 via-55% to-[#0d1527]/5 lg:via-[#0d1527]/58 lg:via-45%"
       />
 
       {/* Editorial Content Anchored to Lower Third */}
       <div className="relative z-20 mx-auto flex w-full max-w-7xl flex-col gap-7 px-4 pb-6 pt-24 sm:gap-9 sm:px-6 sm:pb-8 sm:pt-32 lg:px-8 lg:pb-10 lg:pt-40">
         <div className="flex flex-col gap-7 lg:flex-row lg:items-end lg:justify-between lg:gap-10">
           <div className="max-w-3xl">
-
-
             <HeadingTag
               id="homepage-hero-title"
               className="font-editorial editorial-title-display text-5xl font-normal leading-[0.95] text-white text-balance sm:text-6xl lg:text-7xl xl:text-[5.25rem]"
@@ -108,25 +80,24 @@ export const HomepageHero: React.FC<HomepageHeroProps> = ({
           </div>
 
           <div className="flex flex-col items-stretch gap-3 sm:flex-row sm:items-center sm:gap-5 lg:shrink-0 lg:pb-1">
+            <button
+              type="button"
+              onClick={onOpenInquiry}
+              className="inline-flex min-h-12 cursor-pointer items-center justify-center gap-3 rounded-[2px] bg-[#d6b28d] px-6 py-3 text-sm font-semibold text-[#0d1527] transition-[background-color,transform] duration-200 hover:bg-white active:scale-[0.98] focus-visible:outline-white motion-reduce:transition-none whitespace-nowrap"
+            >
+              <span>Solicitar estudio de factibilidad</span>
+              <ArrowUpRight aria-hidden="true" className="size-4" />
+            </button>
             <a
               href="#obras"
               onClick={(event) => {
                 event.preventDefault();
                 onOpenPresentation();
               }}
-              className="liquid-glass liquid-glass--copper inline-flex min-h-12 items-center justify-center gap-3 rounded-full px-6 py-3 text-sm font-semibold text-white transition-all active:scale-[0.98] focus-visible:outline-white whitespace-nowrap"
+              className="inline-flex min-h-11 items-center justify-center gap-2 text-sm font-semibold text-white underline decoration-white/50 underline-offset-[6px] transition-colors hover:text-[#d6b28d] hover:decoration-[#d6b28d] focus-visible:outline-white whitespace-nowrap"
             >
-              <span>Explorar portafolio</span>
-              <ArrowUpRight aria-hidden="true" className="size-4" />
+              Ver obras
             </a>
-            <button
-              type="button"
-              onClick={onOpenInquiry}
-              className="inline-flex min-h-11 items-center justify-center gap-2 border-b border-white/45 px-1 py-2 text-sm font-medium text-white/90 transition-colors hover:border-[#d6b28d] hover:text-[#d6b28d] focus-visible:outline-white whitespace-nowrap cursor-pointer"
-            >
-              <span>Solicitar estudio de factibilidad</span>
-              <ArrowUpRight aria-hidden="true" className="size-4" />
-            </button>
           </div>
         </div>
 
@@ -148,12 +119,26 @@ export const HomepageHero: React.FC<HomepageHeroProps> = ({
             ))}
           </dl>
 
-          <div className="flex items-center justify-end md:pl-6">
-
+          <div className="flex items-center justify-between gap-5 md:justify-end md:pl-6">
+            {HERO_PROJECT && (
+              <a
+                href={projectPath(HERO_PROJECT.id)}
+                onClick={(event) => {
+                  event.preventDefault();
+                  onSelectProject(HERO_PROJECT);
+                }}
+                className="group inline-flex min-h-11 flex-col justify-center text-xs leading-snug text-white/80 focus-visible:outline-white"
+              >
+                <span className="text-sm font-semibold text-white underline decoration-white/40 underline-offset-4 transition-colors group-hover:text-[#d6b28d] group-hover:decoration-[#d6b28d]">
+                  En la foto: {HERO_PROJECT.title}
+                </span>
+                <span>Altamira · {HERO_PROJECT.status}</span>
+              </a>
+            )}
             <a
               href="#obras"
               aria-label="Bajar al portafolio de obras"
-              className="liquid-glass flex size-10 shrink-0 items-center justify-center rounded-full text-white/90 transition-colors hover:text-[#d6b28d]"
+              className="liquid-glass flex size-11 shrink-0 items-center justify-center rounded-full text-white/90 transition-colors hover:text-[#d6b28d]"
             >
               <ArrowDown aria-hidden="true" className="size-4" />
             </a>

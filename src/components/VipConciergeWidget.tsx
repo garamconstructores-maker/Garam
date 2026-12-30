@@ -1,6 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { MessageCircle, PhoneCall, Compass, X, ChevronRight, ShieldCheck } from 'lucide-react';
 import { buildWhatsAppUrl } from '../config';
+import { PRIVACY_PATH } from '../data/routes';
+import { track } from '../utils/track';
 import { whatsAppMessage } from '../utils/whatsappMessage';
 
 interface VipConciergeWidgetProps {
@@ -13,6 +15,8 @@ export const VipConciergeWidget: React.FC<VipConciergeWidgetProps> = ({
   onOpenAiConsultant,
 }) => {
   const [isOpen, setIsOpen] = useState(false);
+  // La portada y el pie ya tienen sus propios botones de contacto: ahí la barra y el botón flotante se retiran.
+  const [showBar, setShowBar] = useState(false);
   const containerRef = useRef<HTMLElement | null>(null);
   const triggerButtonRef = useRef<HTMLButtonElement | null>(null);
 
@@ -22,6 +26,27 @@ export const VipConciergeWidget: React.FC<VipConciergeWidgetProps> = ({
       triggerButtonRef.current?.focus();
     });
   };
+
+  useEffect(() => {
+    const zones = ['inicio', 'contacto']
+      .map((id) => document.getElementById(id))
+      .filter((el): el is HTMLElement => el !== null);
+    if (zones.length === 0 || !('IntersectionObserver' in window)) {
+      setShowBar(true);
+      return;
+    }
+    const inView = new Set<Element>();
+    const observer = new IntersectionObserver((entries) => {
+      for (const entry of entries) {
+        if (entry.isIntersecting) inView.add(entry.target);
+        else inView.delete(entry.target);
+      }
+      setShowBar(inView.size === 0);
+      // Bajo la cabecera fija la portada ya no se ve, aunque asomen unos píxeles.
+    }, { rootMargin: '-96px 0px 0px 0px' });
+    zones.forEach((zone) => observer.observe(zone));
+    return () => observer.disconnect();
+  }, []);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -50,7 +75,48 @@ export const VipConciergeWidget: React.FC<VipConciergeWidgetProps> = ({
   const whatsAppUrl = buildWhatsAppUrl(encodeURIComponent(whatsAppMessage({ origin: 'concierge' })));
 
   return (
-    <aside ref={containerRef} aria-label="Canal de Atención Directa" className="fixed bottom-4 right-4 z-40 select-none sm:bottom-6 sm:right-6">
+    <>
+    {/* Celular: barra fija con las dos vías de contacto; no tapa el texto como el botón flotante */}
+    <aside
+      aria-label="Contacto rápido"
+      className={`fixed inset-x-0 bottom-0 z-40 border-t border-brand-stone bg-brand-paper px-4 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-2 transition-[transform,visibility] duration-300 ease-garam motion-reduce:transition-none md:hidden print:hidden ${
+        showBar ? 'visible translate-y-0' : 'invisible translate-y-full'
+      }`}
+    >
+      <div className="flex items-stretch gap-2">
+        <button
+          type="button"
+          onClick={onOpenInquiry}
+          className="min-h-12 flex-1 cursor-pointer rounded-[2px] bg-brand-ink px-3 text-sm font-semibold text-brand-paper"
+        >
+          Solicitar estudio
+        </button>
+        <a
+          href={whatsAppUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          onClick={() => track('whatsapp_click', 'concierge')}
+          className="inline-flex min-h-12 items-center justify-center gap-2 rounded-[2px] border border-brand-ink px-4 text-sm font-semibold text-brand-ink"
+        >
+          <MessageCircle aria-hidden="true" className="size-4" />
+          WhatsApp
+          <span className="sr-only"> (se abre en una pestaña nueva)</span>
+        </a>
+        <button
+          type="button"
+          onClick={onOpenAiConsultant}
+          aria-label="Abrir el consultor técnico de portafolio"
+          title="Consultor técnico de portafolio"
+          className="inline-flex size-12 shrink-0 cursor-pointer items-center justify-center rounded-[2px] border border-brand-stone text-brand-ink"
+        >
+          <Compass aria-hidden="true" className="size-5" />
+        </button>
+      </div>
+    </aside>
+
+    <aside ref={containerRef} aria-label="Canal de Atención Directa" className={`fixed bottom-6 right-6 z-40 hidden flex-col items-end select-none transition-[opacity,visibility] duration-200 motion-reduce:transition-none md:flex print:hidden ${
+        showBar || isOpen ? 'visible opacity-100' : 'invisible opacity-0'
+      }`}>
       {isOpen && (
         <div
           id="vip-concierge-panel"
@@ -90,7 +156,10 @@ export const VipConciergeWidget: React.FC<VipConciergeWidgetProps> = ({
               href={whatsAppUrl}
               target="_blank"
               rel="noopener noreferrer"
-              onClick={() => setIsOpen(false)}
+              onClick={() => {
+                track('whatsapp_click', 'concierge');
+                setIsOpen(false);
+              }}
               className="group flex items-center justify-between p-3 rounded-lg bg-brand-paper hover:bg-white border border-brand-stone transition-all cursor-pointer"
             >
               <div className="flex items-center gap-3">
@@ -102,7 +171,7 @@ export const VipConciergeWidget: React.FC<VipConciergeWidgetProps> = ({
                     WhatsApp Directo
                   </div>
                   <div className="text-xs text-brand-muted">
-                    Comunicación con Ingeniero Residente
+                    Escriba a nuestro equipo
                   </div>
                 </div>
               </div>
@@ -165,7 +234,9 @@ export const VipConciergeWidget: React.FC<VipConciergeWidgetProps> = ({
           <div className="pt-2.5 border-t border-brand-stone flex items-center justify-between text-xs text-brand-muted">
             <div className="flex items-center gap-1.5">
               <ShieldCheck className="w-3.5 h-3.5 text-brand-copper" />
-              <span>Confidencialidad Garantizada</span>
+              <a href={PRIVACY_PATH} className="underline underline-offset-2 hover:text-brand-ink">
+                Cómo tratamos sus datos
+              </a>
             </div>
           </div>
 
@@ -186,5 +257,6 @@ export const VipConciergeWidget: React.FC<VipConciergeWidgetProps> = ({
         <MessageCircle className="size-5" />
       </button>
     </aside>
+    </>
   );
 };

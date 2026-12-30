@@ -1,14 +1,12 @@
 import React, { useState, useRef, useEffect } from 'react';
+import { flushSync } from 'react-dom';
 import { InquiryFormData, ProjectCategory } from '../types/portfolio';
 import {
   X,
   CheckCircle2,
   MessageCircle,
-  ShieldCheck,
-  Calendar,
-  MapPin,
-  Building,
   ArrowRight,
+  ChevronDown,
   Loader2,
   AlertCircle,
   Copy,
@@ -51,7 +49,22 @@ const ROLES = [
   'Director de Operaciones / Corporativo',
 ];
 
-const DEFAULT_AREA = '500 - 1.500 m²';
+const PROJECT_TYPES: { value: ProjectCategory; label: string }[] = [
+  { value: 'Residencial', label: 'Residencial de Lujo (Unifamiliar / Edificio)' },
+  { value: 'Comercial', label: 'Comercial (Restaurante / Retail / Sede de Marca)' },
+  { value: 'Corporativo', label: 'Corporativo (Fit-Out / Oficinas / Torre)' },
+  { value: 'Salud / Especializada', label: 'Salud & Hospitalario (Clínica / Quirófano)' },
+  { value: 'Urbanismo', label: 'Urbanismo & Movimiento de Tierra (Terrazas)' },
+];
+
+/** Lo que recibe el equipo cuando la persona deja un dato opcional en blanco. */
+const NOT_SPECIFIED = 'Sin indicar';
+
+const initialComments = (origin: string, subject?: string) => {
+  if (!subject) return '';
+  if (origin.startsWith('ficha:')) return `Me interesa una obra similar a ${subject}.`;
+  return `Me interesa el servicio de ${subject.toLocaleLowerCase('es')}.`;
+};
 
 const LOCATIONS = [
   'Altamira / La Castellana / Country Club',
@@ -68,23 +81,28 @@ export const InquiryModal: React.FC<InquiryModalProps> = ({
   origin = 'sitio',
   subject,
 }) => {
-  const [clientRole, setClientRole] = useState(ROLES[0]);
-  const initialProjectType = (preselectedService as ProjectCategory) || 'Residencial';
+  const [clientRole, setClientRole] = useState('');
   const [formData, setFormData] = useState<InquiryFormData>({
     name: '',
     email: '',
     phone: '',
     company: '',
-    projectType: initialProjectType,
-    location: LOCATIONS[0],
-    estimatedArea: DEFAULT_AREA,
+    // Nada viene elegido: lo que llega al equipo es lo que la persona indicó.
+    projectType: PROJECT_TYPES.find((t) => t.value === preselectedService)?.value ?? '',
+    location: '',
+    estimatedArea: '',
     targetTimeline: '',
-    budgetRange: 'Por definir en propuesta técnica',
-    comments: preselectedService
-      ? `Requerimiento orientado al área de: ${preselectedService}.`
-      : '',
+    comments: initialComments(origin, subject),
   });
   const [consent, setConsent] = useState(false);
+  const [showDetails, setShowDetails] = useState(false);
+  const detailsCount = [
+    clientRole,
+    formData.projectType,
+    formData.location,
+    formData.estimatedArea.trim(),
+    formData.targetTimeline.trim(),
+  ].filter(Boolean).length;
 
   const [submitting, setSubmitting] = useState(false);
   const [successRef, setSuccessRef] = useState<string | null>(null);
@@ -120,15 +138,14 @@ export const InquiryModal: React.FC<InquiryModalProps> = ({
     name: nextFormData.name,
     email: nextFormData.email,
     phone: nextFormData.phone,
-    service: nextFormData.projectType,
-    area: nextFormData.estimatedArea,
-    location: nextFormData.location,
-    // Opcional para el visitante: el equipo ve que no lo indicó.
-    timeline: nextFormData.targetTimeline.trim() || 'Sin indicar',
+    // Opcionales para el visitante: el equipo ve que no los indicó.
+    service: nextFormData.projectType || NOT_SPECIFIED,
+    area: nextFormData.estimatedArea.trim() || NOT_SPECIFIED,
+    location: nextFormData.location || NOT_SPECIFIED,
+    timeline: nextFormData.targetTimeline.trim() || NOT_SPECIFIED,
     comments: [
       nextFormData.company,
       clientRole,
-      nextFormData.budgetRange,
       nextFormData.comments,
     ]
       .filter(Boolean)
@@ -207,6 +224,8 @@ export const InquiryModal: React.FC<InquiryModalProps> = ({
   };
 
   const focusFirstInvalidField = (errors: FieldErrors) => {
+    // Un campo plegado no puede recibir el foco: se despliega antes.
+    if (errors.area || errors.timeline) flushSync(() => setShowDetails(true));
     const order: Array<[FieldErrorKey, React.RefObject<HTMLElement | null>]> = [
       ['name', nameInputRef],
       ['phone', phoneInputRef],
@@ -272,6 +291,7 @@ export const InquiryModal: React.FC<InquiryModalProps> = ({
           }
           if (Object.keys(serverFieldErrors).length > 0) {
             setFieldErrors(serverFieldErrors);
+            if (serverFieldErrors.area || serverFieldErrors.timeline) setShowDetails(true);
           }
         }
         throw new Error(data.error || 'No pudimos registrar la solicitud.');
@@ -302,26 +322,27 @@ export const InquiryModal: React.FC<InquiryModalProps> = ({
     }
   };
 
-  // Los valores que el formulario trae puestos no se incluyen: la persona no los ha elegido.
   const whatsAppDirectMessage = encodeURIComponent(
     whatsAppMessage({
       origin,
       subject,
       reference: successRef,
       name: formData.name,
-      projectType: formData.projectType === initialProjectType ? undefined : formData.projectType,
-      location: formData.location === LOCATIONS[0] ? undefined : formData.location,
-      area: formData.estimatedArea === DEFAULT_AREA ? undefined : formData.estimatedArea,
+      // El tipo heredado de la obra no lo eligió la persona.
+      projectType: formData.projectType === preselectedService ? undefined : formData.projectType,
+      location: formData.location,
+      area: formData.estimatedArea,
     })
   );
   const whatsAppDirectUrl = buildWhatsAppUrl(whatsAppDirectMessage);
 
   const inputBaseClass =
-    'w-full p-3 bg-brand-paper rounded-xl border text-xs text-brand-ink focus:bg-white focus:outline-none transition-all';
+    // 16 px: por debajo, iOS amplía la página al enfocar el campo.
+    'w-full min-h-12 px-3 py-2.5 bg-brand-paper rounded-md border text-base text-brand-ink placeholder:text-brand-muted focus:bg-white focus:outline-none transition-all';
   const getInputStateClass = (hasError?: string) =>
     hasError
       ? 'border-red-500/80 ring-2 ring-red-500/15 focus:border-red-600'
-      : 'border-transparent focus:border-brand-ink focus-visible:ring-2 focus-visible:ring-brand-copper/40';
+      : 'border-brand-stone focus:border-brand-ink focus-visible:ring-2 focus-visible:ring-brand-copper/40';
 
   return (
     <div
@@ -358,20 +379,16 @@ export const InquiryModal: React.FC<InquiryModalProps> = ({
         )}
 
         {/* Header */}
-        <div className="bg-brand-paper p-5 sm:p-8 flex items-start justify-between border-b border-brand-stone shrink-0">
+        <div className="bg-brand-paper px-5 py-4 sm:px-8 sm:py-6 flex items-start justify-between border-b border-brand-stone shrink-0">
           <div className="space-y-1.5">
-            <div className="flex items-center gap-2 text-xs font-bold tracking-wider uppercase text-brand-muted font-mono">
-              <ShieldCheck className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
-              <span>GARAM CONSTRUCTORES · CANAL CONFIDENCIAL VIP</span>
-            </div>
             <h2
               id="inquiry-modal-title"
-              className="font-editorial text-3xl font-normal tracking-tight text-brand-ink sm:text-4xl"
+              className="font-editorial text-[1.75rem] leading-tight font-normal tracking-tight text-brand-ink text-balance sm:text-4xl"
             >
               Solicitar estudio de factibilidad
             </h2>
-            <p className="text-xs sm:text-sm text-brand-muted font-normal leading-relaxed">
-              Atención directa para propietarios, arquitectos y directores de inversión. Análisis de alcance, tiempos y viabilidad constructiva.
+            <p className="text-sm text-brand-muted leading-relaxed">
+              Análisis de alcance, tiempos y viabilidad constructiva de su proyecto.
             </p>
           </div>
 
@@ -379,7 +396,7 @@ export const InquiryModal: React.FC<InquiryModalProps> = ({
             type="button"
             disabled={submitting}
             onClick={onClose}
-            className="p-2 text-brand-muted hover:text-brand-ink hover:bg-white rounded-md transition-colors cursor-pointer shrink-0 ml-4 disabled:opacity-40 disabled:cursor-not-allowed"
+            className="-mr-2 -mt-1 inline-flex size-11 items-center justify-center text-brand-muted hover:text-brand-ink hover:bg-white rounded-md transition-colors cursor-pointer shrink-0 ml-3 disabled:opacity-40 disabled:cursor-not-allowed"
             aria-label="Cerrar ventana"
           >
             <X className="w-5 h-5" />
@@ -443,17 +460,17 @@ export const InquiryModal: React.FC<InquiryModalProps> = ({
                   <dl className="grid grid-cols-2 gap-x-4 gap-y-1.5 text-xs">
                     <div>
                       <dt className="text-brand-muted">Tipología</dt>
-                      <dd className="font-semibold text-brand-ink">{formData.projectType}</dd>
+                      <dd className="font-semibold text-brand-ink">{formData.projectType || NOT_SPECIFIED}</dd>
                     </div>
                     <div>
                       <dt className="text-brand-muted">Superficie</dt>
                       <dd className="font-semibold text-brand-ink font-mono tabular-nums">
-                        {formData.estimatedArea}
+                        {formData.estimatedArea.trim() || NOT_SPECIFIED}
                       </dd>
                     </div>
                     <div className="col-span-2">
                       <dt className="text-brand-muted">Ubicación</dt>
-                      <dd className="font-semibold text-brand-ink">{formData.location}</dd>
+                      <dd className="font-semibold text-brand-ink">{formData.location || NOT_SPECIFIED}</dd>
                     </div>
                   </dl>
                 </div>
@@ -467,7 +484,7 @@ export const InquiryModal: React.FC<InquiryModalProps> = ({
                     className="w-full sm:w-auto px-6 py-3 rounded-md bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold flex items-center justify-center gap-2 shadow-sm transition-all"
                   >
                     <MessageCircle className="w-4 h-4" />
-                    <span>Confirmar Inmediato por WhatsApp</span>
+                    <span>Confirmar por WhatsApp</span>
                   </a>
 
                   <button
@@ -478,7 +495,7 @@ export const InquiryModal: React.FC<InquiryModalProps> = ({
                     }}
                     className="w-full sm:w-auto px-6 py-3 rounded-md bg-brand-ink text-white text-xs font-semibold hover:bg-brand-ink/90 transition-all shadow-sm cursor-pointer"
                   >
-                    Volver al Portafolio
+                    Volver al portafolio
                   </button>
                 </div>
               </motion.div>
@@ -499,7 +516,7 @@ export const InquiryModal: React.FC<InquiryModalProps> = ({
                   >
                     <Loader2 className="w-4 h-4 text-brand-copper animate-spin shrink-0" />
                     <span>
-                      Validando datos y registrando expediente técnico en Gerencia GARAM...
+                      Enviando su solicitud…
                     </span>
                   </div>
                 )}
@@ -510,181 +527,14 @@ export const InquiryModal: React.FC<InquiryModalProps> = ({
                     submitting ? 'opacity-70 pointer-events-none' : 'opacity-100'
                   }`}
                 >
-                  {/* Selector de Rol del Cliente */}
-                  <div className="space-y-2">
-                    <label className="font-bold text-brand-ink uppercase tracking-wider text-xs flex items-center gap-1.5">
-                      <Building className="w-3.5 h-3.5 text-brand-ink" />
-                      <span>Perfil de quien consulta:</span>
-                    </label>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                      {ROLES.map((role) => (
-                        <button
-                          key={role}
-                          type="button"
-                          onClick={() => setClientRole(role)}
-                          className={`p-2.5 rounded-xl border text-left text-xs font-medium transition-all cursor-pointer ${
-                            clientRole === role
-                              ? 'border-brand-ink bg-brand-ink text-white shadow-xs font-semibold'
-                              : 'border-brand-stone bg-white text-brand-muted hover:border-brand-ink/40 hover:text-brand-ink'
-                          }`}
-                        >
-                          {role}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-
-                  {/* Tipología y Ubicación */}
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
-                    <div className="space-y-1.5">
-                      <label
-                        htmlFor="inquiry-project-type"
-                        className="font-semibold text-brand-ink text-xs block"
-                      >
-                        Tipo de Proyecto / Intervención *
-                      </label>
-                      <select
-                        id="inquiry-project-type"
-                        value={formData.projectType}
-                        onChange={(e) =>
-                          handleFieldChange(
-                            'projectType',
-                            e.target.value as ProjectCategory
-                          )
-                        }
-                        className={`${inputBaseClass} ${getInputStateClass()} font-medium`}
-                      >
-                        <option value="Residencial">
-                          Residencial de Lujo (Unifamiliar / Edificio)
-                        </option>
-                        <option value="Comercial">
-                          Comercial (Restaurante / Retail / Sede de Marca)
-                        </option>
-                        <option value="Corporativo">
-                          Corporativo (Fit-Out / Oficinas / Torre)
-                        </option>
-                        <option value="Salud / Especializada">
-                          Salud & Hospitalario (Clínica / Quirófano)
-                        </option>
-                        <option value="Urbanismo">
-                          Urbanismo & Movimiento de Tierra (Terrazas)
-                        </option>
-                      </select>
-                    </div>
-
-                    <div className="space-y-1.5">
-                      <label
-                        htmlFor="inquiry-location"
-                        className="font-semibold text-brand-ink text-xs flex items-center gap-1"
-                      >
-                        <MapPin className="w-3 h-3 text-brand-ink" />
-                        <span>Ubicación Estimada de la Obra</span>
-                      </label>
-                      <select
-                        id="inquiry-location"
-                        value={formData.location}
-                        onChange={(e) =>
-                          handleFieldChange('location', e.target.value)
-                        }
-                        className={`${inputBaseClass} ${getInputStateClass()} font-medium`}
-                      >
-                        {LOCATIONS.map((loc) => (
-                          <option key={loc} value={loc}>
-                            {loc}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-                  </div>
-
-                  {/* Metraje y Cronograma */}
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div className="space-y-1.5">
-                      <label
-                        htmlFor="inquiry-area"
-                        className="font-semibold text-brand-ink text-xs block"
-                      >
-                        Superficie o Metraje Estimado *
-                      </label>
-                      <input
-                        id="inquiry-area"
-                        ref={areaInputRef}
-                        type="text"
-                        value={formData.estimatedArea}
-                        onChange={(e) =>
-                          handleFieldChange('estimatedArea', e.target.value, 'area')
-                        }
-                        onBlur={() => handleFieldBlur('area')}
-                        aria-invalid={Boolean(fieldErrors.area)}
-                        aria-describedby={
-                          fieldErrors.area ? 'inquiry-area-error' : undefined
-                        }
-                        placeholder="Ej. 1.250 m² o Parcela de 3.000 m²"
-                        className={`${inputBaseClass} ${getInputStateClass(
-                          fieldErrors.area
-                        )}`}
-                      />
-                      {fieldErrors.area && (
-                        <p
-                          id="inquiry-area-error"
-                          role="alert"
-                          className="text-xs text-red-600 dark:text-red-400 font-medium"
-                        >
-                          {fieldErrors.area}
-                        </p>
-                      )}
-                    </div>
-
-                    <div className="space-y-1.5">
-                      <label
-                        htmlFor="inquiry-timeline"
-                        className="font-semibold text-brand-ink text-xs flex items-center gap-1"
-                      >
-                        <Calendar className="w-3 h-3 text-brand-ink" />
-                        <span>Cronograma / Inicio Estimado (opcional)</span>
-                      </label>
-                      <input
-                        id="inquiry-timeline"
-                        ref={timelineInputRef}
-                        type="text"
-                        value={formData.targetTimeline}
-                        onChange={(e) =>
-                          handleFieldChange(
-                            'targetTimeline',
-                            e.target.value,
-                            'timeline'
-                          )
-                        }
-                        onBlur={() => handleFieldBlur('timeline')}
-                        aria-invalid={Boolean(fieldErrors.timeline)}
-                        aria-describedby={
-                          fieldErrors.timeline ? 'inquiry-timeline-error' : undefined
-                        }
-                        placeholder="Ej. Inmediato / En 6 meses / Sin fecha"
-                        className={`${inputBaseClass} ${getInputStateClass(
-                          fieldErrors.timeline
-                        )}`}
-                      />
-                      {fieldErrors.timeline && (
-                        <p
-                          id="inquiry-timeline-error"
-                          role="alert"
-                          className="text-xs text-red-600 dark:text-red-400 font-medium"
-                        >
-                          {fieldErrors.timeline}
-                        </p>
-                      )}
-                    </div>
-                  </div>
-
                   {/* Datos de Contacto Directo */}
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-2 border-t border-brand-stone">
-                    <div className="space-y-1.5">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div className="space-y-1.5 sm:col-span-2">
                       <label
                         htmlFor="inquiry-name"
-                        className="font-semibold text-brand-ink text-xs block"
+                        className="font-semibold text-brand-ink text-sm block"
                       >
-                        Nombre Completo *
+                        Nombre completo
                       </label>
                       <input
                         id="inquiry-name"
@@ -700,7 +550,7 @@ export const InquiryModal: React.FC<InquiryModalProps> = ({
                         aria-describedby={
                           fieldErrors.name ? 'inquiry-name-error' : undefined
                         }
-                        placeholder="Ej. Ing. Roberto Mendoza"
+                        placeholder="Nombre y apellido"
                         className={`${inputBaseClass} ${getInputStateClass(
                           fieldErrors.name
                         )}`}
@@ -709,7 +559,7 @@ export const InquiryModal: React.FC<InquiryModalProps> = ({
                         <p
                           id="inquiry-name-error"
                           role="alert"
-                          className="text-xs text-red-600 dark:text-red-400 font-medium"
+                          className="text-sm text-red-600 dark:text-red-400 font-medium"
                         >
                           {fieldErrors.name}
                         </p>
@@ -719,9 +569,9 @@ export const InquiryModal: React.FC<InquiryModalProps> = ({
                     <div className="space-y-1.5">
                       <label
                         htmlFor="inquiry-phone"
-                        className="font-semibold text-brand-ink text-xs block"
+                        className="font-semibold text-brand-ink text-sm block"
                       >
-                        Teléfono / WhatsApp
+                        Teléfono o WhatsApp
                       </label>
                       <input
                         id="inquiry-phone"
@@ -737,7 +587,7 @@ export const InquiryModal: React.FC<InquiryModalProps> = ({
                         aria-describedby={
                           fieldErrors.phone ? 'inquiry-phone-error' : undefined
                         }
-                        placeholder="+58 (412) 000-0000"
+                        placeholder="+58 412 000 0000"
                         className={`${inputBaseClass} ${getInputStateClass(
                           fieldErrors.phone
                         )}`}
@@ -746,7 +596,7 @@ export const InquiryModal: React.FC<InquiryModalProps> = ({
                         <p
                           id="inquiry-phone-error"
                           role="alert"
-                          className="text-xs text-red-600 dark:text-red-400 font-medium"
+                          className="text-sm text-red-600 dark:text-red-400 font-medium"
                         >
                           {fieldErrors.phone}
                         </p>
@@ -756,9 +606,9 @@ export const InquiryModal: React.FC<InquiryModalProps> = ({
                     <div className="space-y-1.5">
                       <label
                         htmlFor="inquiry-email"
-                        className="font-semibold text-brand-ink text-xs block"
+                        className="font-semibold text-brand-ink text-sm block"
                       >
-                        Correo Electrónico
+                        Correo electrónico
                       </label>
                       <input
                         id="inquiry-email"
@@ -783,7 +633,7 @@ export const InquiryModal: React.FC<InquiryModalProps> = ({
                         <p
                           id="inquiry-email-error"
                           role="alert"
-                          className="text-xs text-red-600 dark:text-red-400 font-medium"
+                          className="text-sm text-red-600 dark:text-red-400 font-medium"
                         >
                           {fieldErrors.email}
                         </p>
@@ -791,18 +641,20 @@ export const InquiryModal: React.FC<InquiryModalProps> = ({
                     </div>
                   </div>
 
+                  <p className="-mt-2 text-sm text-brand-muted">Basta con un teléfono o un correo.</p>
+
                   {/* Notas del Proyecto */}
                   <div className="space-y-1.5">
                     <label
                       htmlFor="inquiry-comments"
-                      className="font-semibold text-brand-ink text-xs block"
+                      className="font-semibold text-brand-ink text-sm block"
                     >
-                      Detalles del Requerimiento o Terreno
+                      Cuéntenos del terreno o la obra (opcional)
                     </label>
                     <textarea
                       id="inquiry-comments"
                       ref={commentsInputRef}
-                      rows={2}
+                      rows={3}
                       value={formData.comments}
                       onChange={(e) =>
                         handleFieldChange('comments', e.target.value, 'comments')
@@ -812,7 +664,7 @@ export const InquiryModal: React.FC<InquiryModalProps> = ({
                       aria-describedby={
                         fieldErrors.comments ? 'inquiry-comments-error' : undefined
                       }
-                      placeholder="Comentarios sobre el estado del terreno, planos disponibles o metas técnicas..."
+                      placeholder="Zona, metros aproximados, si ya hay planos…"
                       className={`${inputBaseClass} ${getInputStateClass(
                         fieldErrors.comments
                       )}`}
@@ -821,15 +673,195 @@ export const InquiryModal: React.FC<InquiryModalProps> = ({
                       <p
                         id="inquiry-comments-error"
                         role="alert"
-                        className="text-xs text-red-600 dark:text-red-400 font-medium"
+                        className="text-sm text-red-600 dark:text-red-400 font-medium"
                       >
                         {fieldErrors.comments}
                       </p>
                     )}
                   </div>
 
+                  {/* Lo opcional va plegado: no debe retrasar el contacto */}
+                  <div className="border-y border-brand-stone">
+                    <button
+                      type="button"
+                      aria-expanded={showDetails}
+                      aria-controls="inquiry-details"
+                      onClick={() => setShowDetails((open) => !open)}
+                      className="flex min-h-12 w-full cursor-pointer items-center justify-between gap-4 py-2 text-left text-sm font-semibold text-brand-ink hover:text-brand-copper"
+                    >
+                      <span>
+                        Añadir detalles del proyecto{' '}
+                        <span className="font-normal text-brand-muted">
+                          ({detailsCount === 0 ? 'opcional' : detailsCount === 1 ? '1 indicado' : `${detailsCount} indicados`})
+                        </span>
+                      </span>
+                      <ChevronDown
+                        aria-hidden="true"
+                        className={`size-4 shrink-0 transition-transform duration-200 motion-reduce:transition-none ${showDetails ? 'rotate-180' : ''}`}
+                      />
+                    </button>
+                    <div id="inquiry-details" hidden={!showDetails} className="space-y-5 pb-5 pt-1">
+                      {/* Selector de Rol del Cliente */}
+                      <div className="space-y-2">
+                        <div id="inquiry-role-label" className="text-sm font-semibold text-brand-ink">
+                          Perfil de quien consulta
+                        </div>
+                        <div role="group" aria-labelledby="inquiry-role-label" className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                          {ROLES.map((role) => (
+                            <button
+                              key={role}
+                              type="button"
+                              aria-pressed={clientRole === role}
+                              onClick={() => setClientRole((current) => (current === role ? '' : role))}
+                              className={`min-h-11 px-3 py-2 rounded-md border text-left text-sm font-medium transition-all cursor-pointer ${
+                                clientRole === role
+                                  ? 'border-brand-ink bg-brand-ink text-white shadow-xs font-semibold'
+                                  : 'border-brand-stone bg-white text-brand-muted hover:border-brand-ink/40 hover:text-brand-ink'
+                              }`}
+                            >
+                              {role}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+
+                      {/* Tipología y Ubicación */}
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
+                        <div className="space-y-1.5">
+                          <label
+                            htmlFor="inquiry-project-type"
+                            className="font-semibold text-brand-ink text-sm block"
+                          >
+                            Tipo de proyecto
+                          </label>
+                          <select
+                            id="inquiry-project-type"
+                            value={formData.projectType}
+                            onChange={(e) =>
+                              handleFieldChange(
+                                'projectType',
+                                e.target.value as ProjectCategory | ''
+                              )
+                            }
+                            className={`${inputBaseClass} ${getInputStateClass()} font-medium`}
+                          >
+                            <option value="">Seleccione un tipo</option>
+                            {PROJECT_TYPES.map((type) => (
+                              <option key={type.value} value={type.value}>
+                                {type.label}
+                              </option>
+                            ))}
+                          </select>
+                        </div>
+
+                        <div className="space-y-1.5">
+                          <label
+                            htmlFor="inquiry-location"
+                            className="font-semibold text-brand-ink text-sm block"
+                          >
+                            <span>Ubicación de la obra</span>
+                          </label>
+                          <select
+                            id="inquiry-location"
+                            value={formData.location}
+                            onChange={(e) =>
+                              handleFieldChange('location', e.target.value)
+                            }
+                            className={`${inputBaseClass} ${getInputStateClass()} font-medium`}
+                          >
+                            <option value="">Seleccione una zona</option>
+                            {LOCATIONS.map((loc) => (
+                              <option key={loc} value={loc}>
+                                {loc}
+                              </option>
+                            ))}
+                          </select>
+                        </div>
+                      </div>
+
+                      {/* Metraje y Cronograma */}
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div className="space-y-1.5">
+                          <label
+                            htmlFor="inquiry-area"
+                            className="font-semibold text-brand-ink text-sm block"
+                          >
+                            Superficie estimada
+                          </label>
+                          <input
+                            id="inquiry-area"
+                            ref={areaInputRef}
+                            type="text"
+                            value={formData.estimatedArea}
+                            onChange={(e) =>
+                              handleFieldChange('estimatedArea', e.target.value, 'area')
+                            }
+                            onBlur={() => handleFieldBlur('area')}
+                            aria-invalid={Boolean(fieldErrors.area)}
+                            aria-describedby={
+                              fieldErrors.area ? 'inquiry-area-error' : undefined
+                            }
+                            placeholder="Ej. 1.250 m² o Parcela de 3.000 m²"
+                            className={`${inputBaseClass} ${getInputStateClass(
+                              fieldErrors.area
+                            )}`}
+                          />
+                          {fieldErrors.area && (
+                            <p
+                              id="inquiry-area-error"
+                              role="alert"
+                              className="text-sm text-red-600 dark:text-red-400 font-medium"
+                            >
+                              {fieldErrors.area}
+                            </p>
+                          )}
+                        </div>
+
+                        <div className="space-y-1.5">
+                          <label
+                            htmlFor="inquiry-timeline"
+                            className="font-semibold text-brand-ink text-sm block"
+                          >
+                            <span>Inicio estimado</span>
+                          </label>
+                          <input
+                            id="inquiry-timeline"
+                            ref={timelineInputRef}
+                            type="text"
+                            value={formData.targetTimeline}
+                            onChange={(e) =>
+                              handleFieldChange(
+                                'targetTimeline',
+                                e.target.value,
+                                'timeline'
+                              )
+                            }
+                            onBlur={() => handleFieldBlur('timeline')}
+                            aria-invalid={Boolean(fieldErrors.timeline)}
+                            aria-describedby={
+                              fieldErrors.timeline ? 'inquiry-timeline-error' : undefined
+                            }
+                            placeholder="Ej. Inmediato / En 6 meses / Sin fecha"
+                            className={`${inputBaseClass} ${getInputStateClass(
+                              fieldErrors.timeline
+                            )}`}
+                          />
+                          {fieldErrors.timeline && (
+                            <p
+                              id="inquiry-timeline-error"
+                              role="alert"
+                              className="text-sm text-red-600 dark:text-red-400 font-medium"
+                            >
+                              {fieldErrors.timeline}
+                            </p>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
                   <div className="space-y-1">
-                    <label className="flex items-start gap-3 text-xs leading-relaxed text-brand-muted cursor-pointer">
+                    <label className="flex min-h-11 items-start gap-3 text-sm leading-relaxed text-brand-muted cursor-pointer">
                       <input
                         ref={consentInputRef}
                         type="checkbox"
@@ -854,7 +886,7 @@ export const InquiryModal: React.FC<InquiryModalProps> = ({
                         aria-describedby={
                           fieldErrors.consent ? 'inquiry-consent-error' : undefined
                         }
-                        className="mt-0.5 size-4 accent-brand-ink cursor-pointer"
+                        className="mt-0.5 size-5 shrink-0 accent-brand-ink cursor-pointer"
                       />
                       <span>
                         Acepto que GARAM use estos datos para contactarme sobre esta solicitud, según la{' '}
@@ -873,7 +905,7 @@ export const InquiryModal: React.FC<InquiryModalProps> = ({
                       <p
                         id="inquiry-consent-error"
                         role="alert"
-                        className="text-xs text-red-600 dark:text-red-400 font-medium pl-7"
+                        className="text-sm text-red-600 dark:text-red-400 font-medium pl-7"
                       >
                         {fieldErrors.consent}
                       </p>
@@ -888,7 +920,7 @@ export const InquiryModal: React.FC<InquiryModalProps> = ({
                 {submitError && (
                   <div
                     role="alert"
-                    className="p-3.5 rounded-xl bg-red-50 dark:bg-red-950/50 border border-red-200 dark:border-red-800/60 text-red-700 dark:text-red-300 text-xs flex items-start gap-2.5"
+                    className="p-3.5 rounded-xl bg-red-50 dark:bg-red-950/50 border border-red-200 dark:border-red-800/60 text-red-700 dark:text-red-300 text-sm flex items-start gap-2.5"
                   >
                     <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
                     <span>{submitError}</span>
@@ -896,13 +928,13 @@ export const InquiryModal: React.FC<InquiryModalProps> = ({
                 )}
 
                 {/* Bottom Actions */}
-                <div className="pt-4 space-y-4 border-t border-brand-stone">
+                <div className="space-y-4">
                   <div className="flex items-center gap-3 w-full justify-end">
                     <button
                       type="button"
                       disabled={submitting}
                       onClick={onClose}
-                      className="px-4 py-2.5 text-xs font-semibold text-brand-muted hover:text-brand-ink cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                      className="min-h-12 px-4 text-sm font-semibold text-brand-muted hover:text-brand-ink cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
                     >
                       Cerrar
                     </button>
@@ -910,12 +942,12 @@ export const InquiryModal: React.FC<InquiryModalProps> = ({
                     <button
                       type="submit"
                       disabled={submitting}
-                      className="flex-1 sm:flex-initial sm:min-w-[195px] px-5 sm:px-7 py-3 text-xs font-semibold rounded-md bg-brand-ink text-white hover:bg-brand-ink/90 transition-all flex items-center justify-center gap-2 shadow-sm disabled:opacity-80 disabled:cursor-wait cursor-pointer"
+                      className="flex-1 sm:flex-initial sm:min-w-[195px] min-h-12 px-5 sm:px-7 text-sm font-semibold rounded-md bg-brand-ink text-white hover:bg-brand-ink/90 transition-all flex items-center justify-center gap-2 shadow-sm disabled:opacity-80 disabled:cursor-wait cursor-pointer"
                     >
                       {submitting ? (
                         <>
                           <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                          <span>Registrando solicitud...</span>
+                          <span>Registrando solicitud…</span>
                         </>
                       ) : (
                         <>
@@ -926,15 +958,19 @@ export const InquiryModal: React.FC<InquiryModalProps> = ({
                     </button>
                   </div>
 
+                  <p className="text-sm leading-relaxed text-brand-muted">
+                    Después de enviar, el equipo de GARAM se comunicará con usted para coordinar la visita preliminar.
+                  </p>
+
                   {/* Alternativa aparte y con menos peso: junto a Enviar se confundía con el envío */}
-                  <p className="text-center text-xs text-brand-muted">
+                  <p className="text-sm text-brand-muted">
                     ¿Prefiere no usar el formulario?{' '}
                     <a
                       href={whatsAppDirectUrl}
                       onClick={() => track('whatsapp_click', origin)}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1 font-semibold text-emerald-700 underline underline-offset-2 hover:text-emerald-800 dark:text-emerald-400 dark:hover:text-emerald-300"
+                      className="inline-flex min-h-11 items-center gap-1 font-semibold text-emerald-700 underline underline-offset-2 hover:text-emerald-800 dark:text-emerald-400 dark:hover:text-emerald-300"
                     >
                       <MessageCircle aria-hidden="true" className="w-3.5 h-3.5" />
                       Escríbanos por WhatsApp

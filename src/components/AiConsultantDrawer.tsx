@@ -1,5 +1,8 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { Sparkles, X, Send, Bot, User } from 'lucide-react';
+import { Sparkles, X, Send, Bot, User, MessageCircle } from 'lucide-react';
+import { buildWhatsAppUrl } from '../config';
+import { track } from '../utils/track';
+import { whatsAppMessage } from '../utils/whatsappMessage';
 import { useAccessibleDialog } from '../hooks/useAccessibleDialog';
 import { PROJECTS } from '../data/portfolioData';
 import { recentChatHistory } from '../shared/chatHistory';
@@ -14,7 +17,11 @@ interface ChatMessage {
   role: 'user' | 'assistant';
   text: string;
   time: string;
+  /** Pregunta sin responder: se ofrece llevarla a WhatsApp. */
+  unanswered?: string;
 }
+
+const UNAVAILABLE_TEXT = 'Ahora mismo no puedo responderle. Puede enviar esta misma pregunta a nuestro equipo por WhatsApp.';
 
 export const AiConsultantDrawer: React.FC<AiConsultantDrawerProps> = ({
   isOpen,
@@ -24,7 +31,7 @@ export const AiConsultantDrawer: React.FC<AiConsultantDrawerProps> = ({
   const [messages, setMessages] = useState<ChatMessage[]>([
     {
       role: 'assistant',
-      text: `Bienvenido a GARAM Constructores. Soy su Asesor Técnico y Arquitectónico. Puedo orientarle sobre nuestras ${PROJECTS.length} obras documentadas, normativas de urbanismo en Galipán y Altamira, especificaciones de concreto visto, acabados de lujo o metodología de gerencia de proyectos. ¿En qué obra o requerimiento técnico desea profundizar?`,
+      text: `Bienvenido a GARAM Constructores. Soy su Asesor Técnico y Arquitectónico. Puedo orientarle sobre nuestras ${PROJECTS.length} obras documentadas y nuestros servicios de promoción, gerencia y construcción. ¿Qué le gustaría saber?`,
       time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
     },
   ]);
@@ -94,8 +101,9 @@ export const AiConsultantDrawer: React.FC<AiConsultantDrawerProps> = ({
           ...newMessages,
           {
             role: 'assistant',
-            text: data.error || 'Disculpe, ocurrió un inconveniente. Por favor intente nuevamente.',
+            text: UNAVAILABLE_TEXT,
             time: assistantTime,
+            unanswered: query,
           },
         ]);
       }
@@ -105,8 +113,9 @@ export const AiConsultantDrawer: React.FC<AiConsultantDrawerProps> = ({
         ...newMessages,
         {
           role: 'assistant',
-          text: 'Servicio de consulta no disponible temporalmente. Puede solicitar una atención personalizada directamente con nuestra gerencia de proyectos.',
+          text: UNAVAILABLE_TEXT,
           time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+          unanswered: query,
         },
       ]);
     } finally {
@@ -185,6 +194,18 @@ export const AiConsultantDrawer: React.FC<AiConsultantDrawerProps> = ({
                 <div className="leading-relaxed whitespace-pre-line font-normal text-xs sm:text-[13px]">
                   {msg.text}
                 </div>
+                {msg.unanswered && (
+                  <a
+                    href={buildWhatsAppUrl(encodeURIComponent(whatsAppMessage({ question: msg.unanswered })))}
+                    onClick={() => track('whatsapp_click', 'asesor')}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="mt-2 inline-flex min-h-10 items-center gap-2 rounded-md bg-emerald-700 px-3 text-xs font-semibold text-white transition-colors hover:bg-emerald-800"
+                  >
+                    <MessageCircle aria-hidden="true" className="size-4 shrink-0" />
+                    Enviar mi pregunta por WhatsApp
+                  </a>
+                )}
                 <div
                   className={`text-xs text-right pt-1 ${
                     msg.role === 'user' ? 'opacity-75' : 'text-brand-muted'
@@ -224,8 +245,9 @@ export const AiConsultantDrawer: React.FC<AiConsultantDrawerProps> = ({
               <button
                 key={i}
                 type="button"
+                disabled={loading}
                 onClick={() => handleSendMessage(qp)}
-                className="px-3 py-1 bg-white hover:bg-brand-ink hover:text-white border border-brand-stone rounded-md text-xs text-brand-ink transition-all text-left cursor-pointer"
+                className="disabled:opacity-50 disabled:cursor-not-allowed px-3 py-1 bg-white hover:bg-brand-ink hover:text-white border border-brand-stone rounded-md text-xs text-brand-ink transition-all text-left cursor-pointer"
               >
                 {qp}
               </button>
@@ -244,6 +266,7 @@ export const AiConsultantDrawer: React.FC<AiConsultantDrawerProps> = ({
           >
             <input
               type="text"
+              maxLength={2000}
               value={inputMessage}
               onChange={(e) => setInputMessage(e.target.value)}
               aria-label="Consulta técnica sobre obras o materiales"
@@ -271,7 +294,7 @@ export const AiConsultantDrawer: React.FC<AiConsultantDrawerProps> = ({
               }}
               className="text-brand-copper font-semibold underline hover:opacity-80 cursor-pointer"
             >
-              Solicitar Cotización Humana
+              Hablar con una persona
             </button>
           </div>
         </div>

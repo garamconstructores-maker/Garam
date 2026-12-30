@@ -1,7 +1,7 @@
 import express from 'express';
 import crypto from 'node:crypto';
 import { GoogleGenAI } from '@google/genai';
-import { count, desc, gte, sql } from 'drizzle-orm';
+import { desc, gte, sql } from 'drizzle-orm';
 import { env, type RateLimit } from 'cloudflare:workers';
 import { db } from './db/index.js';
 import { funnelCounts, leadExportColumns, leads } from './db/schema.js';
@@ -103,18 +103,16 @@ const requireAdmin = (req: express.Request, res: express.Response, next: express
 
 // Health & Observability Check Endpoint for Cloud Run / Container Probes
 app.get('/api/health', async (_req, res) => {
-  const mem = process.memoryUsage();
   try {
-    const [{ count: leadsCount }] = await db.select({ count: count(leads.id) }).from(leads);
+    // Público: solo comprueba que la base responde. Nada de número de solicitudes ni memoria.
+    await db.select({ id: leads.id }).from(leads).limit(1);
     return res.json({
       status: 'healthy',
       timestamp: new Date().toISOString(),
-      uptimeSeconds: Math.floor(process.uptime()),
       service: 'GARAM Constructores API',
       version: '2026.1.0',
       geminiConfigured: Boolean(getSecret('GEMINI_API_KEY')),
       databaseConfigured: true,
-      metrics: { memoryRssMb: Math.round(mem.rss / (1024 * 1024)), memoryHeapUsedMb: Math.round(mem.heapUsed / (1024 * 1024)), persistedLeadsCount: leadsCount },
     });
   } catch {
     return res.status(503).json({ status: 'degraded', databaseConfigured: false });
