@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { ArrowUpRight, FileText, Pause, Play, X } from 'lucide-react';
 import { Project, ProjectMedia } from '../types/portfolio';
-import { responsiveSrcSet } from '../utils/responsiveImage';
+import { responsiveSrcSet, variantUrl } from '../utils/responsiveImage';
 import { isRenderMedia } from '../utils/mediaKind';
 import { resolveMediaUrl } from '../config';
 import { useAccessibleDialog } from '../hooks/useAccessibleDialog';
@@ -116,7 +116,7 @@ const StoryLayer: React.FC<StoryLayerProps> = ({
         <video
           ref={videoRef}
           src={resolveMediaUrl(media.videoUrl!)}
-          poster={media.url}
+          poster={variantUrl(media.url, 1280)}
           muted
           playsInline
           preload={active || upcoming ? 'auto' : 'none'}

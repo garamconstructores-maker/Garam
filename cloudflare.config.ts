@@ -1,6 +1,6 @@
 import { bindings, defineConfig, triggers } from "cf/config";
 
-export default defineConfig({
+export default defineConfig(({ mode }) => ({
   worker: {
     name: "garam-web",
     compatibilityDate: "2026-09-21",
@@ -16,7 +16,9 @@ export default defineConfig({
       },
     },
     assets: {
-      notFoundHandling: "single-page-application",
+      // Publicada, una dirección inexistente responde 404 con 404.html (scripts/prerender.mjs).
+      // En desarrollo no hay páginas prerenderizadas: todas salen de index.html.
+      notFoundHandling: mode === "production" ? "404-page" : "single-page-application",
       runWorkerFirst: ["/api/*"],
     },
     // Borrado diario de solicitudes antiguas (src/server/retention.ts), a las 06:17 UTC.
@@ -42,4 +44,4 @@ export default defineConfig({
       RL_EMBUDO: bindings.rateLimit({ namespace: "1004", simple: { limit: 30, period: 60 } }),
     },
   },
-});
+}));

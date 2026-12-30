@@ -321,7 +321,8 @@ export async function getCachedImageObjectUrl(url: string): Promise<string | nul
 }
 
 /**
- * Records a visited project and persists its full image set into IndexedDB for offline reading.
+ * Records a visited project for offline reading. Its photos are stored as they are displayed
+ * (see ResponsivePicture), never downloaded ahead: the full set of one project weighs several MB.
  */
 export async function cacheVisitedProject(project: Project): Promise<void> {
   const imageUrls = extractProjectImageUrls(project);
@@ -342,13 +343,6 @@ export async function cacheVisitedProject(project: Project): Promise<void> {
     const tx = db.transaction(PROJECT_STORE, 'readwrite');
     await runIdbRequest(tx.objectStore(PROJECT_STORE).put(record));
     notifySubscribers();
-
-    // Pre-cache all gallery & comparison assets in small batches while online
-    if (typeof navigator === 'undefined' || navigator.onLine !== false) {
-      for (const imageUrl of imageUrls) {
-        await cacheImageInIndexedDB(imageUrl);
-      }
-    }
   } catch {
     // Non-fatal persistence failure
   }

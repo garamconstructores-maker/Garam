@@ -164,6 +164,12 @@ main > [id],
   height: 100dvh;
   overflow: hidden;
 }
+/* Las escenas bajo la portada no retrasan el primer pintado (src/utils/deferredScenes.ts). */
+@media not print {
+  :is(.rec-works, .rec-3d, .rec-bays, .rec-closing) .rec-stage:not(.rec-stage--ready) {
+    content-visibility: auto;
+  }
+}
 .rec-cover {
   position: absolute;
   inset: 0;
@@ -217,6 +223,16 @@ main > [id],
 .rec-3d,
 .rec-closing {
   background-color: var(--rec-brand);
+}
+
+/* ---------- Página 404 ---------- */
+.rec-lost {
+  --focus-ring: currentColor;
+  background-color: var(--rec-night);
+  color: #fff;
+}
+.rec-lost-veil {
+  background: linear-gradient(to top, rgb(6 10 20 / 0.94), rgb(6 10 20 / 0.72) 48%, rgb(6 10 20 / 0.2) 78%, rgb(6 10 20 / 0.6));
 }
 
 /* ---------- Vuelo ---------- */

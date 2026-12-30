@@ -1,19 +1,27 @@
 import { createRoot, hydrateRoot } from 'react-dom/client';
 import App from './App.tsx';
-import { isPrivacyPath, projectIdFromPath } from './data/routes';
+import { PROJECTS } from './data/portfolioData';
+import { isHomePath, isPrivacyPath, projectIdFromPath } from './data/routes';
+import { NotFoundPage } from './pages/NotFoundPage';
 import { PrivacyPage } from './pages/PrivacyPage';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import './index.css';
 import { startCurtains } from './utils/curtain';
+import { releaseDeferredScenes } from './utils/deferredScenes';
 
 const container = document.getElementById('root')!;
+const { pathname } = window.location;
+const projectId = projectIdFromPath(pathname);
+const page = isPrivacyPath(pathname) ? (
+  <PrivacyPage />
+) : isHomePath(pathname) || PROJECTS.some((p) => p.id === projectId) ? (
+  <App initialProjectId={projectId} />
+) : (
+  <NotFoundPage />
+);
 const app = (
   <ErrorBoundary>
-    {isPrivacyPath(window.location.pathname) ? (
-      <PrivacyPage />
-    ) : (
-      <App initialProjectId={projectIdFromPath(window.location.pathname)} />
-    )}
+    {page}
   </ErrorBoundary>
 );
 
@@ -25,3 +33,4 @@ if (container.hasChildNodes()) {
 }
 
 startCurtains();
+releaseDeferredScenes();
