@@ -13,6 +13,8 @@ export interface WhatsAppContext {
   projectType?: string;
   location?: string;
   area?: string;
+  /** Pregunta que el asesor de la web no pudo responder. */
+  question?: string;
 }
 
 function opening({ origin = '', subject }: WhatsAppContext): string {
@@ -41,6 +43,9 @@ export function whatsAppMessage(context: WhatsAppContext): string {
   const greeting = name ? `Hola, soy ${name}.` : 'Hola.';
   if (context.reference) {
     return `${greeting} Acabo de enviar la solicitud ${context.reference} desde su web y quisiera darle seguimiento.`;
+  }
+  if (context.question?.trim()) {
+    return `${greeting} Les escribo desde su web con esta consulta: ${context.question.trim().slice(0, 500)}`;
   }
   const details = [
     context.projectType && `Tipo de proyecto: ${context.projectType}.`,

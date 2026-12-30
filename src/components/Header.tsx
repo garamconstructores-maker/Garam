@@ -241,7 +241,7 @@ export const Header: React.FC<HeaderProps> = ({
               onClick={onToggleTheme}
               aria-label={themeLabel}
               title={themeLabel}
-              className="garam-glass-button garam-glass-button--quiet garam-header-icon-button flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-[2px]"
+              className="garam-glass-button garam-glass-button--quiet garam-header-icon-button flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-[2px]"
             >
               {dark ? <Sun className="h-4 w-4" aria-hidden="true" /> : <Moon className="h-4 w-4" aria-hidden="true" />}
             </button>
@@ -251,7 +251,7 @@ export const Header: React.FC<HeaderProps> = ({
             ref={menuButtonRef}
             type="button"
             onClick={() => setMobileMenuOpen((open) => !open)}
-            className="garam-glass-button garam-glass-button--quiet flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-[2px] lg:hidden"
+            className="garam-glass-button garam-glass-button--quiet flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-[2px] lg:hidden"
             aria-label={mobileMenuOpen ? 'Cerrar menú' : 'Abrir menú'}
             aria-expanded={mobileMenuOpen}
             aria-controls="mobile-navigation"

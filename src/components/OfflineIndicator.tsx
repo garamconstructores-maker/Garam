@@ -100,7 +100,7 @@ export const OfflineIndicator: React.FC<OfflineIndicatorProps> = ({
 
   return (
     <div
-      className="fixed bottom-4 left-4 right-20 sm:right-auto sm:w-[376px] z-50 font-sans print:hidden"
+      className="fixed bottom-20 left-4 right-4 sm:right-auto sm:w-[376px] md:bottom-4 z-50 font-sans print:hidden"
       role="region"
       aria-label="Lectura sin conexión"
     >
@@ -114,18 +114,18 @@ export const OfflineIndicator: React.FC<OfflineIndicatorProps> = ({
             <div className="min-w-0">
               <h3 className="text-xs font-semibold tracking-wide text-[#f7f4ee] flex items-center gap-2">
                 <BookOpen className="w-3.5 h-3.5 text-[#f0be8a] shrink-0" />
-                <span>Biblioteca de lectura offline</span>
+                <span>Obras disponibles sin conexión</span>
               </h3>
               <p className="text-xs text-[#9eb0ce] mt-0.5 tabular-nums truncate">
                 {availableCount > 0
-                  ? `${availableCount} ${availableCount === 1 ? 'obra disponible' : 'obras disponibles'} · ${formatCacheSize(snapshot.totalBytes)} en IndexedDB`
-                  : 'Caché local IndexedDB'}
+                  ? `${availableCount} ${availableCount === 1 ? 'obra disponible' : 'obras disponibles'} · ${formatCacheSize(snapshot.totalBytes)} guardados`
+                  : 'Sin obras guardadas'}
               </p>
             </div>
             <button
               type="button"
               onClick={() => setIsExpanded(false)}
-              aria-label="Cerrar biblioteca offline"
+              aria-label="Cerrar obras disponibles sin conexión"
               className="p-1.5 rounded-lg text-[#9eb0ce] hover:text-[#f7f4ee] hover:bg-[#1a2b4a] transition-colors cursor-pointer shrink-0"
             >
               <X className="w-4 h-4" />
@@ -135,7 +135,7 @@ export const OfflineIndicator: React.FC<OfflineIndicatorProps> = ({
           <div className="max-h-[50vh] overflow-y-auto divide-y divide-[#24385c]/60">
             {combinedProjects.length === 0 ? (
               <div className="p-4 text-xs leading-relaxed text-[#9eb0ce]">
-                Aún no hay fotografías de obras guardadas en este dispositivo. Al navegar o abrir proyectos con conexión, sus imágenes se almacenarán automáticamente en IndexedDB para lectura offline.
+                Aún no hay fotografías de obras guardadas en este dispositivo. Al navegar o abrir proyectos con conexión, sus imágenes se guardarán en este dispositivo para verlas si se corta la conexión.
               </div>
             ) : (
               combinedProjects.map((entry) => {
@@ -180,7 +180,7 @@ export const OfflineIndicator: React.FC<OfflineIndicatorProps> = ({
 
           {snapshot.totalCachedImages > 0 && (
             <div className="px-4 py-2.5 border-t border-[#24385c] bg-[#101b30] flex items-center justify-between gap-2 text-xs text-[#9eb0ce]">
-              <span className="truncate">Lectura inmediata sin red activa</span>
+              <span className="truncate">Mantenga abierta esta página</span>
               <button
                 type="button"
                 disabled={isClearing}
@@ -188,7 +188,7 @@ export const OfflineIndicator: React.FC<OfflineIndicatorProps> = ({
                 className="inline-flex items-center gap-1 text-[#9eb0ce] hover:text-[#f0be8a] transition-colors cursor-pointer whitespace-nowrap shrink-0 disabled:opacity-50"
               >
                 <Trash2 className="w-3 h-3" />
-                <span>{isClearing ? 'Limpiando...' : 'Vaciar caché'}</span>
+                <span>{isClearing ? 'Limpiando...' : 'Borrar fotos guardadas'}</span>
               </button>
             </div>
           )}
@@ -205,14 +205,14 @@ export const OfflineIndicator: React.FC<OfflineIndicatorProps> = ({
           <WifiOff className="w-4 h-4 text-[#f0be8a] shrink-0" />
           <div className="min-w-0 leading-tight">
             <div className="font-semibold text-[#f7f4ee] truncate">
-              Lectura offline
+              Sin conexión
             </div>
             <div className="text-xs text-[#9eb0ce] truncate tabular-nums">
               {visitedCount > 0
                 ? `${visitedCount} ${visitedCount === 1 ? 'obra visitada' : 'obras visitadas'} · ${snapshot.totalCachedImages} fotos`
                 : availableCount > 0
-                  ? `${availableCount} ${availableCount === 1 ? 'portada lista' : 'portadas listas'} en IndexedDB`
-                  : 'Modo local desde IndexedDB'}
+                  ? `${availableCount} ${availableCount === 1 ? 'portada lista' : 'portadas listas'}`
+                  : 'Las fotos nuevas no se cargarán'}
             </div>
           </div>
         </div>

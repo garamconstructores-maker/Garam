@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { ArrowUpRight, Play, Plus } from 'lucide-react';
 import { Project } from '../types/portfolio';
 import { ResponsivePicture } from './ResponsivePicture';
+import { isRenderUrl } from '../utils/mediaKind';
 
 export interface ProjectsIndexViewProps {
   /** Obras ya filtradas por el catálogo. */
@@ -9,6 +10,10 @@ export interface ProjectsIndexViewProps {
   onSelectProject: (project: Project) => void;
   onPrefetchProject?: () => void;
 }
+
+const RenderTag = () => (
+  <span className="absolute right-3 top-3 z-10 rounded bg-white px-2.5 py-1 text-xs font-semibold text-[#0d1527]">Render</span>
+);
 
 const hasVideo = (p: Project) => p.gallery.some((m) => m.type === 'video');
 
@@ -62,6 +67,7 @@ const LaminaPhoto: React.FC<{ project: Project }> = ({ project }) => {
             l.loaded ? 'opacity-100' : 'opacity-0'
           }`}
         >
+          {isRenderUrl(l.project.heroImage) && <RenderTag />}
           <ResponsivePicture
             src={l.project.heroImage}
             alt={l.project.title}
@@ -223,7 +229,8 @@ export const ProjectsIndexView: React.FC<ProjectsIndexViewProps> = ({
                 {!isDesktop && (
                   <div id={panelId} hidden={!isOpen} className="pb-6">
                     {isOpen && (
-                      <div className="aspect-[4/3] overflow-hidden rounded-[2px] border border-brand-stone bg-brand-surface">
+                      <div className="relative aspect-[4/3] overflow-hidden rounded-[2px] border border-brand-stone bg-brand-surface">
+                        {isRenderUrl(p.heroImage) && <RenderTag />}
                         <ResponsivePicture
                           src={p.heroImage}
                           alt={p.title}
@@ -241,7 +248,7 @@ export const ProjectsIndexView: React.FC<ProjectsIndexViewProps> = ({
                     <button
                       type="button"
                       onClick={() => onSelectProject(p)}
-                      className="mt-4 inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-full border border-brand-copper px-4 text-xs font-semibold text-brand-copper transition-colors hover:bg-brand-copper hover:text-brand-paper motion-reduce:transition-none"
+                      className="mt-4 inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full border border-brand-copper px-4 text-xs font-semibold text-brand-copper transition-colors hover:bg-brand-copper hover:text-brand-paper motion-reduce:transition-none"
                     >
                       Ver recorrido<span className="sr-only"> de {p.title}</span>
                       <ArrowUpRight aria-hidden="true" className="size-3.5" />
@@ -292,7 +299,7 @@ export const ProjectsIndexView: React.FC<ProjectsIndexViewProps> = ({
           onClick={() => onSelectProject(active)}
           onMouseEnter={() => onPrefetchProject?.()}
           onFocus={() => onPrefetchProject?.()}
-          className="mt-5 inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-full border border-brand-copper px-4 text-xs font-semibold text-brand-copper transition-colors hover:bg-brand-copper hover:text-brand-paper motion-reduce:transition-none"
+          className="mt-5 inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full border border-brand-copper px-4 text-xs font-semibold text-brand-copper transition-colors hover:bg-brand-copper hover:text-brand-paper motion-reduce:transition-none"
         >
           Ver recorrido<span className="sr-only"> de {active.title}</span>
           <ArrowUpRight aria-hidden="true" className="size-3.5" />

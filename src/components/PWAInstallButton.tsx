@@ -66,7 +66,7 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({
             <div className="flex items-start justify-between gap-4 border-b border-brand-stone pb-4">
               <div>
                 <div className="text-xs font-semibold uppercase tracking-widest text-brand-copper">
-                  MODO DOSSIER OFFLINE
+                  ACCESO DIRECTO
                 </div>
                 <h3 id="pwa-install-guide-title" className="font-editorial text-2xl sm:text-3xl font-normal text-brand-ink mt-1">
                   Instalar en iPhone / iPad
@@ -83,7 +83,7 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({
             </div>
 
             <p className="text-xs sm:text-sm text-brand-muted leading-relaxed">
-              Guarda el portafolio de <strong>GARAM Constructores</strong> en tu pantalla de inicio para consultar las obras a pantalla completa e incluso sin conexión.
+              Guarda el portafolio de <strong>GARAM Constructores</strong> en tu pantalla de inicio para consultar las obras a pantalla completa. Necesita conexión para abrirse.
             </p>
 
             <div className="space-y-3 bg-white p-4 rounded-lg border border-brand-stone text-xs text-brand-ink">

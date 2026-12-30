@@ -23,16 +23,15 @@ after(async () => {
 
 describe('GARAM Constructores - API & Security Hardening Tests', () => {
 
-  test('GET /api/health should return status healthy and server metrics', async () => {
+  test('GET /api/health responde sin publicar datos internos', async () => {
     const res = await fetch(`${BASE_URL}/api/health`);
     assert.equal(res.status, 200);
 
     const data = await res.json();
     assert.equal(data.status, 'healthy');
     assert.equal(data.service, 'GARAM Constructores API');
-    assert.ok(typeof data.uptimeSeconds === 'number');
-    assert.ok(typeof data.metrics?.memoryRssMb === 'number');
-    assert.ok(typeof data.metrics?.persistedLeadsCount === 'number');
+    assert.equal(data.metrics, undefined);
+    assert.doesNotMatch(JSON.stringify(data), /leads|memory/i);
   });
 
   test('HTTP Response Headers must contain security headers', async () => {

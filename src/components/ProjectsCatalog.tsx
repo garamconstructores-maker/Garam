@@ -1,7 +1,7 @@
 import React, { useMemo, useRef, useState } from 'react';
 import { Play, Search, X } from 'lucide-react';
 import { PROJECTS } from '../data/portfolioData';
-import { getZoneLabel } from '../data/projectZones';
+import { matchesProject } from '../utils/projectSearch';
 import { Project } from '../types/portfolio';
 import { ProjectsIndexView } from './ProjectsIndexView';
 import { ProjectsShowcaseView } from './ProjectsShowcaseView';
@@ -44,14 +44,10 @@ export const ProjectsCatalog: React.FC<ProjectsCatalogProps> = ({
   const allCategoryRef = useRef<HTMLButtonElement>(null);
 
   const filtered = useMemo(() => {
-    const q = query.trim().toLocaleLowerCase('es');
     return PROJECTS.filter((p) => {
       if (category !== 'Todos' && p.category !== category) return false;
       if (onlyWithVideo && !hasVideo(p)) return false;
-      if (!q) return true;
-      return [p.title, p.location, p.slogan, getZoneLabel(p)].some((t) =>
-        t.toLocaleLowerCase('es').includes(q)
-      );
+      return matchesProject(p, query);
     });
   }, [category, onlyWithVideo, query]);
 
@@ -88,7 +84,7 @@ export const ProjectsCatalog: React.FC<ProjectsCatalogProps> = ({
               id="obras-titulo"
               className="max-w-4xl font-editorial text-4xl font-normal leading-[1.05] tracking-tight text-brand-ink text-balance sm:text-6xl"
             >
-              Obras en <em className="italic text-brand-copper">Caracas.</em>
+              Obras en Caracas <em className="italic text-brand-copper">y Galipán.</em>
             </h2>
         </div>
 
@@ -104,7 +100,7 @@ export const ProjectsCatalog: React.FC<ProjectsCatalogProps> = ({
                   type="button"
                   aria-pressed={active}
                   onClick={() => selectCategory(cat)}
-                  className={`inline-flex min-h-9 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full border px-3.5 text-xs font-semibold transition-colors duration-150 motion-reduce:transition-none ${
+                  className={`inline-flex min-h-11 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full border px-3.5 text-xs font-semibold transition-colors duration-150 motion-reduce:transition-none ${
                     active
                       ? 'border-brand-ink bg-brand-ink text-brand-paper'
                       : 'border-brand-stone text-brand-muted hover:border-brand-ink/40 hover:text-brand-ink'
@@ -114,12 +110,12 @@ export const ProjectsCatalog: React.FC<ProjectsCatalogProps> = ({
                 </button>
               );
             })}
-            <span aria-hidden="true" className="mx-1 h-5 w-px bg-brand-stone" />
+            <span aria-hidden="true" className="mx-1 hidden h-5 w-px bg-brand-stone sm:block" />
             <button
               type="button"
               aria-pressed={onlyWithVideo}
               onClick={() => setOnlyWithVideo((v) => !v)}
-              className={`inline-flex min-h-9 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full border px-3.5 text-xs font-semibold transition-colors duration-150 motion-reduce:transition-none ${
+              className={`inline-flex min-h-11 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full border px-3.5 text-xs font-semibold transition-colors duration-150 motion-reduce:transition-none ${
                 onlyWithVideo
                   ? 'border-brand-copper bg-brand-copper text-brand-paper'
                   : 'border-brand-copper/50 text-brand-copper hover:border-brand-copper'
@@ -139,18 +135,18 @@ export const ProjectsCatalog: React.FC<ProjectsCatalogProps> = ({
               <input
                 ref={searchRef}
                 type="search"
-                aria-label="Buscar obras por nombre o ubicación"
+                aria-label="Buscar obras por nombre, ubicación o tipo"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder="Buscar obra o ubicación"
-                className="min-h-10 w-full rounded-[2px] border border-brand-muted bg-brand-surface py-2 pl-9 pr-9 text-sm text-brand-ink placeholder:text-brand-muted focus:border-brand-ink focus:ring-1 focus:ring-brand-ink [&::-webkit-search-cancel-button]:hidden"
+                className="min-h-11 w-full rounded-[2px] border border-brand-muted bg-brand-surface py-2 pl-9 pr-11 text-base sm:text-sm text-brand-ink placeholder:text-brand-muted focus:border-brand-ink focus:ring-1 focus:ring-brand-ink [&::-webkit-search-cancel-button]:hidden"
               />
               {query && (
                 <button
                   type="button"
                   onClick={clearSearch}
                   aria-label="Limpiar búsqueda"
-                  className="absolute right-1 top-1/2 inline-flex size-8 -translate-y-1/2 cursor-pointer items-center justify-center text-brand-muted hover:text-brand-ink"
+                  className="absolute right-0 top-1/2 inline-flex size-11 -translate-y-1/2 cursor-pointer items-center justify-center text-brand-muted hover:text-brand-ink"
                 >
                   <X aria-hidden="true" className="size-3.5" />
                 </button>
@@ -170,7 +166,7 @@ export const ProjectsCatalog: React.FC<ProjectsCatalogProps> = ({
                     type="button"
                     aria-pressed={active}
                     onClick={() => setView(v.id)}
-                    className={`inline-flex min-h-10 cursor-pointer items-center px-4 font-mono text-xs uppercase tracking-[0.18em] transition-colors duration-150 motion-reduce:transition-none ${
+                    className={`inline-flex min-h-11 cursor-pointer items-center px-4 font-mono text-xs uppercase tracking-[0.18em] transition-colors duration-150 motion-reduce:transition-none ${
                       i > 0 ? 'border-l border-brand-stone' : ''
                     } ${active ? 'bg-brand-ink text-brand-paper' : 'text-brand-muted hover:text-brand-ink'}`}
                   >
@@ -191,7 +187,7 @@ export const ProjectsCatalog: React.FC<ProjectsCatalogProps> = ({
             <button
               type="button"
               onClick={resetFilters}
-              className="inline-flex min-h-8 cursor-pointer items-center text-xs font-semibold text-brand-copper underline-offset-4 hover:underline"
+              className="inline-flex min-h-11 cursor-pointer items-center text-xs font-semibold text-brand-copper underline-offset-4 hover:underline"
             >
               Limpiar filtros
             </button>
@@ -204,7 +200,7 @@ export const ProjectsCatalog: React.FC<ProjectsCatalogProps> = ({
             <button
               type="button"
               onClick={resetFilters}
-              className="inline-flex min-h-10 cursor-pointer items-center rounded-full border border-brand-copper px-4 text-xs font-semibold text-brand-copper transition-colors hover:bg-brand-copper hover:text-brand-paper motion-reduce:transition-none"
+              className="inline-flex min-h-11 cursor-pointer items-center rounded-full border border-brand-copper px-4 text-xs font-semibold text-brand-copper transition-colors hover:bg-brand-copper hover:text-brand-paper motion-reduce:transition-none"
             >
               Ver todas las obras
             </button>

@@ -11,6 +11,7 @@ const sentenceCase = (text: string) => {
   return lower.charAt(0).toLocaleUpperCase('es') + lower.slice(1);
 };
 import { responsiveSrcSet } from '../utils/responsiveImage';
+import { isRenderUrl } from '../utils/mediaKind';
 
 interface DisciplinesDeckProps {
   onSelectServiceForInquiry: (serviceTitle: string) => void;
@@ -246,7 +247,8 @@ export const DisciplinesDeck: React.FC<DisciplinesDeckProps> = ({ onSelectServic
                 <img
                   src={media.image}
                   srcSet={responsiveSrcSet(media.image)}
-                  sizes="(min-width: 1024px) 32vw, (min-width: 640px) 46vw, 84vw"
+                  // Tarjeta 4:5 con foto apaisada recortada: la foto se pinta ~1,9 veces más ancha que la tarjeta.
+                  sizes="(min-width: 1280px) 760px, (min-width: 1024px) 60vw, (min-width: 640px) 88vw, 158vw"
                   alt=""
                   loading="lazy"
                   decoding="async"
@@ -265,7 +267,7 @@ export const DisciplinesDeck: React.FC<DisciplinesDeckProps> = ({ onSelectServic
 
               {media && (
                 <span className="liquid-glass liquid-glass--panel absolute left-4 top-4 rounded-full px-3 py-1 text-xs font-medium text-white">
-                  Obra: {media.obra}
+                  {isRenderUrl(media.image) ? 'Render' : 'Obra'}: {media.obra}
                 </span>
               )}
 
@@ -321,9 +323,9 @@ export const DisciplinesDeck: React.FC<DisciplinesDeckProps> = ({ onSelectServic
                     <button
                       type="button"
                       onClick={() => onSelectServiceForInquiry(service.title)}
-                      className="liquid-glass liquid-glass--copper mt-4 inline-flex min-h-10 items-center gap-2 rounded-full px-4 text-xs font-semibold text-white cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand-band-accent)]"
+                      className="liquid-glass liquid-glass--copper mt-4 inline-flex min-h-11 items-center gap-2 rounded-full px-4 text-xs font-semibold text-white cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand-band-accent)]"
                     >
-                      Consultar esta disciplina
+                      Solicitar estudio de factibilidad
                       <ArrowUpRight aria-hidden="true" className="size-3.5" />
                     </button>
                   </div>

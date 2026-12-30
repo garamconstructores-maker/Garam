@@ -585,7 +585,7 @@ const BASE_PROJECTS: Project[] = [
         url: '/obras/fendi/fendi-01-fachada-aerea.webp',
         beforeUrl: '/obras/fendi/fendi-antes-obra.webp',
         afterUrl: '/obras/fendi/fendi-01-fachada-aerea.webp',
-        caption: 'FENDI · Comparativa Antes y Después: estructura en obra gris frente a fachada terminada en La Castellana',
+        caption: 'FENDI · Comparativa Antes y Después: demolición y estructura expuesta frente a fachada terminada en La Castellana',
       },
       {
         type: 'obra',

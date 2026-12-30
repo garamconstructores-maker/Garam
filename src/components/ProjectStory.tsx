@@ -1,13 +1,14 @@
 import React, { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { Pause, Play, X } from 'lucide-react';
+import { ArrowUpRight, FileText, Pause, Play, X } from 'lucide-react';
 import { Project, ProjectMedia } from '../types/portfolio';
 import { responsiveSrcSet } from '../utils/responsiveImage';
+import { isRenderMedia } from '../utils/mediaKind';
 import { resolveMediaUrl } from '../config';
 import { useAccessibleDialog } from '../hooks/useAccessibleDialog';
 import { useReducedMotion } from '../hooks/useReducedMotion';
 
 /**
- * Recorrido "story scroll" de una obra: solo imágenes y video, sin textos encima.
+ * Recorrido "story scroll" de una obra: imágenes y video a pantalla completa, con el nombre de la obra al pie.
  * Cada deslizamiento lleva al siguiente paso a pantalla completa con un fundido.
  * Los pasos se agrupan por capítulos (etapa de la obra o tipo de medio).
  * Los clips se reproducen al entrar (silenciados, en línea), se precarga el siguiente
@@ -18,6 +19,9 @@ import { useReducedMotion } from '../hooks/useReducedMotion';
 interface ProjectStoryProps {
   project: Project;
   onClose: () => void;
+  /** Cierra solo el recorrido y deja a la vista la ficha de la obra. */
+  onViewDetails: () => void;
+  onRequestSimilar?: () => void;
 }
 
 /** idle: el clip no ha arrancado (movimiento reducido o autoplay bloqueado). */
@@ -48,6 +52,8 @@ const pad = (n: number) => String(n).padStart(2, '0');
 const FOCUS_RING =
   // '!' gana a la regla global de :focus-visible (fuera de capa) y evita el contorno cobre doble.
   'focus-visible:outline-none! focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-black';
+
+const ACTION_CLASS = `pointer-events-auto inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-[2px] bg-black/55 px-3 text-xs font-semibold text-white transition-colors hover:bg-white hover:text-black ${FOCUS_RING}`;
 
 interface StoryLayerProps {
   media: ProjectMedia;
@@ -142,7 +148,7 @@ const StoryLayer: React.FC<StoryLayerProps> = ({
   );
 };
 
-export const ProjectStory: React.FC<ProjectStoryProps> = ({ project, onClose }) => {
+export const ProjectStory: React.FC<ProjectStoryProps> = ({ project, onClose, onViewDetails, onRequestSimilar }) => {
   const rootRef = useRef<HTMLDivElement | null>(null);
   const scrollRef = useRef<HTMLDivElement | null>(null);
   const progressRef = useRef<HTMLDivElement | null>(null);
@@ -235,10 +241,10 @@ export const ProjectStory: React.FC<ProjectStoryProps> = ({ project, onClose }) 
     if (!step) return;
     const id = window.setTimeout(() => {
       const caption = step.media.caption?.trim();
-      setAnnouncement(`Paso ${active + 1} de ${total}, ${step.chapter}${caption ? `: ${caption}` : ''}`);
+      setAnnouncement(`Paso ${active + 1} de ${total}, ${isRenderMedia(project, step.media) ? 'render, ' : ''}${step.chapter}${caption ? `: ${caption}` : ''}`);
     }, 450);
     return () => window.clearTimeout(id);
-  }, [active, steps, total]);
+  }, [active, project, steps, total]);
 
   useEffect(() => () => window.clearTimeout(pendingTimerRef.current), []);
 
@@ -389,11 +395,17 @@ export const ProjectStory: React.FC<ProjectStoryProps> = ({ project, onClose }) 
       {/* Degradado inferior para el contraste de los controles */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 bottom-0 h-40 bg-gradient-to-t from-black/85 via-black/50 to-transparent"
+        className="pointer-events-none absolute inset-x-0 bottom-0 h-72 bg-gradient-to-t from-black/85 via-black/55 to-transparent"
       />
 
       {/* Barra de controles inferior */}
       <div className="pointer-events-none absolute inset-x-0 bottom-0 px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-6 sm:pb-5">
+        <div className="mb-2 text-white sm:mb-0">
+          <h2 className="font-editorial text-3xl font-normal leading-none text-balance sm:text-5xl">{project.title}</h2>
+          <p className="mt-2 text-sm text-white/90">
+            {project.location} · {project.status}
+          </p>
+        </div>
         <nav
           aria-label="Pasos del recorrido"
           className="mx-auto flex max-w-3xl flex-wrap items-center justify-center gap-x-3 gap-y-1"
@@ -438,25 +450,38 @@ export const ProjectStory: React.FC<ProjectStoryProps> = ({ project, onClose }) 
           ))}
         </nav>
 
-        <div className="mt-1 flex min-h-11 items-center justify-between gap-3">
+        <div className="mt-1 flex min-h-11 flex-wrap items-center justify-between gap-x-3 gap-y-1">
           <p className="font-mono text-xs leading-none tracking-[0.06em] text-white">
+            {isRenderMedia(project, current.media) && 'Render · '}
             {current.chapter} · {pad(active + 1)} / {pad(total)}
           </p>
-          {hasVideo && (
-            <button
-              type="button"
-              onClick={togglePlay}
-              aria-label={playLabel}
-              title={playLabel}
-              className={`pointer-events-auto inline-flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-[2px] bg-black/55 text-white transition-colors hover:bg-white hover:text-black ${FOCUS_RING}`}
-            >
-              {playing ? (
-                <Pause className="size-4" aria-hidden="true" />
-              ) : (
-                <Play className="size-4" aria-hidden="true" />
-              )}
+          <div className="ml-auto flex items-center gap-2">
+            <button type="button" onClick={onViewDetails} className={ACTION_CLASS}>
+              <FileText className="size-4 shrink-0" aria-hidden="true" />
+              Ver ficha
             </button>
-          )}
+            {onRequestSimilar && (
+              <button type="button" onClick={onRequestSimilar} className={ACTION_CLASS}>
+                Solicitar estudio
+                <ArrowUpRight className="size-4 shrink-0" aria-hidden="true" />
+              </button>
+            )}
+            {hasVideo && (
+              <button
+                type="button"
+                onClick={togglePlay}
+                aria-label={playLabel}
+                title={playLabel}
+                className={`pointer-events-auto inline-flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-[2px] bg-black/55 text-white transition-colors hover:bg-white hover:text-black ${FOCUS_RING}`}
+              >
+                {playing ? (
+                  <Pause className="size-4" aria-hidden="true" />
+                ) : (
+                  <Play className="size-4" aria-hidden="true" />
+                )}
+              </button>
+            )}
+          </div>
         </div>
       </div>
     </div>
