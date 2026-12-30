@@ -14,6 +14,40 @@
         } catch (e) {}
       })();
     </script>
+    <script>
+      // Si falta un programa de la página (puede pasar unos segundos al publicar una versión nueva), espera
+      // a que esté disponible y recarga una sola vez. Sin conexión no recarga.
+      (function () {
+        var attempts = 0;
+        var waiting = false;
+        function retry() {
+          waiting = false;
+          if (++attempts < 5) recover();
+        }
+        function recover() {
+          if (waiting) return;
+          waiting = true;
+          setTimeout(function () {
+            var links = document.querySelectorAll('script[src^="/assets/"], link[rel="modulepreload"]');
+            Promise.all(Array.prototype.map.call(links, function (el) {
+              // 'reload' sustituye también una respuesta 404 que el navegador tuviera guardada.
+              return fetch(el.src || el.href, { cache: 'reload' }).then(function (r) { return r.ok; });
+            })).then(function (found) {
+              if (found.indexOf(false) >= 0 && attempts < 4) return retry();
+              try {
+                if (Date.now() - Number(sessionStorage.getItem('garam-recarga')) < 300000) return;
+                sessionStorage.setItem('garam-recarga', String(Date.now()));
+              } catch (e) { return; }
+              location.reload();
+            }, retry);
+          }, 1000 * Math.pow(2, attempts));
+        }
+        window.addEventListener('error', function (event) {
+          var el = event.target;
+          if (el && el.tagName === 'SCRIPT' && el.src.indexOf(location.origin + '/assets/') === 0) recover();
+        }, true);
+      })();
+    </script>
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />

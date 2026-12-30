@@ -61,7 +61,8 @@ Las claves van en `.dev.vars` (local) o en los secretos del Worker (producción)
 |---|---|
 | `npm run dev` | Servidor de desarrollo de Cloudflare (`cf dev`): Vite y el Worker de la API |
 | `npm run build` | Verifica tipos, genera el build para Cloudflare en `.cloudflare/output/` y prerenderiza el HTML |
-| `npm run deploy` | Ejecuta `npm run build` y despliega ese build (`cf deploy --prebuilt`) |
+| `npm run conservar` | Añade al build los archivos de las versiones publicadas antes (ver [Despliegue](#despliegue)) |
+| `npm run deploy` | Ejecuta `npm run build` y `npm run conservar`, y despliega ese build (`cf deploy --prebuilt`) |
 | `npm run db:migrate:local` | Aplica las migraciones de `migrations/` a la base D1 local |
 | `npm run db:migrate` | Aplica las migraciones a la base D1 de producción |
 | `npm run lint` | Verifica tipos con `tsc --noEmit` |
@@ -180,6 +181,7 @@ Los originales y los videos comprimidos no se suben a git. Los videos se sirven 
 ## Despliegue
 
 - El sitio y la API se despliegan como un Worker de Cloudflare con `npm run deploy`. Las claves de producción se cargan como secretos del Worker. Detalles en [docs/decisiones/0001-api-en-cloudflare-workers.md](docs/decisiones/0001-api-en-cloudflare-workers.md) y [docs/decisiones/0002-prospectos-en-d1.md](docs/decisiones/0002-prospectos-en-d1.md).
+- **Cambio de versión:** `npm run conservar` descarga de la web publicada los archivos con hash de las versiones anteriores (lista en `/versiones.json`: la última siempre y el resto 30 días) para que una página ya abierta los siga encontrando. No despliegues sin ese paso. Además, un archivo inexistente responde 404 sin caché (`src/worker.ts`), y si a la página le falta un programa, espera y se recarga una vez (`index.html`).
 - **Visitas:** Cloudflare Web Analytics se añade solo al servir la página (instalación automática de la zona). No pongas también su script en `index.html`: con los dos, no se cuenta la visita.
 - La imagen para redes sociales es `public/og-image.jpg` (1200 × 630 px).
 
