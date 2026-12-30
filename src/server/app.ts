@@ -101,7 +101,7 @@ const requireAdmin = (req: express.Request, res: express.Response, next: express
   next();
 };
 
-// Health & Observability Check Endpoint for Cloud Run / Container Probes
+// Estado del servicio, para comprobar que la API y la base responden
 app.get('/api/health', async (_req, res) => {
   try {
     // Público: solo comprueba que la base responde. Nada de número de solicitudes ni memoria.
@@ -139,7 +139,7 @@ app.get('/api/leads/export', adminLimiter, requireAdmin, async (req, res) => {
 });
 
 // API Endpoints
-app.get('/api/portfolio/data', (req, res) => {
+app.get('/api/portfolio/data', (_req, res) => {
   res.json({
     companyInfo: COMPANY_INFO,
     valuePillars: VALUE_PILLARS,

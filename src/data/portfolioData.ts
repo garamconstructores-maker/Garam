@@ -1,5 +1,5 @@
 import { CONTACT_PHONE } from '../config';
-import { Project, ProjectMedia, ServiceItem, ValuePillar, SlideData } from '../types/portfolio';
+import { Project, ServiceItem, ValuePillar, SlideData } from '../types/portfolio';
 
 export const COMPANY_INFO = {
   name: 'GARAM CONSTRUCTORES',

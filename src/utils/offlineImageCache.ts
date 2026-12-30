@@ -1,6 +1,6 @@
 import { Project } from '../types/portfolio';
 import { PROJECTS } from '../data/portfolioData';
-import { resolvePreferredCatalogUrl } from './imagePreload';
+import { resolvePreferredCatalogUrl } from './responsiveImage';
 
 const DB_NAME = 'garam-offline-reading';
 const DB_VERSION = 1;
