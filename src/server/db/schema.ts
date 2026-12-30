@@ -32,7 +32,6 @@ export const funnelCounts = sqliteTable(
 );
 
 export type Lead = typeof leads.$inferSelect;
-export type NewLead = typeof leads.$inferInsert;
 
 export const leadExportColumns = [
   'referenceId',
@@ -48,4 +47,3 @@ export const leadExportColumns = [
   'origin',
 ] as const;
 
-export type LeadExportColumn = (typeof leadExportColumns)[number];

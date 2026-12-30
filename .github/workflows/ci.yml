@@ -1,5 +1,5 @@
 # Integración continua: cada PR y cada push a main pasan por tipos, build,
-# pruebas de API y auditoría de dependencias de producción antes de mergear.
+# pruebas y auditoría de dependencias de producción antes de mergear.
 name: CI
 
 on:
@@ -38,11 +38,11 @@ jobs:
       - name: Build
         run: npm run build
 
-      # Las pruebas levantan su propio cf dev con una base D1 temporal; no usan secretos.
-      - name: Pruebas de API
+      # Las de la API levantan su propio cf dev con una base D1 temporal; no usan secretos.
+      - name: Pruebas
         run: npm test
 
-      # Solo producción: picomatch (dependencia de build de Vite) no tiene corrección
-      # publicada todavía. Ver la sección Dependencias del README.
+      # Solo producción: un aviso en una herramienta de desarrollo no debe frenar un cambio urgente.
+      # Ver la sección Dependencias del README.
       - name: Auditoría de dependencias de producción
         run: npm audit --omit=dev --audit-level=high

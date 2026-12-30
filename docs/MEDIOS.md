@@ -50,7 +50,7 @@ Este documento explica cómo agregar fotos y videos a la web sin editar código.
 
 ## Videos y el tamaño del repositorio
 
-Los videos comprimidos pesan decenas de megabytes y no deben ir a git. Antes de publicar un video hay que decidir dónde se aloja (por ejemplo, Cloudinary). Mientras tanto, el video se queda en `public/obras/<id>/video/` sin versionar.
+Los videos comprimidos pesan decenas de megabytes y no van a git. Se sirven desde el bucket R2 `garam-media` (`media.garamconstructores.com`), con la misma ruta que tendrían en `public/`. Al reemplazar un video, súbelo a una carpeta de versión nueva (`/v2`) y cambia `VITE_MEDIA_BASE_URL` en `.env.production`. No los dejes en `public/`: se publicarían duplicados, y el build lo avisa.
 
 ## Plan de presentación de la web
 

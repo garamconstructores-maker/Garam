@@ -99,6 +99,4 @@ export const chatSchema = z.object({
     .default([]),
 });
 
-export type LeadPayload = z.infer<typeof leadSchema>;
-export type ChatPayload = z.infer<typeof chatSchema>;
 export type FunnelEvent = (typeof FUNNEL_EVENTS)[number];

@@ -1,4 +1,4 @@
-import React, { Suspense, lazy, useState, useEffect, useCallback } from 'react';
+import { Suspense, lazy, useState, useEffect, useCallback } from 'react';
 import { Header } from './components/Header';
 import { FlightHero } from './components/recorrido/FlightHero';
 import { FeaturedWorks } from './components/recorrido/FeaturedWorks';
