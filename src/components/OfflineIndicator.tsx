@@ -108,12 +108,12 @@ export const OfflineIndicator: React.FC<OfflineIndicatorProps> = ({
       {isExpanded && (
         <div
           id="offline-reading-library"
-          className="mb-2.5 rounded-xl bg-[#0d1527]/96 backdrop-blur-xl border border-[#24385c] text-[#f7f4ee] shadow-2xl overflow-hidden animate-fade-in"
+          className="mb-2.5 rounded-xl bg-[#0a101e]/96 backdrop-blur-xl border border-[#24385c] text-[#f3f6fb] shadow-2xl overflow-hidden animate-fade-in"
         >
           <div className="px-4 py-3 border-b border-[#24385c] flex items-center justify-between gap-3 bg-[#101b30]">
             <div className="min-w-0">
-              <h3 className="text-xs font-semibold tracking-wide text-[#f7f4ee] flex items-center gap-2">
-                <BookOpen className="w-3.5 h-3.5 text-[#f0be8a] shrink-0" />
+              <h3 className="text-xs font-semibold tracking-wide text-[#f3f6fb] flex items-center gap-2">
+                <BookOpen className="w-3.5 h-3.5 text-[#ffb52e] shrink-0" />
                 <span>Obras disponibles sin conexión</span>
               </h3>
               <p className="text-xs text-[#9eb0ce] mt-0.5 tabular-nums truncate">
@@ -126,7 +126,7 @@ export const OfflineIndicator: React.FC<OfflineIndicatorProps> = ({
               type="button"
               onClick={() => setIsExpanded(false)}
               aria-label="Cerrar obras disponibles sin conexión"
-              className="p-1.5 rounded-lg text-[#9eb0ce] hover:text-[#f7f4ee] hover:bg-[#1a2b4a] transition-colors cursor-pointer shrink-0"
+              className="p-1.5 rounded-lg text-[#9eb0ce] hover:text-[#f3f6fb] hover:bg-[#1a2b4a] transition-colors cursor-pointer shrink-0"
             >
               <X className="w-4 h-4" />
             </button>
@@ -145,7 +145,7 @@ export const OfflineIndicator: React.FC<OfflineIndicatorProps> = ({
                     key={project.id}
                     type="button"
                     onClick={() => handleOpenProject(project)}
-                    className="w-full px-4 py-3 flex items-center gap-3 text-left bg-[#0d1527]/40 hover:bg-[#1a2b4a]/80 transition-colors cursor-pointer group"
+                    className="w-full px-4 py-3 flex items-center gap-3 text-left bg-[#0a101e]/40 hover:bg-[#1a2b4a]/80 transition-colors cursor-pointer group"
                   >
                     <div className="w-16 h-11 rounded-md overflow-hidden bg-[#132038] border border-[#24385c] shrink-0">
                       <ResponsivePicture
@@ -159,7 +159,7 @@ export const OfflineIndicator: React.FC<OfflineIndicatorProps> = ({
                     </div>
 
                     <div className="min-w-0 flex-1">
-                      <div className="font-editorial editorial-title-list text-[17px] text-[#f7f4ee] group-hover:text-[#f0be8a] transition-colors truncate">
+                      <div className="font-editorial editorial-title-list text-[17px] text-[#f3f6fb] group-hover:text-[#ffb52e] transition-colors truncate">
                         {project.title}
                       </div>
                       <div className="text-xs text-[#9eb0ce] flex items-center gap-1.5 truncate tabular-nums">
@@ -171,7 +171,7 @@ export const OfflineIndicator: React.FC<OfflineIndicatorProps> = ({
                       </div>
                     </div>
 
-                    <ArrowUpRight className="w-4 h-4 text-[#9eb0ce] group-hover:text-[#f0be8a] transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 shrink-0" />
+                    <ArrowUpRight className="w-4 h-4 text-[#9eb0ce] group-hover:text-[#ffb52e] transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 shrink-0" />
                   </button>
                 );
               })
@@ -185,7 +185,7 @@ export const OfflineIndicator: React.FC<OfflineIndicatorProps> = ({
                 type="button"
                 disabled={isClearing}
                 onClick={handleClearCache}
-                className="inline-flex items-center gap-1 text-[#9eb0ce] hover:text-[#f0be8a] transition-colors cursor-pointer whitespace-nowrap shrink-0 disabled:opacity-50"
+                className="inline-flex items-center gap-1 text-[#9eb0ce] hover:text-[#ffb52e] transition-colors cursor-pointer whitespace-nowrap shrink-0 disabled:opacity-50"
               >
                 <Trash2 className="w-3 h-3" />
                 <span>{isClearing ? 'Limpiando...' : 'Borrar fotos guardadas'}</span>
@@ -199,12 +199,12 @@ export const OfflineIndicator: React.FC<OfflineIndicatorProps> = ({
       <div
         role="status"
         aria-live="polite"
-        className="flex items-center justify-between gap-2.5 rounded-xl bg-[#0d1527]/95 backdrop-blur-md px-3.5 py-2.5 text-xs text-[#f7f4ee] shadow-xl border border-[#24385c]"
+        className="flex items-center justify-between gap-2.5 rounded-xl bg-[#0a101e]/95 backdrop-blur-md px-3.5 py-2.5 text-xs text-[#f3f6fb] shadow-xl border border-[#24385c]"
       >
         <div className="flex items-center gap-2.5 min-w-0">
-          <WifiOff className="w-4 h-4 text-[#f0be8a] shrink-0" />
+          <WifiOff className="w-4 h-4 text-[#ffb52e] shrink-0" />
           <div className="min-w-0 leading-tight">
-            <div className="font-semibold text-[#f7f4ee] truncate">
+            <div className="font-semibold text-[#f3f6fb] truncate">
               Sin conexión
             </div>
             <div className="text-xs text-[#9eb0ce] truncate tabular-nums">
@@ -222,7 +222,7 @@ export const OfflineIndicator: React.FC<OfflineIndicatorProps> = ({
           aria-expanded={isExpanded}
           aria-controls="offline-reading-library"
           onClick={() => setIsExpanded((prev) => !prev)}
-          className="inline-flex items-center gap-1.5 min-h-9 px-3 rounded-lg bg-[#1a2b4a] hover:bg-[#24385c] border border-[#24385c] text-xs font-semibold text-[#f0be8a] transition-colors cursor-pointer whitespace-nowrap shrink-0"
+          className="inline-flex items-center gap-1.5 min-h-9 px-3 rounded-lg bg-[#1a2b4a] hover:bg-[#24385c] border border-[#24385c] text-xs font-semibold text-[#ffb52e] transition-colors cursor-pointer whitespace-nowrap shrink-0"
         >
           <span>Obras</span>
           {isExpanded ? (

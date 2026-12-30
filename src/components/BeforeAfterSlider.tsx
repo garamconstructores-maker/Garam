@@ -188,17 +188,17 @@ export const BeforeAfterSlider: React.FC<BeforeAfterSliderProps> = ({
         </div>
 
         {/* Rótulos fijos con fondo sólido (contraste AA sobre cualquier foto) */}
-        <span className="pointer-events-none absolute left-2.5 top-2.5 z-10 max-w-[44%] truncate rounded-[2px] bg-[#0d1527] px-2 py-1 font-mono text-xs uppercase tracking-[0.1em] text-[#f7f4ee] sm:left-3.5 sm:top-3.5">
+        <span className="pointer-events-none absolute left-2.5 top-2.5 z-10 max-w-[44%] truncate rounded-[2px] bg-[#0a101e] px-2 py-1 text-sm text-[#f3f6fb] sm:left-3.5 sm:top-3.5">
           {beforeLabel}
         </span>
-        <span className="pointer-events-none absolute right-2.5 top-2.5 z-10 max-w-[44%] truncate rounded-[2px] bg-[#f7f4ee] px-2 py-1 font-mono text-xs uppercase tracking-[0.1em] text-[#0d1527] sm:right-3.5 sm:top-3.5">
+        <span className="pointer-events-none absolute right-2.5 top-2.5 z-10 max-w-[44%] truncate rounded-[2px] bg-[#f3f6fb] px-2 py-1 text-sm text-[#0a101e] sm:right-3.5 sm:top-3.5">
           {afterLabel}
         </span>
 
         {/* Filete divisor */}
         <span
           aria-hidden="true"
-          className="pointer-events-none absolute bottom-0 top-0 z-20 w-0.5 -translate-x-1/2 bg-[#f7f4ee]"
+          className="pointer-events-none absolute bottom-0 top-0 z-20 w-0.5 -translate-x-1/2 bg-[#f3f6fb]"
           style={{ left: `${position}%` }}
         />
 
@@ -215,7 +215,7 @@ export const BeforeAfterSlider: React.FC<BeforeAfterSliderProps> = ({
           aria-valuenow={value}
           aria-valuetext={`${value} % antes`}
           onKeyDown={onKeyDown}
-          className="absolute top-1/2 z-30 flex size-11 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-[2px] border border-[#0d1527] bg-[#f7f4ee] text-[#0d1527] outline-none focus-visible:ring-2 focus-visible:ring-[#0d1527] focus-visible:ring-offset-2 focus-visible:ring-offset-[#f7f4ee]"
+          className="absolute top-1/2 z-30 flex size-11 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border border-[#0a101e] bg-[#f3f6fb] text-[#0a101e] outline-none focus-visible:ring-2 focus-visible:ring-[#0a101e] focus-visible:ring-offset-2 focus-visible:ring-offset-[#f3f6fb]"
           style={{ left: `${position}%` }}
         >
           <ChevronsLeftRight aria-hidden="true" className="size-5" />

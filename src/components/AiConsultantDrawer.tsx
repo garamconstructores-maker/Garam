@@ -147,10 +147,10 @@ export const AiConsultantDrawer: React.FC<AiConsultantDrawerProps> = ({
               <Sparkles className="w-4 h-4" />
             </div>
             <div>
-              <div className="text-xs font-semibold tracking-wider text-brand-muted uppercase">
+              <div className="text-sm font-semibold text-brand-muted">
                 GARAM ASESOR TÉCNICO
               </div>
-              <h2 id="consultant-drawer-title" className="font-editorial text-xl font-normal text-brand-ink">
+              <h2 id="consultant-drawer-title" className="font-editorial text-xl font-medium text-brand-ink">
                 Inteligencia de Portafolio
               </h2>
             </div>
@@ -237,7 +237,7 @@ export const AiConsultantDrawer: React.FC<AiConsultantDrawerProps> = ({
 
         {/* Quick Prompts */}
         <div className="p-3 bg-brand-paper border-t border-brand-stone shrink-0">
-          <div className="text-xs font-semibold text-brand-muted uppercase mb-2">
+          <div className="text-sm font-semibold text-brand-muted mb-2">
             Consultas rápidas:
           </div>
           <div className="flex flex-wrap gap-1.5">

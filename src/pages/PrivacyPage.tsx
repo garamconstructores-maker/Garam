@@ -9,7 +9,7 @@ const LINK = 'font-semibold text-brand-ink underline decoration-brand-copper und
 
 const Section: React.FC<{ title: string; children: React.ReactNode }> = ({ title, children }) => (
   <section className="space-y-3">
-    <h2 className="font-editorial text-2xl font-normal text-brand-ink sm:text-3xl">{title}</h2>
+    <h2 className="font-editorial text-2xl font-medium text-brand-ink sm:text-3xl">{title}</h2>
     {children}
   </section>
 );
@@ -39,7 +39,7 @@ export const PrivacyPage: React.FC = () => (
 
     <main className="mx-auto max-w-3xl space-y-10 px-4 py-12 text-base leading-relaxed text-brand-muted sm:px-6 sm:py-16">
       <div className="space-y-4">
-        <h1 className="font-editorial text-4xl font-normal leading-tight tracking-tight text-brand-ink sm:text-5xl">
+        <h1 className="font-editorial text-4xl font-medium leading-tight tracking-tight text-brand-ink sm:text-5xl">
           Política de privacidad
         </h1>
         <p>Qué datos recoge este sitio, para qué se usan y cómo pedir que se corrijan o se borren.</p>

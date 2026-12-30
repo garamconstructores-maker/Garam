@@ -147,7 +147,7 @@ export const BlurUpImage: React.FC<BlurUpImageProps> = ({
       {showPlaceholder && (
         <div
           aria-hidden="true"
-          className={`pointer-events-none absolute inset-0 bg-gradient-to-br from-[#0d1527] via-[#132038] to-[#1a2b4a] transition-opacity ${
+          className={`pointer-events-none absolute inset-0 bg-gradient-to-br from-[#0a101e] via-[#132038] to-[#1a2b4a] transition-opacity ${
             shouldReduceMotion ? 'duration-150' : 'duration-700 ease-out'
           } ${isLoaded ? 'opacity-0' : 'opacity-100'}`}
         >

@@ -1,50 +1,46 @@
 @import "tailwindcss";
-/* Fuentes servidas desde el propio sitio (Fontsource, variables, font-display: swap).
-   Plus Jakarta Sans y JetBrains Mono no se usan en cursiva: solo se carga su redonda. */
-@import "@fontsource-variable/cormorant-garamond/wght.css";
-@import "@fontsource-variable/cormorant-garamond/wght-italic.css";
-@import "@fontsource-variable/plus-jakarta-sans/wght.css";
-@import "@fontsource-variable/jetbrains-mono/wght.css";
+/* Host Grotesk, servida desde el propio sitio (Fontsource, variable, font-display: swap). */
+@import "@fontsource-variable/host-grotesk/wght.css";
+@import "./components/recorrido/recorrido.css" layer(components);
 @custom-variant dark (&:where(.dark, .dark *));
 
 :root {
   color-scheme: light;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
-  --brand-ink: #312e5f;
-  --brand-paper: #f6f3ed;
+  /* Azul marino de GARAM (#0D1527), sus tonos claros y de noche, y el ámbar de la escalera de Casa 33
+     para las acciones. "copper" es el acento de texto y filetes: conserva el nombre para no tocar
+     cada componente. Contraste sobre papel: tinta 16:1, acento 7:1, atenuado 6:1. */
+  --brand-ink: #0d1527;
+  --brand-paper: #f3f6fb;
   --brand-surface: #ffffff;
-  --brand-surface-hover: #fbf9f5;
-  --brand-modal: #fbfaf7;
-  --brand-stone: #e6ded1;
-  --brand-copper: #8b5e3c;
-  --brand-copper-light: #d6b28d;
-  --brand-muted: #6b6a7b;
-  /* Banda navy de los capítulos sin foto (Método). Contrastes sobre #0d1527:
-     texto 16.6:1, atenuado 8.9:1, cobre 9.2:1, filete decorativo. */
+  --brand-surface-hover: #f9fbfe;
+  --brand-modal: #fafcff;
+  --brand-stone: #cfd9e8;
+  --brand-copper: #1f4a8a;
+  --brand-copper-light: #ffb52e;
+  --brand-muted: #4f5d78;
+  /* Acción principal: la misma en claro y oscuro. */
+  --brand-action: #ffb52e;
+  --brand-on-action: #0a101e;
   --brand-band: #0d1527;
-  --brand-band-ink: #f7f4ee;
+  --brand-band-ink: #f3f6fb;
   --brand-band-muted: #aab6cb;
-  --brand-band-accent: #d6b28d;
-  --brand-band-line: rgba(214, 178, 141, 0.26);
+  --brand-band-accent: #ffb52e;
+  --brand-band-line: rgba(255, 255, 255, 0.2);
 }
 
-/* Midnight Navy & Luminous Copper Dark Theme */
 html.dark {
   color-scheme: dark;
-  --brand-ink: #f7f4ee;
+  --brand-ink: #f3f6fb;
   --brand-paper: #0d1527;
   --brand-surface: #132038;
   --brand-surface-hover: #1a2b4a;
   --brand-modal: #101b30;
   --brand-stone: #24385c;
-  --brand-copper: #df9f64;
-  --brand-copper-light: #f0be8a;
+  --brand-copper: #ffb52e;
+  --brand-copper-light: #ffc961;
   --brand-muted: #9eb0ce;
-  /* En oscuro el papel ya es navy: la banda baja de tono, sus filetes cobre se refuerzan
-     (unos 3:1) y lleva una retícula técnica muy tenue para distinguirse del papel. */
-  --brand-band: #060a14;
-  --brand-band-line: rgba(214, 178, 141, 0.5);
 }
 
 .garam-band {
@@ -52,17 +48,9 @@ html.dark {
   color: var(--brand-band-ink);
 }
 
-html.dark .garam-band {
-  background-image:
-    linear-gradient(rgba(214, 178, 141, 0.05) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(214, 178, 141, 0.05) 1px, transparent 1px);
-  background-size: 48px 48px;
-}
-
 @theme inline {
-  --font-sans: "Plus Jakarta Sans Variable", "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-  --font-mono: "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  --font-editorial: "Cormorant Garamond Variable", "Cormorant Garamond", "Iowan Old Style", "Baskerville", "Palatino Linotype", Georgia, serif;
+  --font-sans: "Host Grotesk Variable", "Host Grotesk", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-editorial: var(--font-sans);
   --color-brand-ink: var(--brand-ink);
   --color-brand-paper: var(--brand-paper);
   --color-brand-surface: var(--brand-surface);
@@ -71,11 +59,13 @@ html.dark .garam-band {
   --color-brand-copper: var(--brand-copper);
   --color-brand-copper-light: var(--brand-copper-light);
   --color-brand-muted: var(--brand-muted);
+  --color-brand-action: var(--brand-action);
+  --color-brand-on-action: var(--brand-on-action);
 }
 
 html {
   scroll-behavior: smooth;
-  scroll-padding-top: 5.5rem;
+  scroll-padding-top: 5.5rem; /* Lo enfocado no queda bajo el encabezado fijo. */
   /* Que el botón flotante del chat no tape el elemento enfocado al navegar con teclado. */
   scroll-padding-bottom: 5rem;
 }
@@ -86,7 +76,7 @@ body {
   transition: background-color 0.25s ease, color 0.25s ease;
 }
 
-/* Midnight Navy Surface & Copper Contrast Rules */
+/* Superficies del modo oscuro */
 html.dark .bg-white {
   background-color: var(--brand-surface);
 }
@@ -105,302 +95,28 @@ html.dark .border-brand-stone {
 
 html.dark .hover\:border-brand-ink\/30:hover,
 html.dark .hover\:border-brand-ink\/40:hover {
-  border-color: rgba(223, 159, 100, 0.55);
+  border-color: rgba(255, 181, 46, 0.55);
 }
 
-/* Luminous Copper Active Controls against Midnight Navy */
+/* Controles activos en ámbar sobre el azul de noche */
 html.dark .bg-brand-ink.text-white {
   background-color: var(--brand-copper);
-  color: #0d1527;
+  color: #0a101e;
 }
 
 html.dark .bg-brand-ink.text-white:hover,
 html.dark .hover\:bg-brand-ink:hover {
   background-color: var(--brand-copper-light);
-  color: #0d1527;
-}
-
-@keyframes garam-logo-enter {
-  0% {
-    opacity: 0;
-    clip-path: inset(0 100% 0 0);
-    transform: translateX(-14px);
-  }
-  62% {
-    opacity: 1;
-    clip-path: inset(0 0 0 0);
-    transform: translateX(0);
-  }
-  78% {
-    transform: translateX(2px);
-  }
-  100% {
-    transform: translateX(0);
-  }
-}
-
-.garam-header-logo {
-  position: relative;
-  isolation: isolate;
-  will-change: clip-path, opacity, transform;
-  animation: garam-logo-enter 1050ms 120ms cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-
-.garam-header-logo:focus-visible {
-  outline: 2px solid rgba(240, 190, 138, 0.9);
-  outline-offset: 5px;
-}
-
-/* ── Encabezado ────────────────────────────────────────────────────────────
-   Fuera del hero: barra sólida de papel con filete inferior; sin desenfoque, degradado
-   ni sombra. Los tokens cambian solos en oscuro (papel navy, tinta crema).
-   Sobre el hero (.garam-glass-header--clear, más abajo) vuelve el vidrio.
-   Variables locales: texto, acento (iconos y subrayado del capítulo) y hover.
-   Contrastes en barra sólida: tinta 12:1, cobre 5:1 (claro) / 8:1 (oscuro). */
-.garam-glass-header {
-  --garam-header-fg: var(--brand-ink);
-  --garam-header-accent: var(--brand-copper);
-  --garam-header-hover: color-mix(in srgb, var(--brand-ink) 7%, transparent);
-  color: var(--garam-header-fg);
-  border-bottom: 1px solid var(--brand-stone);
-  background: var(--brand-paper);
-  box-shadow: none;
-  -webkit-backdrop-filter: none;
-  backdrop-filter: none;
-}
-
-/* Navegación: el capítulo actual lleva subrayado cobre (no depende del hover). */
-.garam-header-nav-link {
-  color: var(--garam-header-fg);
-  text-decoration-thickness: 1px;
-  text-underline-offset: 0.55em;
-  transition: color 0.2s ease;
-}
-
-.garam-header-nav-link:hover {
-  color: var(--garam-header-accent);
-}
-
-.garam-header-nav-link[aria-current='location'],
-.garam-header-menu-link[aria-current='location'] > span {
-  text-decoration-line: underline;
-  text-decoration-color: var(--garam-header-accent);
-  text-decoration-thickness: 1px;
-  text-underline-offset: 0.55em;
-}
-
-.garam-header-menu-link:hover {
-  color: var(--brand-copper);
-}
-
-/* Botones de icono (tema) y el de instalar (PWAInstallButton trae blancos fijos).
-   Solo el botón hijo directo: la guía de instalación de iOS, hermana suya, conserva sus colores. */
-.garam-header-icon-button,
-.garam-header-pwa > button {
-  color: var(--garam-header-fg);
-}
-
-.garam-header-icon-button:hover,
-.garam-header-pwa > button:hover {
-  color: var(--garam-header-fg);
-  background: var(--garam-header-hover);
-}
-
-.garam-header-icon-button svg,
-.garam-header-pwa > button svg {
-  color: var(--garam-header-accent);
-}
-
-.garam-glass-button {
-  border: 1px solid var(--brand-stone);
-  transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
-}
-
-.garam-glass-button--quiet {
-  color: var(--garam-header-fg, var(--brand-ink));
-  background: transparent;
-}
-
-.garam-glass-button--quiet:hover {
-  color: var(--garam-header-fg, var(--brand-ink));
-  background: var(--garam-header-hover, transparent);
-}
-
-/* Acción principal sólida: tinta con blanco (claro), cobre con navy (oscuro). */
-.garam-glass-button--primary {
-  border-color: var(--brand-ink);
-  background: var(--brand-ink);
-  color: #ffffff;
-}
-
-.garam-glass-button--primary:hover {
-  border-color: color-mix(in srgb, var(--brand-ink) 86%, #ffffff);
-  background: color-mix(in srgb, var(--brand-ink) 86%, #ffffff);
-}
-
-html.dark .garam-glass-button--primary {
-  border-color: var(--brand-copper);
-  background: var(--brand-copper);
-  color: #0d1527;
-}
-
-html.dark .garam-glass-button--primary:hover {
-  border-color: var(--brand-copper-light);
-  background: var(--brand-copper-light);
-}
-
-/* Menú móvil: papel sólido; el filete inferior lo pone el propio encabezado. */
-.garam-glass-mobile-menu {
-  border-top: 1px solid var(--brand-stone);
-  background: var(--brand-paper);
-}
-
-/* Liquid glass (estilo iOS): vidrio transparente para todo lo que va sobre fotos y video.
-   Deja ver la imagen detrás, con desenfoque, saturación, borde fino y brillo interior. */
-.liquid-glass {
-  border: 1px solid rgba(255, 255, 255, 0.26);
-  background: linear-gradient(135deg, rgba(255, 255, 255, 0.16) 0%, rgba(255, 255, 255, 0.05) 100%);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.4),
-    inset 0 -1px 0 rgba(255, 255, 255, 0.08),
-    0 10px 30px -10px rgba(5, 10, 20, 0.35);
-  -webkit-backdrop-filter: blur(20px) saturate(180%);
-  backdrop-filter: blur(20px) saturate(180%);
-}
-
-.liquid-glass:hover {
-  background: linear-gradient(135deg, rgba(255, 255, 255, 0.24) 0%, rgba(255, 255, 255, 0.09) 100%);
-}
-
-/* Variante con tinte cobre para la acción principal. */
-.liquid-glass--copper {
-  border-color: rgba(214, 178, 141, 0.6);
-  background: linear-gradient(135deg, rgba(214, 178, 141, 0.42) 0%, rgba(214, 178, 141, 0.16) 100%);
-}
-
-.liquid-glass--copper:hover {
-  background: linear-gradient(135deg, rgba(214, 178, 141, 0.58) 0%, rgba(214, 178, 141, 0.26) 100%);
-}
-
-/* Variante oscura para controles flotantes que pasan sobre fondos claros y oscuros. */
-.liquid-glass--dark {
-  border-color: rgba(255, 255, 255, 0.22);
-  background: linear-gradient(135deg, rgba(37, 34, 90, 0.5) 0%, rgba(13, 21, 39, 0.34) 100%);
-}
-
-.liquid-glass--dark:hover {
-  background: linear-gradient(135deg, rgba(37, 34, 90, 0.66) 0%, rgba(13, 21, 39, 0.48) 100%);
-}
-
-/* Vidrio para bloques de texto sobre foto (tarjetas de disciplinas): velo navy denso.
-   Peor caso, blanco puro detrás del velo más tenue (0.66): texto blanco 6.6:1, blanco/80 4.9:1. */
-.liquid-glass--panel,
-.liquid-glass--panel:hover {
-  border-color: rgba(255, 255, 255, 0.18);
-  background: linear-gradient(135deg, rgba(13, 21, 39, 0.74) 0%, rgba(13, 21, 39, 0.66) 100%);
-}
-
-/* Encabezado sobre la imagen del hero: velo navy en toda la altura, texto blanco, acento
-   cobre claro y foco blanco con halo navy.
-   Peor caso, fondo claro #e8e4dc bajo el velo más tenue (0.60): blanco 5.6:1 y #f0be8a 3.3:1
-   (iconos y subrayado, no texto; por eso el hover del enlace sigue en blanco). */
-.garam-glass-header.garam-glass-header--clear {
-  --garam-header-fg: #ffffff;
-  --garam-header-accent: #f0be8a;
-  --garam-header-hover: rgba(255, 255, 255, 0.12);
-  border-bottom-color: rgba(255, 255, 255, 0.14);
-  background: linear-gradient(180deg, rgba(13, 21, 39, 0.68), rgba(13, 21, 39, 0.6));
-  box-shadow: none;
-  -webkit-backdrop-filter: blur(8px) saturate(140%);
-  backdrop-filter: blur(8px) saturate(140%);
-}
-
-.garam-glass-header--clear :focus-visible {
-  outline-color: #ffffff;
-  box-shadow: 0 0 0 3px rgba(13, 21, 39, 0.8);
-}
-
-/* Hover sobre el hero: el cobre claro no llega a 4.5:1 como texto; blanco con subrayado. */
-.garam-glass-header--clear .garam-header-nav-link:hover {
-  color: var(--garam-header-fg);
-  text-decoration-line: underline;
-  text-decoration-color: var(--garam-header-accent);
-}
-
-/* Botones discretos sobre el hero: relleno navy propio (igual al velo), sin blanco que aclare
-   el fondo; mantienen el contraste aunque se pinten sin el velo detrás. */
-.garam-glass-header--clear .garam-glass-button--quiet {
-  border-color: rgba(255, 255, 255, 0.32);
-  background: rgba(13, 21, 39, 0.6);
-  box-shadow: none;
-  -webkit-backdrop-filter: blur(8px);
-  backdrop-filter: blur(8px);
-}
-
-.garam-glass-header--clear .garam-glass-button--quiet:hover {
-  border-color: rgba(255, 255, 255, 0.44);
-  background: rgba(13, 21, 39, 0.76);
-}
-
-/* CTA sobre el hero: vidrio navy denso; el blanco mantiene AA aunque la foto sea clara. */
-.garam-glass-header.garam-glass-header--clear .garam-glass-button--primary {
-  border-color: rgba(255, 255, 255, 0.28);
-  background: linear-gradient(135deg, rgba(37, 34, 90, 0.84), rgba(13, 21, 39, 0.72));
-  color: #ffffff;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 8px 20px -10px rgba(5, 10, 20, 0.45);
-  -webkit-backdrop-filter: blur(14px) saturate(160%);
-  backdrop-filter: blur(14px) saturate(160%);
-}
-
-.garam-glass-header.garam-glass-header--clear .garam-glass-button--primary:hover {
-  border-color: rgba(255, 255, 255, 0.4);
-  background: linear-gradient(135deg, rgba(48, 45, 112, 0.9), rgba(19, 32, 56, 0.8));
-}
-
-/* El vidrio queda solo para el header sobre el hero, los CTA del hero y el chat. Si el usuario
-   pide menos transparencia o más contraste, se vuelve una superficie opaca. */
-@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
-  .liquid-glass,
-  .liquid-glass--dark,
-  .garam-glass-header.garam-glass-header--clear,
-  .garam-glass-header--clear .garam-glass-button--quiet,
-  .garam-glass-header.garam-glass-header--clear .garam-glass-button--primary {
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
-    background: rgba(13, 21, 39, 0.92);
-    border-color: rgba(255, 255, 255, 0.55);
-    box-shadow: none;
-  }
-
-  .liquid-glass:hover,
-  .liquid-glass--dark:hover,
-  .garam-glass-header--clear .garam-glass-button--quiet:hover,
-  .garam-glass-header.garam-glass-header--clear .garam-glass-button--primary:hover {
-    background: #0d1527;
-  }
-
-  .liquid-glass--copper,
-  .liquid-glass--copper:hover {
-    background: #6f4a2e;
-    border-color: #f0d9c2;
-  }
-
-  /* Ficha de obra (modal) */
-  .ios-liquid-glass,
-  html.dark .ios-liquid-glass {
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
-    background: var(--brand-modal);
-  }
+  color: #0a101e;
 }
 
 ::selection {
-  background-color: var(--brand-copper);
-  color: #0d1527;
+  background-color: var(--brand-action);
+  color: var(--brand-on-action);
 }
 
 :focus-visible {
-  outline: 2px solid var(--brand-copper);
+  outline: 2px solid var(--focus-ring, var(--brand-copper));
   outline-offset: 3px;
 }
 
@@ -419,34 +135,17 @@ html.dark .garam-glass-button--primary:hover {
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .garam-header-logo {
-    animation: none;
-  }
-}
-
 @layer utilities {
   .font-editorial {
-    font-family: "Cormorant Garamond Variable", "Cormorant Garamond", "Iowan Old Style", "Baskerville", "Palatino Linotype", Georgia, serif;
-    font-kerning: normal;
-    font-optical-sizing: auto;
-    font-feature-settings: "kern" 1, "liga" 1, "clig" 1;
-    font-variant-ligatures: common-ligatures contextual;
+    font-family: var(--font-sans);
+    letter-spacing: -0.03em;
   }
 
-  .editorial-title-display {
-    letter-spacing: -0.022em;
-    line-height: 0.96;
-  }
-
-  .editorial-title-card {
-    letter-spacing: -0.018em;
-    line-height: 1.05;
-  }
-
+  .editorial-title-display,
+  .editorial-title-card,
   .editorial-title-list {
-    letter-spacing: -0.014em;
-    line-height: 1.12;
+    letter-spacing: -0.03em;
+    line-height: 1;
   }
 
   .scrollbar-none {
@@ -460,57 +159,33 @@ html.dark .garam-glass-button--primary:hover {
 
   .ios-glass {
     background-color: var(--brand-modal);
-    border: 1px solid rgba(37, 34, 90, 0.12);
-    box-shadow: 0 8px 24px -8px rgba(37, 34, 90, 0.12);
+    border: 1px solid rgba(13, 21, 39, 0.12);
+    box-shadow: 0 8px 24px -8px rgba(13, 21, 39, 0.12);
   }
 
   html.dark .ios-glass {
     background-color: var(--brand-surface);
-    border: 1px solid rgba(223, 159, 100, 0.28);
+    border: 1px solid rgba(255, 181, 46, 0.28);
     box-shadow: 0 14px 32px -8px rgba(4, 9, 18, 0.72);
   }
 
   .ios-glass-modal {
     background-color: var(--brand-modal);
-    border: 1px solid rgba(37, 34, 90, 0.14);
+    border: 1px solid rgba(13, 21, 39, 0.14);
     box-shadow: 0 30px 70px -15px rgba(17, 22, 37, 0.25);
   }
 
   html.dark .ios-glass-modal {
     background-color: var(--brand-modal);
-    border: 1px solid rgba(223, 159, 100, 0.32);
+    border: 1px solid rgba(255, 181, 46, 0.32);
     box-shadow: 0 30px 70px -15px rgba(3, 7, 15, 0.85);
   }
 
-  /* Authentic iPhone / iOS Liquid Glass Modal Surface */
-  .ios-liquid-glass {
-    background: linear-gradient(
-      145deg,
-      rgba(255, 255, 255, 0.76) 0%,
-      rgba(246, 243, 237, 0.66) 100%
-    );
-    border: 1px solid rgba(255, 255, 255, 0.72);
-    box-shadow:
-      0 32px 80px -16px rgba(13, 21, 39, 0.32),
-      inset 0 1px 0 rgba(255, 255, 255, 0.88),
-      inset 0 -1px 0 rgba(37, 34, 90, 0.06);
-    -webkit-backdrop-filter: saturate(195%) blur(34px);
-    backdrop-filter: saturate(195%) blur(34px);
-  }
-
-  html.dark .ios-liquid-glass {
-    background: linear-gradient(
-      145deg,
-      rgba(22, 36, 62, 0.76) 0%,
-      rgba(13, 21, 39, 0.66) 100%
-    );
-    border: 1px solid rgba(255, 255, 255, 0.16);
-    box-shadow:
-      0 36px 88px -16px rgba(0, 0, 0, 0.72),
-      inset 0 1px 0 rgba(255, 255, 255, 0.18),
-      inset 0 -1px 0 rgba(223, 159, 100, 0.12);
-    -webkit-backdrop-filter: saturate(195%) blur(34px);
-    backdrop-filter: saturate(195%) blur(34px);
+  /* Ficha de obra: superficie sólida; con vidrio, el fondo navy apagaba el texto. */
+  .garam-sheet {
+    background: var(--brand-modal);
+    border: 1px solid var(--brand-stone);
+    box-shadow: 0 32px 80px -16px rgba(5, 10, 20, 0.55);
   }
 }
 
@@ -554,7 +229,7 @@ html.dark .garam-glass-button--primary:hover {
 
   body {
     background-color: #ffffff !important;
-    color: #312e5f !important;
+    color: #0a101e !important;
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
   }

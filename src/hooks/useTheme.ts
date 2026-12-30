@@ -32,10 +32,6 @@ export function useTheme() {
       // Ignore storage write errors
     }
 
-    const metaTheme = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
-    if (metaTheme) {
-      metaTheme.setAttribute('content', theme === 'dark' ? '#0d1527' : '#312e5f');
-    }
   }, [theme]);
 
   const toggleTheme = useCallback(() => {

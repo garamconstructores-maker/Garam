@@ -7,8 +7,8 @@
   "scope": "/",
   "display": "standalone",
   "orientation": "portrait-primary",
-  "background_color": "#f6f3ed",
-  "theme_color": "#312e5f",
+  "background_color": "#0d1527",
+  "theme_color": "#0d1527",
   "categories": ["business", "lifestyle", "architecture"],
   "icons": [
     {

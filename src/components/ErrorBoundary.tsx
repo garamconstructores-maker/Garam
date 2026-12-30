@@ -49,7 +49,7 @@ export class ErrorBoundary extends Component<Props, State> {
             </div>
 
             <div className="space-y-2">
-              <h2 className="font-editorial text-3xl font-normal tracking-tight text-brand-ink">
+              <h2 className="font-editorial text-3xl font-medium tracking-tight text-brand-ink">
                 Aviso de Rendimiento Técnico
               </h2>
               <p className="text-sm text-brand-muted leading-relaxed">
