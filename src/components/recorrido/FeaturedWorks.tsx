@@ -37,9 +37,10 @@ export const FeaturedWorks: React.FC<FeaturedWorksProps> = ({ onSelectProject, p
     return startLoop((dt) => {
       if (pausedRef.current) return;
       itemRefs.current.forEach((el, i) => {
-        if (!el) return;
-        if (!prepared[i] && nearViewport(el, window.innerHeight * 2)) {
-          // La foto se baja y descodifica antes de llegar, para que no se abra a tirones.
+        // Dos pantallas antes, la foto baja y se descodifica; una antes, se pinta en su capa.
+        if (!el || !nearViewport(el, window.innerHeight * 2)) return;
+        el.classList.toggle('is-near', nearViewport(el, window.innerHeight));
+        if (!prepared[i]) {
           prepared[i] = true;
           const img = el.querySelector('img');
           if (img) {
@@ -47,15 +48,14 @@ export const FeaturedWorks: React.FC<FeaturedWorksProps> = ({ onSelectProject, p
             img.decode().catch(() => {});
           }
         }
-        if (!nearViewport(el, 200)) return;
         const target = clamp(1 - el.getBoundingClientRect().top / window.innerHeight);
         const next = values[i] < 0 ? target : damp(values[i], target, dt, 10, reduced);
         if (next === values[i]) return;
         values[i] = next;
         const e = smooth(next);
         const { style } = el;
-        style.setProperty('--y', `${(1 - e) * (i ? 34 : 12)}%`);
-        style.setProperty('--x', `${(1 - e) * (i ? 38 : 8)}%`);
+        style.setProperty('--y', `${(1 - e) * (i ? 34 : 12)}cqh`);
+        style.setProperty('--x', `${(1 - e) * (i ? 38 : 8)}cqw`);
         style.setProperty('--r', `${(1 - e) * 18}px`);
         style.setProperty('--z', String(1.25 - 0.25 * e));
         style.setProperty('--o', String(segment(e, 0.7, 1)));
