@@ -2,7 +2,11 @@
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import http from 'node:http';
+import type { AddressInfo } from 'node:net';
+import os from 'node:os';
 import path from 'node:path';
+import { keepPreviousVersions, versionsToKeep } from '../scripts/conservar-version.mjs';
 import { groupsAround, readClipHeader } from '../src/components/recorrido/clip.ts';
 import { nearestFrame, type Frame } from '../src/components/recorrido/frames.ts';
 import { isHomePath, isPrivacyPath, projectIdFromPath, projectPath } from '../src/data/routes.ts';
@@ -101,6 +105,45 @@ describe('Tomas en video', () => {
     assert.deepEqual(groupsAround(4, -1, 10), [4, 3, 2, 5]);
     assert.deepEqual(groupsAround(0, 1, 2), [0, 1]);
     assert.deepEqual(groupsAround(9, 1, 10), [9, 8]);
+  });
+});
+
+describe('Versiones publicadas', () => {
+  const now = Date.parse('2026-12-30T12:00:00Z');
+  const version = (days: number, ...archivos: string[]) => ({ fecha: new Date(now - days * 86_400_000).toISOString(), archivos });
+
+  test('conserva siempre la última y descarta las de más de 30 días', () => {
+    assert.deepEqual(versionsToKeep([version(90, 'a.js'), version(100, 'b.js')], now).map((v: { archivos: string[] }) => v.archivos[0]), ['a.js']);
+    assert.equal(versionsToKeep([version(0), version(5), version(29), version(31)], now).length, 3);
+    assert.equal(versionsToKeep(Array.from({ length: 20 }, () => version(1)), now).length, 10);
+  });
+
+  test('añade al build los archivos que le faltan y no repite el paso', async () => {
+    const output = fs.mkdtempSync(path.join(os.tmpdir(), 'garam-versiones-'));
+    const files: Record<string, string> = {
+      '/versiones.json': JSON.stringify([version(1, 'index-1.js', 'comun.js', 'perdido.js')]),
+      '/assets/index-1.js': 'uno',
+      '/assets/comun.js': 'común',
+    };
+    const site = http.createServer((req, res) => {
+      const body = files[req.url!];
+      res.writeHead(body === undefined ? 404 : 200).end(body);
+    });
+    await new Promise<void>((resolve) => { site.listen(0, '127.0.0.1', resolve); });
+    try {
+      fs.mkdirSync(path.join(output, 'assets'));
+      fs.writeFileSync(path.join(output, 'assets', 'index-2.js'), 'dos');
+      fs.writeFileSync(path.join(output, 'assets', 'comun.js'), 'común');
+      const options = { output, now, site: `http://127.0.0.1:${(site.address() as AddressInfo).port}` };
+      await keepPreviousVersions(options);
+      await keepPreviousVersions(options);
+      assert.deepEqual(fs.readdirSync(path.join(output, 'assets')).sort(), ['comun.js', 'index-1.js', 'index-2.js']);
+      const list = JSON.parse(fs.readFileSync(path.join(output, 'versiones.json'), 'utf8'));
+      assert.deepEqual(list.map((v: { archivos: string[] }) => v.archivos), [['comun.js', 'index-2.js'], ['index-1.js', 'comun.js']]);
+    } finally {
+      site.close();
+      fs.rmSync(output, { recursive: true, force: true });
+    }
   });
 });
 

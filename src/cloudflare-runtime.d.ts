@@ -25,6 +25,7 @@ declare module 'cloudflare:workers' {
 
   // Bindings declarados en cloudflare.config.ts.
   export const env: {
+    ASSETS: { fetch(input: URL): Promise<Response> };
     DB: Parameters<typeof import('drizzle-orm/d1').drizzle>[0];
     EMAIL?: SendEmail;
     RL_ASESOR?: RateLimit;

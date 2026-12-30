@@ -16,14 +16,15 @@ export default defineConfig(({ mode }) => ({
       },
     },
     assets: {
-      // Publicada, una dirección inexistente responde 404 con 404.html (scripts/prerender.mjs).
+      // Publicada, una dirección inexistente llega al Worker, que responde 404 (src/worker.ts).
       // En desarrollo no hay páginas prerenderizadas: todas salen de index.html.
-      notFoundHandling: mode === "production" ? "404-page" : "single-page-application",
+      notFoundHandling: mode === "production" ? "none" : "single-page-application",
       runWorkerFirst: ["/api/*"],
     },
     // Borrado diario de solicitudes antiguas (src/server/retention.ts), a las 06:17 UTC.
     triggers: [triggers.scheduled({ schedule: "17 6 * * *" })],
     env: {
+      ASSETS: bindings.assets(),
       GEMINI_API_KEY: bindings.secret(),
       ADMIN_API_KEY: bindings.secret(),
       // Verificación antibots del formulario (src/server/turnstile.ts).

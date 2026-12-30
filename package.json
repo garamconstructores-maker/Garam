@@ -11,7 +11,8 @@
     "clean": "node -e \"for(const d of ['dist','dist-ssr','.cloudflare/output'])require('fs').rmSync(d,{recursive:true,force:true})\"",
     "lint": "tsc --noEmit",
     "test": "tsx --test tests/utilidades.test.ts tests/imagenes.test.ts tests/whatsapp.test.ts tests/servidor.test.ts tests/paginas.test.ts tests/api.test.ts",
-    "deploy": "npm run build && cf deploy --prebuilt",
+    "conservar": "node scripts/conservar-version.mjs",
+    "deploy": "npm run build && npm run conservar && cf deploy --prebuilt",
     "db:migrate:local": "cf d1 migrations apply b453f836-8bd6-4031-a2e1-57be9db6e27b --local",
     "db:migrate": "cf d1 migrations apply b453f836-8bd6-4031-a2e1-57be9db6e27b"
   },
